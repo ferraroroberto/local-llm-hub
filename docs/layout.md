@@ -309,6 +309,7 @@ local-llm-hub/
 │   ├── request_budget_ratchet.py # vendored from project-scaffolding: fails on a NEW fixed-rate poll, sub-2 s poll, undeclared fast server loop, handler directory walk, default-pool submit or missing timing middleware
 │   ├── request_budget_scan.py    #   vendored: the JS and Python readers it loads
 │   ├── windows_only_ratchet.py   # vendored from project-scaffolding: fails on a NEW test that uses a Windows-only module, attribute, environment variable or planted .exe install lookup without the `windows_only` marker
+│   ├── probe_fake_ratchet.py     # vendored from project-scaffolding: fails on a process/port/listener probe module with no per-platform fake test, or changed with no change to a test reaching it
 │   ├── install_standard_ratchet.py # vendored from project-scaffolding: fails on a NEW missing or stale installer module, unparseable migration table or lost playbook section
 │   ├── classify_e2e.py           # vendored from project-scaffolding: maps the diff to an e2e tier via .fleet.toml [e2e]
 │   ├── e2e_route.py              #   the gate's wrapper: an unreadable verdict runs the full suite, never less

@@ -251,6 +251,9 @@ path = ".ratchets/windows-only.json"
 [[e2e.rule]]
 tier = "none"
 path = ".ratchets/install-standard.json"
+[[e2e.rule]]
+tier = "none"
+path = ".ratchets/probe-fake.json"
 
 # Components vendored byte-for-byte from project-scaffolding. Re-vendored by
 # `/propagate-vendored <key>`; never edit a copy here — fix it in the scaffold
@@ -290,6 +293,7 @@ request_budget_scan = { src = "scripts/request_budget_scan.py", sha = "5ba99b0a0
 request_budget_probe = { src = "tests/e2e/budget/_request_budget.py", sha = "ce2242f45e2f844d7806cd04c2a275d245f8dae5", dest = "tests/e2e/budget/_request_budget.py" }
 webkit_budget_check = { src = "scripts/tools/webkit_budget_check.py", sha = "48d235419a5f2d3c52ebc6de75a52c279acedab3", dest = "scripts/tools/webkit_budget_check.py" }
 windows_only_ratchet = { src = "scripts/windows_only_ratchet.py", sha = "48db2132dab2dfc38b6154948ca17fd1f4b9232f", dest = "scripts/windows_only_ratchet.py" }
+probe_fake_ratchet = { src = "scripts/probe_fake_ratchet.py", sha = "660fa8273ada93f4f4d2c17a2d89deb1031f3c0d", dest = "scripts/probe_fake_ratchet.py" }
 request_timing = { src = "src/request_timing.py", sha = "4952ab7d1b1528548ebedaff72e2222fb0c27447", dest = "src/request_timing.py" }
 poll = { src = "app/webapp/static/_vendored/poll", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "app_web/static/_vendored/poll" }
 build_info  = { src = "src/build_info.py", sha = "db08b78dabcd817616ca4fc2954035466d2435d7", dest = "src/build_info.py" }
@@ -657,6 +661,31 @@ enabled    = true
 baseline   = ".ratchets/windows-only.json"
 marker     = "windows_only"
 test_paths = ["tests/**"]
+
+# [probe_fake_ratchet] -- scripts/probe_fake_ratchet.py fails when a declared process, port or
+# listener probe module lacks a test that fakes each platform's probe output beyond
+# .ratchets/probe-fake.json, or when a branch changes one with no change to a test reaching it,
+# and prints `MAC_NIGHTLY: unverified` for such a diff. Exit 3 is "not confirmed", never clean.
+# Not declared: the vendored probes (restart_check, self_restart, installer_migrate), where a
+# re-vendor would demand a local test change; src/health/win_probe.py and port_trace.py, which
+# only Windows runs; and the modules whose only probe is a TCP connect or a parent-PID walk
+# beside unrelated work (src/install.py, tray/tray.py, src/fleet/remote_stats.py,
+# src/model_failover.py). Mechanism: project-scaffolding docs/probe-fake-ratchet.md.
+[probe_fake_ratchet]
+enabled   = true
+baseline  = ".ratchets/probe-fake.json"
+platforms = ["win32", "darwin", "linux"]
+probes    = [
+  "scripts/portable_capture.py",
+  "src/_respawn_watchdog.py",
+  "src/diagnostics/attribution.py",
+  "src/health/port_label.py",
+  "src/health/port_probe.py",
+  "src/health/sampler.py",
+  "src/process/backend_process.py",
+  "src/process/process_identity.py",
+  "src/process/server_process.py",
+]
 
 # [install_standard_ratchet] -- scripts/install_standard_ratchet.py fails when a piece of the
 # fleet install standard is missing beyond .ratchets/install-standard.json: an installer module

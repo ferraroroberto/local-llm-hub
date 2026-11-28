@@ -71,7 +71,13 @@
 #      `windows_only` marker the Mac nightly excludes, beyond
 #      .windows-only-ratchet-baseline.json. Whole tree, never routed; exit 3 (git
 #      unusable, a test module that cannot be read or parsed) fails.
-#   10g. install standard ratchet: no installer module missing, undeclared or behind
+#   10g. probe fake ratchet: no declared process, port or listener probe module lacks a
+#      test faking each platform's probe output beyond .ratchets/probe-fake.json, and no
+#      branch changes one without changing a test that reaches it. A probe-touching diff
+#      prints `MAC_NIGHTLY: unverified`, a state of its own and no part of the pass. Whole
+#      tree plus the diff, never routed; exit 3 (git unusable, no merge base, a file that
+#      cannot be read or parsed) fails.
+#   10h. install standard ratchet: no installer module missing, undeclared or behind
 #      project-scaffolding's, no [install.migrate] that does not parse, and no
 #      docs/install.md without its Install, Update and Migrate sections, beyond
 #      .ratchets/install-standard.json. Whole tree, never routed; exit 3 (a module or
@@ -233,8 +239,15 @@ Step "windows only ratchet" {
     & $Python scripts/windows_only_ratchet.py
 }
 
-Step "install standard ratchet" {
+Step "probe fake ratchet" {
     # Same as the windows only ratchet: Step fails on any non-zero exit, so exit 3
+    # (git unusable, no merge base, a file that cannot be read or parsed) is a failure
+    # here, never a pass or a skip.
+    & $Python scripts/probe_fake_ratchet.py
+}
+
+Step "install standard ratchet" {
+    # Same as the probe fake ratchet: Step fails on any non-zero exit, so exit 3
     # (an installer module or the playbook cannot be read, or the migration module
     # does not load) is a failure here, never a pass or a skip.
     & $Python scripts/install_standard_ratchet.py
