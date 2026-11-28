@@ -1,7 +1,7 @@
 """Port holder labels from the process names Windows, macOS and Linux report.
 
-Only the Windows interpreter names are recognised, so a macOS or Linux holder
-carries no label and its process is never opened.
+Interpreters are recognised by their Windows, macOS and Linux names, versioned
+ones included; any other process is never opened.
 """
 
 from __future__ import annotations
@@ -24,9 +24,21 @@ def test_a_win32_interpreter_is_labelled_from_backslash_paths(tmp_path):
 
 @pytest.mark.parametrize("platform, name", [
     ("darwin", "Python"), ("darwin", "python3.14"), ("darwin", "node"),
-    ("linux", "python3"), ("linux", "node"),
+    ("linux", "python3"), ("linux", "python3.13t"), ("linux", "node"),
 ])
-def test_a_posix_interpreter_name_has_no_label(platform, name):
+def test_a_posix_interpreter_is_labelled_from_forward_slash_paths(tmp_path, platform, name):
+    root = tmp_path / "fake-repo"
+    (root / ".git").mkdir(parents=True)
+    proc = SimpleNamespace(cwd=lambda: str(root),
+                           cmdline=lambda: [f"/usr/local/bin/{name}", "/srv/fake-repo/server.py"])
+
+    assert port_label.process_label(7, name, lambda _pid: proc) == "fake-repo: server.py"
+
+
+@pytest.mark.parametrize("platform, name", [
+    ("darwin", "Python Launcher"), ("linux", "python3-config"), ("linux", "nodemon"),
+])
+def test_a_name_that_only_resembles_an_interpreter_is_never_opened(platform, name):
     def opened(_pid):
         raise AssertionError(f"a {platform} process must not be opened for {name}")
 
