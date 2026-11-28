@@ -15,7 +15,8 @@ from typing import Callable, List, Optional
 
 import psutil
 
-INTERPRETERS = frozenset({"python.exe", "pythonw.exe", "node.exe"})
+# Windows, macOS (``Python``) and Linux spellings, with a version or free-threaded suffix.
+_INTERPRETER = re.compile(r"(?:pythonw|python(?:\d+(?:\.\d+)?t?)?|node)(?:\.exe)?", re.IGNORECASE)
 _MAX_LABEL = 80
 _PY_VALUE_FLAGS = frozenset({"-W", "-X"})  # python options whose next argument is not the script
 _SEPARATORS = re.compile(r"[\\/]")
@@ -55,7 +56,7 @@ def _repo_name(cwd: Path) -> Optional[str]:
 def process_label(pid: int, name: str, open_process: OpenProcess = psutil.Process) -> Optional[str]:
     """The repo and entry point of interpreter ``pid``, or ``None`` for any other process or one
     that cannot be read. Blocking: it reads the process and walks up from its working directory."""
-    if name.lower() not in INTERPRETERS:
+    if not _INTERPRETER.fullmatch(name):
         return None
     try:
         proc = open_process(pid)

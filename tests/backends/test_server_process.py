@@ -28,7 +28,9 @@ def test_snapshot_listening_pids_posix_lsof_fallback(monkeypatch):
     def fake_run(command, **_kwargs):
         assert command[0] == "lsof"
         return SimpleNamespace(
-            stdout="p40368\nPTCP\nn*:8098\np77\nPTCP\nn127.0.0.1:8000\n"
+            stdout="p40368\nPTCP\nn*:8098\np77\nPTCP\nn127.0.0.1:8000\n",
+            stderr="",
+            returncode=0,
         )
 
     monkeypatch.setattr(psutil, "net_connections", denied)

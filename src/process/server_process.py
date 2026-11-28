@@ -100,7 +100,9 @@ def snapshot_listening_pids() -> dict[int, list[int]] | None:
 
     Returns ``None`` — not ``{}`` — when every lookup path failed: an empty
     dict must mean "confirmed nothing listening", never "couldn't tell".
-    Callers must treat ``None`` as "unknown", not "down".
+    Callers must treat ``None`` as "unknown", not "down". A fallback command
+    that exits non-zero failed only if it printed no rows: a partial scan
+    keeps its rows.
     """
     try:
         import psutil
@@ -123,49 +125,74 @@ def snapshot_listening_pids() -> dict[int, list[int]] | None:
 
     # Fallback: shell out. ~1 s on Windows; only triggered if psutil
     # refused (admin denial on a locked-down box) or hit an OS error.
-    result_fb: dict[int, set[int]] = {}
+    return _command_listening_pids()
+
+
+def _netstat_rows(output: str) -> dict[int, set[int]]:
+    """Port → PIDs of the ``LISTENING`` rows of ``netstat -ano``."""
+    rows: dict[int, set[int]] = {}
+    line_re = re.compile(r"\s*TCP\s+\S+:(\d+)\s+\S+\s+LISTENING\s+(\d+)")
+    for line in output.splitlines():
+        m = line_re.match(line)
+        if m:
+            rows.setdefault(int(m.group(1)), set()).add(int(m.group(2)))
+    return rows
+
+
+def _lsof_rows(output: str) -> dict[int, set[int]]:
+    """Port → PIDs of ``lsof -FpPn`` field output."""
+    rows: dict[int, set[int]] = {}
+    pid: int | None = None
+    for line in output.splitlines():
+        if line.startswith("p"):
+            try:
+                pid = int(line[1:])
+            except ValueError:
+                pid = None
+        elif line.startswith("n") and pid is not None:
+            tail = line[1:]
+            if ":" in tail:
+                try:
+                    port = int(tail.rsplit(":", 1)[-1])
+                except ValueError:
+                    continue
+                rows.setdefault(port, set()).add(pid)
+    return rows
+
+
+def _command_listening_pids() -> dict[int, list[int]] | None:
+    """The ``netstat`` / ``lsof`` half of :func:`snapshot_listening_pids`, same contract."""
     try:
         if sys.platform == "win32":
-            out = subprocess.run(
+            proc = subprocess.run(
                 ["netstat", "-ano", "-p", "TCP"],
                 capture_output=True, encoding="oem", errors="replace", timeout=5,
                 creationflags=NO_WINDOW,
-            ).stdout
-            line_re = re.compile(
-                r"\s*TCP\s+\S+:(\d+)\s+\S+\s+LISTENING\s+(\d+)"
             )
-            for line in out.splitlines():
-                m = line_re.match(line)
-                if not m:
-                    continue
-                result_fb.setdefault(int(m.group(1)), set()).add(int(m.group(2)))
+            rows = _netstat_rows(proc.stdout)
+            failed = proc.returncode != 0
         else:
-            out = subprocess.run(
+            proc = subprocess.run(
                 ["lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-FpPn"],
                 capture_output=True, text=True, timeout=5,
-            ).stdout
-            pid: int | None = None
-            for line in out.splitlines():
-                if line.startswith("p"):
-                    try:
-                        pid = int(line[1:])
-                    except ValueError:
-                        pid = None
-                elif line.startswith("n") and pid is not None:
-                    tail = line[1:]
-                    if ":" in tail:
-                        try:
-                            port = int(tail.rsplit(":", 1)[-1])
-                        except ValueError:
-                            continue
-                        result_fb.setdefault(port, set()).add(pid)
+            )
+            rows = _lsof_rows(proc.stdout)
+            # lsof also exits 1 when nothing matches, and then says nothing on stderr.
+            failed = proc.returncode != 0 and not (proc.returncode == 1 and not proc.stderr.strip())
     except (FileNotFoundError, subprocess.TimeoutExpired, OSError) as exc:
         logger.warning(
             "snapshot_listening_pids: netstat/lsof fallback failed (%s) — "
             "listening ports could not be determined", exc,
         )
         return None
-    return {p: sorted(pids) for p, pids in result_fb.items()}
+    if failed and not rows:
+        logger.warning(
+            "snapshot_listening_pids: netstat/lsof exited %s with no rows (%s) — "
+            "listening ports could not be determined",
+            proc.returncode, (proc.stderr or "").strip()[:200] or "no stderr",
+        )
+        return None
+    return {p: sorted(pids) for p, pids in rows.items()}
 
 
 def find_port_pids(port: int) -> list[int]:
