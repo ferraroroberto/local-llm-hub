@@ -51,6 +51,8 @@ def is_alive(pid: int) -> bool:
         return True
     except subprocess.TimeoutExpired:
         return True
+    except PermissionError:
+        return True  # the process exists; this user may not signal it
     except OSError:
         return False
 

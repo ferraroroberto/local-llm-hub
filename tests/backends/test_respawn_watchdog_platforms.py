@@ -39,7 +39,7 @@ def test_win32_liveness_reads_tasklist(monkeypatch, output, alive):
 
 
 @pytest.mark.parametrize("platform", ["darwin", "linux"])
-@pytest.mark.parametrize("error, alive", [(None, True), (ProcessLookupError(), False)])
+@pytest.mark.parametrize("error, alive", [(None, True), (ProcessLookupError(), False), (PermissionError(), True)])
 def test_posix_liveness_sends_signal_zero(monkeypatch, platform, error, alive):
     sent = []
 
