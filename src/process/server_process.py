@@ -100,7 +100,9 @@ def snapshot_listening_pids() -> dict[int, list[int]] | None:
 
     Returns ``None`` — not ``{}`` — when every lookup path failed: an empty
     dict must mean "confirmed nothing listening", never "couldn't tell".
-    Callers must treat ``None`` as "unknown", not "down".
+    Callers must treat ``None`` as "unknown", not "down". A fallback command
+    that exits non-zero failed only if it printed no rows: a partial scan
+    keeps its rows.
     """
     try:
         import psutil
@@ -126,26 +128,29 @@ def snapshot_listening_pids() -> dict[int, list[int]] | None:
     result_fb: dict[int, set[int]] = {}
     try:
         if sys.platform == "win32":
-            out = subprocess.run(
+            proc = subprocess.run(
                 ["netstat", "-ano", "-p", "TCP"],
                 capture_output=True, encoding="oem", errors="replace", timeout=5,
                 creationflags=NO_WINDOW,
-            ).stdout
+            )
+            failed = proc.returncode != 0
             line_re = re.compile(
                 r"\s*TCP\s+\S+:(\d+)\s+\S+\s+LISTENING\s+(\d+)"
             )
-            for line in out.splitlines():
+            for line in proc.stdout.splitlines():
                 m = line_re.match(line)
                 if not m:
                     continue
                 result_fb.setdefault(int(m.group(1)), set()).add(int(m.group(2)))
         else:
-            out = subprocess.run(
+            proc = subprocess.run(
                 ["lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-FpPn"],
                 capture_output=True, text=True, timeout=5,
-            ).stdout
+            )
+            # lsof also exits 1 when nothing matches, and then says nothing on stderr.
+            failed = proc.returncode != 0 and not (proc.returncode == 1 and not proc.stderr.strip())
             pid: int | None = None
-            for line in out.splitlines():
+            for line in proc.stdout.splitlines():
                 if line.startswith("p"):
                     try:
                         pid = int(line[1:])
@@ -163,6 +168,13 @@ def snapshot_listening_pids() -> dict[int, list[int]] | None:
         logger.warning(
             "snapshot_listening_pids: netstat/lsof fallback failed (%s) — "
             "listening ports could not be determined", exc,
+        )
+        return None
+    if failed and not result_fb:
+        logger.warning(
+            "snapshot_listening_pids: netstat/lsof exited %s with no rows (%s) — "
+            "listening ports could not be determined",
+            proc.returncode, (proc.stderr or "").strip()[:200] or "no stderr",
         )
         return None
     return {p: sorted(pids) for p, pids in result_fb.items()}

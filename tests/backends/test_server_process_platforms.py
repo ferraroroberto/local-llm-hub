@@ -38,10 +38,10 @@ def _refused(**_kwargs):
     raise psutil.AccessDenied()
 
 
-def _command(monkeypatch, expected: str, stdout: str, returncode: int = 0) -> None:
+def _command(monkeypatch, expected: str, stdout: str, returncode: int = 0, stderr: str = "") -> None:
     def run(command, **_kwargs):
         assert command[0] == expected
-        return SimpleNamespace(stdout=stdout, returncode=returncode)
+        return SimpleNamespace(stdout=stdout, stderr=stderr, returncode=returncode)
 
     monkeypatch.setattr(server_process.subprocess, "run", run)
 
@@ -57,7 +57,7 @@ def test_a_refused_psutil_scan_reads_that_platforms_command(monkeypatch, platfor
 def test_a_partial_darwin_scan_keeps_the_rows_it_printed(monkeypatch):
     """lsof exits non-zero for sockets it may not see, with the ones it may still on stdout."""
     _platform(monkeypatch, "darwin", _refused)
-    _command(monkeypatch, "lsof", DARWIN_LSOF, returncode=1)
+    _command(monkeypatch, "lsof", DARWIN_LSOF, returncode=1, stderr="lsof: WARNING: can't stat() a file system")
 
     assert server_process.find_port_pids(8086) == [5300]
 
@@ -80,3 +80,27 @@ def test_a_missing_command_is_unknown_not_empty(monkeypatch, platform):
     monkeypatch.setattr(server_process.subprocess, "run", missing)
 
     assert server_process.snapshot_listening_pids() is None
+
+
+@pytest.mark.parametrize("platform, command, returncode, stderr", [
+    ("win32", "netstat", 1, ""),
+    ("darwin", "lsof", 1, "lsof: unknown TCP state name: X"),
+    ("linux", "lsof", 1, "lsof: unknown TCP state name: X"),
+    ("darwin", "lsof", -9, ""),
+    ("linux", "lsof", -9, ""),
+])
+def test_a_failed_command_with_no_rows_is_unknown_not_empty(monkeypatch, caplog, platform, command, returncode, stderr):
+    _platform(monkeypatch, platform, _refused)
+    _command(monkeypatch, command, "", returncode=returncode, stderr=stderr)
+
+    assert server_process.snapshot_listening_pids() is None
+    assert "could not be determined" in caplog.text
+
+
+@pytest.mark.parametrize("platform", ["darwin", "linux"])
+def test_an_lsof_that_matched_nothing_is_empty_not_unknown(monkeypatch, platform):
+    """lsof exits 1 with nothing on either stream when no socket matches."""
+    _platform(monkeypatch, platform, _refused)
+    _command(monkeypatch, "lsof", "", returncode=1)
+
+    assert server_process.snapshot_listening_pids() == {}
