@@ -5,6 +5,8 @@ Wraps the vendored scaffold helper so `/admin/api/version`, the index ETag and
 two different moments, and git is spawned once per process.
 """
 
+# probe-fake-exempt: reads the git build identity once, the same on every OS; it probes no process, port or listener
+
 from __future__ import annotations
 
 from ..build_info import build_identity
