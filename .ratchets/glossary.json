@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "entries": [
+    {"key": "CLAUDE.md", "counts": {"avoided-word": 1}},
+    {"key": "README.md", "counts": {"avoided-word": 2}},
+    {"key": "app_web/routers/hosts.py", "counts": {"avoided-word": 2}},
+    {"key": "app_web/routers/models.py", "counts": {"avoided-word": 1}},
+    {"key": "app_web/static/models.js", "counts": {"avoided-word": 2}},
+    {"key": "docs/layout.md", "counts": {"avoided-word": 1}},
+    {"key": "docs/multi-host.md", "counts": {"avoided-word": 1}},
+    {"key": "docs/ux-surface-map.md", "counts": {"avoided-word": 1}},
+    {"key": "docs/ux-surfaces.yaml", "counts": {"avoided-word": 1}},
+    {"key": "scripts/verify-before-ship.ps1", "counts": {"avoided-word": 1}},
+    {"key": "src/audio/server_audio_asr.py", "counts": {"avoided-word": 1}},
+    {"key": "src/audio/server_audio_tts.py", "counts": {"avoided-word": 1}},
+    {"key": "src/fleet/remote_bootstrap.py", "counts": {"avoided-word": 3}},
+    {"key": "src/fleet/remote_proxy.py", "counts": {"avoided-word": 1}},
+    {"key": "src/routes/token_counting.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/ratchets/test_conventions_ratchet_gate.py", "counts": {"avoided-word": 2}},
+    {"key": "tests/ratchets/test_docs_ratchet_gate.py", "counts": {"avoided-word": 2}},
+    {"key": "tests/ratchets/test_gate_docs_list.py", "counts": {"avoided-word": 4}},
+    {"key": "tests/ratchets/test_gate_result.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/ratchets/test_static_ratchet_gate.py", "counts": {"avoided-word": 2}},
+    {"key": "tests/routers/test_startup_profile_router.py", "counts": {"avoided-word": 2}},
+    {"key": "tray/tray.py", "counts": {"avoided-word": 1}}
+  ]
+}

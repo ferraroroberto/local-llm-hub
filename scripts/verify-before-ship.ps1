@@ -270,6 +270,11 @@ Step "readme model placement check" {
     & $Python scripts/readme_model_placement_check.py
 }
 
+Step "glossary ratchet" {
+    # Called directly: any non-zero exit fails, so exit 3 (not confirmed) stops the gate.
+    & $Python scripts/glossary_ratchet.py
+}
+
 # Runtime write probe, first half: what already sits untracked or ignored under
 # the code folders, so the probe after the test runs names only what they wrote.
 $runtimeSnapshot = Join-Path ([IO.Path]::GetTempPath()) "runtime-write-snapshot-$PID.json"
