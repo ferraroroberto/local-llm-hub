@@ -127,6 +127,25 @@ def _isolate_live_gpu_sample():
 
 
 @pytest.fixture(autouse=True)
+def _isolate_models_listing():
+    """No test is answered from the previous test's Models listing snapshot.
+
+    The listing is served from memory, so a row one test faked would reach the
+    next test's read. Only invalidated when the router is already loaded.
+    """
+    import sys
+
+    def reset() -> None:
+        models_router = sys.modules.get("app_web.routers.models")
+        if models_router is not None:
+            models_router.invalidate_listing()
+
+    reset()
+    yield
+    reset()
+
+
+@pytest.fixture(autouse=True)
 def _isolate_alias_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Point the shared alias file at a missing temp path for every test.
 

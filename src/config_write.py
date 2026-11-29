@@ -27,6 +27,7 @@ Safety contract, in order:
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import logging
 import subprocess
 import threading
@@ -227,29 +228,59 @@ def commit_and_push(
 # subprocess per read would ride the 5 s Models-tab poll, so cache briefly;
 # a successful write invalidates explicitly.
 _SHA_TTL_S = 15.0
+# Past the TTL an async read still answers from the cache, refreshing it
+# behind the answer, until the sha is this old; then it waits for git. Above a
+# peer's 30 s poll spacing, so each poll answers from memory.
+_SHA_MAX_AGE_S = 60.0
 _sha_cache: Tuple[float, str] = (0.0, "")
 _sha_lock = threading.Lock()
+# The background refresh in flight, if any; a strong reference so it is not
+# collected mid-run.
+_sha_refresh: Optional[asyncio.Task] = None
 
 
-def _cached_config_sha() -> Optional[str]:
-    """The cached sha while it is still inside its TTL, else ``None``."""
+def _cached_config_sha(max_age_s: float = _SHA_TTL_S) -> Optional[str]:
+    """The cached sha while it is younger than ``max_age_s``, else ``None``."""
     with _sha_lock:
         ts, sha = _sha_cache
-        if sha and time.monotonic() - ts < _SHA_TTL_S:
+        if sha and time.monotonic() - ts < max_age_s:
             return sha
     return None
+
+
+def _refresh_config_sha_in_background() -> None:
+    """Start one ``git log`` refresh off the request path (single-flight per loop)."""
+    global _sha_refresh
+    loop = asyncio.get_running_loop()
+    task = _sha_refresh
+    if task is not None and not task.done() and task.get_loop() is loop:
+        return
+    # An empty context: the refresh outlives the request that started it.
+    task = loop.create_task(run_on(HOT_POLL, config_sha, True), context=contextvars.Context())
+    task.add_done_callback(_log_sha_refresh_failure)
+    _sha_refresh = task
+
+
+def _log_sha_refresh_failure(task: asyncio.Task) -> None:
+    if not task.cancelled() and task.exception() is not None:
+        logger.warning("⚠️ config sha refresh failed: %r", task.exception())
 
 
 async def config_sha_async() -> str:
     """:func:`config_sha` for handlers on the event loop.
 
-    The cache expires between a peer's 30 s polls, so every poll would pay a
-    ``git log`` spawn (a few hundred ms on Windows) on the loop and stall every
-    other request behind it. A cache hit answers inline; a miss runs the spawn
-    in a worker thread."""
+    A ``git log`` spawn costs a few hundred ms on Windows, and the TTL expires
+    between a peer's 30 s polls. Inside the TTL the cache answers; past it, up
+    to ``_SHA_MAX_AGE_S``, the cache still answers and one refresh starts in a
+    worker thread; beyond that (or before any read) the read waits for the
+    spawn, in a worker thread so the loop keeps turning."""
     cached = _cached_config_sha()
     if cached is not None:
         return cached
+    stale = _cached_config_sha(_SHA_MAX_AGE_S)
+    if stale is not None:
+        _refresh_config_sha_in_background()
+        return stale
     return await run_on(HOT_POLL, config_sha)
 
 

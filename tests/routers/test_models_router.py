@@ -339,3 +339,29 @@ def test_piper_config_carries_no_device_arg():
     piper = resolve("piper")
     assert piper is not None
     assert "--device" not in (piper.args or [])
+
+
+def test_a_repeat_read_is_served_from_memory_and_a_stop_drops_it(monkeypatch):
+    """The listing is a snapshot; a control acting on it is never answered with the old state."""
+    from src.process.process_supervisor import OutcomeKind, ProcessOutcome
+
+    builds = []
+
+    def counting_snapshot():
+        builds.append(1)
+        return {8096: [4242]}
+
+    monkeypatch.setattr(models_router, "snapshot_listening_pids", counting_snapshot)
+    monkeypatch.setattr(bp, "is_reachable", lambda m, timeout=1.5: True)
+    monkeypatch.setattr(bp, "probe_health", lambda m, timeout=0.4: {"device": "cpu"})
+    monkeypatch.setattr(bp, "stop", lambda model_id: ProcessOutcome(OutcomeKind.STOPPED, "stopped"))
+
+    client = _admin_client()
+    first = client.get("/api/models", params={"local_only": "true"}).json()
+    second = client.get("/api/models", params={"local_only": "true"}).json()
+    assert len(builds) == 1
+    assert "snapshot_age_s" in first and second["models"] == first["models"]
+
+    assert client.post("/api/models/piper/stop").status_code == 200
+    client.get("/api/models", params={"local_only": "true"})
+    assert len(builds) == 2

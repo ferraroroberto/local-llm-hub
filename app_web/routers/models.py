@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+import functools
 import io
 import logging
 import time
 import wave
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 
 from app_web.admin_forward import forward_admin_request
 from src import config_write
+from src.concurrency.hot_snapshot import HotSnapshot
 from src.concurrency.pools import ACTION, HOT_POLL, run_on
 from src.fleet import remote_stats
 from src.fleet.remote_proxy import remote_auth_headers, remote_base_url
@@ -259,6 +261,21 @@ async def _remote_owned_rows(
 
 @router.get("/api/models")
 async def list_models_for_admin(local_only: bool = False) -> Dict[str, Any]:
+    """The Models listing, answered from an in-memory snapshot.
+
+    The Models tab polls every 5 s and a peer hub fetches ``local_only`` to
+    build its own merge; building the listing costs port and HTTP probes plus a
+    peer round trip (~200 ms). The snapshot answers from memory and refreshes
+    behind the answer (``src/concurrency/hot_snapshot.py``); a start, stop or
+    placement write here drops it, so a control never shows the old state.
+    ``snapshot_age_s`` is how old the answer's data is.
+    """
+    snapshot = _LOCAL_LISTING if local_only else _FULL_LISTING
+    body, age = await snapshot.get()
+    return {**body, "snapshot_age_s": round(age, 1)}
+
+
+async def _build_listing(local_only: bool) -> Dict[str, Any]:
     """Per-tile state for every enabled model — local rows computed here,
     plus any remote-owned rows merged in from the host that
     actually runs them.
@@ -321,6 +338,48 @@ async def list_models_for_admin(local_only: bool = False) -> Dict[str, Any]:
     return {"models": rows, "config": await _config_block()}
 
 
+# Older than the refresh mark, a read starts one rebuild behind its answer; the
+# 5 s poll then reads data about one poll old. Past the max age (an idle spell,
+# a failed refresh) the read rebuilds inline: two missed polls is the bound.
+_LISTING_REFRESH_AFTER_S = 2.0
+_LISTING_MAX_AGE_S = 10.0
+_FULL_LISTING: HotSnapshot[Dict[str, Any]] = HotSnapshot(
+    "models listing",
+    lambda: _build_listing(local_only=False),
+    refresh_after_s=_LISTING_REFRESH_AFTER_S,
+    max_age_s=_LISTING_MAX_AGE_S,
+)
+_LOCAL_LISTING: HotSnapshot[Dict[str, Any]] = HotSnapshot(
+    "models listing (local only)",
+    lambda: _build_listing(local_only=True),
+    refresh_after_s=_LISTING_REFRESH_AFTER_S,
+    max_age_s=_LISTING_MAX_AGE_S,
+)
+
+
+def invalidate_listing() -> None:
+    """Drop both listing snapshots: the next read rebuilds inline."""
+    _FULL_LISTING.invalidate()
+    _LOCAL_LISTING.invalidate()
+
+
+def _invalidates_listing(handler: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
+    """Drop the listing once ``handler`` has acted, whatever it returned or raised.
+
+    Dropped after the action, not before: a read rebuilding while the action
+    runs would otherwise store the state from before it.
+    """
+
+    @functools.wraps(handler)
+    async def wrapper(*args: Any, **kwargs: Any) -> Any:
+        try:
+            return await handler(*args, **kwargs)
+        finally:
+            invalidate_listing()
+
+    return wrapper
+
+
 # --------------------------------------------------------------------- #
 # Editable placement — the write-through-to-git path. Tower-only;
 # validation + the git transaction live in src.config_write.
@@ -352,6 +411,7 @@ def _schedule_peer_sync() -> None:
 
 
 @router.put("/api/models/{model_id}/placement")
+@_invalidates_listing
 async def model_placement_update(model_id: str, payload: Dict[str, Any]) -> Dict[str, Any]:
     """Update a model's placement in config/models.yaml via the git-backed
     write path: validate (schema + VRAM budget, hard-reject) →
@@ -411,6 +471,7 @@ def _outcome_response(outcome: ProcessOutcome) -> Any:
 
 
 @router.post("/api/models/{model_id}/start")
+@_invalidates_listing
 async def model_start(model_id: str) -> Any:
     target = _require_model(model_id)
     if remote_base_url(target):
@@ -429,6 +490,7 @@ async def model_start(model_id: str) -> Any:
 
 
 @router.post("/api/models/{model_id}/stop")
+@_invalidates_listing
 async def model_stop(model_id: str) -> Any:
     target = _require_model(model_id)
     if remote_base_url(target):
@@ -437,6 +499,7 @@ async def model_stop(model_id: str) -> Any:
 
 
 @router.post("/api/models/{model_id}/force-stop")
+@_invalidates_listing
 async def model_force_stop(model_id: str) -> Dict[str, Any]:
     """Force-kill whatever process holds this model's port.
 

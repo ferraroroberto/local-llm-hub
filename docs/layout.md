@@ -187,9 +187,10 @@ local-llm-hub/
 │   ├── health_routes.py      # vendored scaffold router: GET /healthz + GET /api/version
 │   ├── restart_check.py      # vendored scaffold helper: one-command tray restart (`python -m src.restart_check restart --port N --version-path P`) that fails unless a new process serves HEAD
 │   ├── request_timing.py     # vendored scaffold middleware: Server-Timing + slow/in-flight logging, TimedExecutor named pools (mounted on the admin sub-app)
-│   ├── concurrency/          # bounded thread pools for blocking work
+│   ├── concurrency/          # bounded thread pools for blocking work, and hot reads served from memory
 │   │   ├── pools.py              #   one named pool per class (hot-poll, heavy-read, action, fan-out, background, media) + run_on; nothing uses the shared default pool
-│   │   └── pool_sizes.py         #   the six default sizes, bounds, and config/worker_pools.json load/validate/save
+│   │   ├── pool_sizes.py         #   the six default sizes, bounds, and config/worker_pools.json load/validate/save
+│   │   └── hot_snapshot.py       #   HotSnapshot: a slow read answered from memory, refreshed behind the answer while read, rebuilt inline past its staleness bound, dropped by a write (the Models listing)
 │   ├── services.py           # host-side service helpers: Docker engine + Langfuse stack
 │   ├── fsio/                 # guarded file writers
 │   │   └── runtime_files.py      #   mkdir/open/copy/move/log handler/SQLite opener that raise on a path under a code folder; the one place a caller-named runtime path is written
