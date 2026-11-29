@@ -24,14 +24,6 @@ from src.usage import agentsview_service
 
 _TICK_WAIT_S = 10.0
 
-# The capture tests share the sampler's module-level stop event, lock and
-# active-run state across one event loop per TestClient, and the Mac nightly has
-# not confirmed the module green since the startup orphan sweep stopped closing
-# runs this hub started (see test_diagnostics_startup.py), so the unit leg still
-# excludes it and the Windows gate runs it.
-pytestmark = pytest.mark.windows_only
-
-
 def _stub_real_backend_ops(monkeypatch):
     """Keep the real ``server_mod.app`` lifespan hermetic (issue #416 follow-up).
 

@@ -118,3 +118,67 @@ def test_tick_mid_write_at_stop_completes_before_stop_returns(slow_world, monkey
     assert settled == 1, "stop returned before the in-flight write finished"
     assert len(store.samples(run_id)) == settled
     _assert_closed(run_id)
+
+
+# ------------------------------------------------- one event loop after another
+#
+# The sampler module outlives an event loop (a TestClient or asyncio.run each
+# bring their own), so nothing it keeps may stay bound to the first one. Each
+# test forces the binding in one loop and then repeats the capture in a second.
+
+
+@pytest.fixture()
+def instant_world(tmp_path, monkeypatch):
+    """Isolated store and a tick that returns at once, so the loop reaches its
+    interval wait straight away."""
+    store.set_db_path(tmp_path / "diag.db")
+    monkeypatch.setattr(sampler.attribution, "prime_cpu_percent", lambda: None)
+    monkeypatch.setattr(sampler, "_collect_tick", lambda: (_sample(), [], [], False))
+    yield
+    store.set_db_path(None)
+
+
+async def _wait_for_interval_sleep() -> sampler.ActiveRun:
+    """Return once the active capture is asleep between ticks.
+
+    ``samples_written`` rises in the same event-loop step that enters the wait,
+    so seeing it from another task means the loop is already suspended there."""
+    run = sampler.active_run()
+    deadline = time.monotonic() + _WAIT_S
+    while not run.samples_written:
+        assert sampler.is_capturing(), "the capture ended before its first tick"
+        assert time.monotonic() < deadline, "the first tick never landed"
+        await asyncio.sleep(0.01)
+    return run
+
+
+def test_interval_wait_works_in_a_second_event_loop(instant_world):
+    async def scenario():
+        await sampler.start_run(interval_s=5, duration_s=600)
+        run = await _wait_for_interval_sleep()
+        assert sampler.is_capturing(), "the interval wait ended the capture"
+        assert (await sampler.stop_run())["stopped"] is True
+        return run.run_id
+
+    for _ in range(2):
+        _assert_closed(asyncio.run(scenario()))
+
+
+def test_concurrent_starts_work_in_a_second_event_loop(instant_world):
+    """Two starts at once contend the run-control lock; the loser must be told
+    a capture is running, in every loop."""
+
+    async def scenario():
+        results = await asyncio.gather(
+            sampler.start_run(interval_s=5, duration_s=600),
+            sampler.start_run(interval_s=5, duration_s=600),
+            return_exceptions=True,
+        )
+        try:
+            refused = [str(r) for r in results if isinstance(r, BaseException)]
+            assert refused == ["a capture is already running"]
+        finally:
+            await sampler.stop_run()
+
+    for _ in range(2):
+        asyncio.run(scenario())

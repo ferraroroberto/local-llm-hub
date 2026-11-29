@@ -21,7 +21,7 @@ import platform
 import socket
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Dict, Optional
 
 import psutil
@@ -58,6 +58,10 @@ class ActiveRun:
     # inverse over a run with samples means every scan was denied — recorded as
     # coverage so a blind port table never reads as "nothing listening".
     ports_ok_seen: bool = False
+    # Set to ask the loop to finish its current tick and exit (see stop_run).
+    # One per run: an asyncio.Event stays bound to the first event loop that
+    # waits on it, and a fresh run can never see an earlier run's stop.
+    stop_requested: asyncio.Event = field(default_factory=asyncio.Event)
 
     @property
     def deadline(self) -> Optional[float]:
@@ -81,9 +85,9 @@ class ActiveRun:
 
 _active: Optional[ActiveRun] = None
 _task: Optional[asyncio.Task] = None
-_lock = asyncio.Lock()
-# Set to ask the loop to finish its current tick and exit (see stop_run).
-_stop_requested = asyncio.Event()
+# Serialises run control. See _control_lock.
+_lock: Optional[asyncio.Lock] = None
+_lock_loop: Optional[asyncio.AbstractEventLoop] = None
 # How long a graceful stop waits before falling back to cancellation.
 _STOP_GRACE_S = 30.0
 # Serialises a tick's store write against sealing its run (see _seal_run).
@@ -96,12 +100,25 @@ _sealed_runs: set[str] = set()
 _SEAL_WAIT_S = 5.0
 
 
-async def _sleep_or_stop(seconds: float) -> bool:
+def _control_lock() -> asyncio.Lock:
+    """The run-control lock of the running event loop.
+
+    An ``asyncio.Lock`` stays bound to the first loop that contends it and
+    raises in any other, and this module outlives a loop (each ``asyncio.run``
+    or app instance brings its own)."""
+    global _lock, _lock_loop
+    loop = asyncio.get_running_loop()
+    if _lock is None or _lock_loop is not loop:
+        _lock, _lock_loop = asyncio.Lock(), loop
+    return _lock
+
+
+async def _sleep_or_stop(stop: asyncio.Event, seconds: float) -> bool:
     """Sleep, returning early (``True``) if a stop is requested meanwhile."""
     if seconds <= 0:
-        return _stop_requested.is_set()
+        return stop.is_set()
     try:
-        await asyncio.wait_for(_stop_requested.wait(), timeout=seconds)
+        await asyncio.wait_for(stop.wait(), timeout=seconds)
         return True
     except asyncio.TimeoutError:
         return False
@@ -233,7 +250,7 @@ async def start_run(
 ) -> Dict[str, Any]:
     """Begin a capture. Raises ``RuntimeError`` if one is already running."""
     global _active, _task
-    async with _lock:
+    async with _control_lock():
         if _active is not None:
             raise RuntimeError("a capture is already running")
 
@@ -263,9 +280,6 @@ async def start_run(
             run_id=run_id, started_at=time.time(), interval_s=interval,
             duration_s=duration, trigger=trigger,
         )
-        # A previous run's stop signal must never abort the new one on its
-        # first tick.
-        _stop_requested.clear()
         _task = asyncio.create_task(_run_loop(_active))
         logger.info(
             "🔬 diagnostics capture started (run=%s interval=%.0fs duration=%s trigger=%s)",
@@ -279,7 +293,7 @@ async def one_shot(*, retention_days: int = 90, trigger: str = "one-shot") -> Di
 
     Stored exactly like a timed run (one tick), so every reader — summary,
     verdict, drift, export — works on it unchanged."""
-    async with _lock:
+    async with _control_lock():
         if _active is not None:
             raise RuntimeError("a capture is already running")
         run_id = await run_on(BACKGROUND, 
@@ -331,7 +345,7 @@ async def stop_run() -> Dict[str, Any]:
     if run is None:
         return {"stopped": False}
     task = _task
-    _stop_requested.set()
+    run.stop_requested.set()
     if task is not None:
         try:
             await asyncio.wait_for(asyncio.shield(task), timeout=_STOP_GRACE_S)
@@ -359,7 +373,7 @@ async def _run_loop(run: ActiveRun) -> None:
     try:
         await run_on(BACKGROUND, attribution.prime_cpu_percent)
         while True:
-            if _stop_requested.is_set():
+            if run.stop_requested.is_set():
                 stopped = True
                 break
             tick_started = time.time()
@@ -385,11 +399,11 @@ async def _run_loop(run: ActiveRun) -> None:
             if deadline is not None:
                 sleep_for = min(sleep_for, max(0.0, deadline - time.time()))
                 if time.time() + sleep_for >= deadline:
-                    await _sleep_or_stop(sleep_for)
+                    await _sleep_or_stop(run.stop_requested, sleep_for)
                     break
             # Interruptible: a stop lands within the signal, not a whole
             # interval later, without cancelling a tick that is mid-write.
-            if await _sleep_or_stop(sleep_for):
+            if await _sleep_or_stop(run.stop_requested, sleep_for):
                 stopped = True
                 break
         if not stopped:
