@@ -111,3 +111,27 @@ def test_the_version_route_does_not_block_the_loop(slow_git: List[tuple]) -> Non
         return await _longest_loop_gap(work)
 
     assert _run(scenario(), timeout=10) < _MAX_LOOP_GAP_S
+
+
+def test_a_stale_cache_answers_at_once_and_refreshes_behind(slow_git: List[tuple],
+                                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    """Past the TTL but inside the bound, the read never waits for git."""
+    monkeypatch.setattr(cw, "_sha_cache", (time.monotonic() - cw._SHA_TTL_S - 1, "old0000"))
+
+    async def scenario() -> List[str]:
+        started = time.monotonic()
+        served = await cw.config_sha_async()
+        assert time.monotonic() - started < _SLOW_GIT_S / 2
+        await cw._sha_refresh
+        return [served, await cw.config_sha_async()]
+
+    assert _run(scenario(), timeout=10) == ["old0000", "abc1234"]
+    assert len(slow_git) == 1
+
+
+def test_a_cache_past_its_bound_waits_for_git(slow_git: List[tuple],
+                                              monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cw, "_sha_cache", (time.monotonic() - cw._SHA_MAX_AGE_S - 1, "old0000"))
+
+    assert _run(cw.config_sha_async(), timeout=10) == "abc1234"
+    assert len(slow_git) == 1
