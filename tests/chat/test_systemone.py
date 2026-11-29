@@ -226,7 +226,12 @@ def test_models_tab_lists_jev_tile_with_key_state(upstream, monkeypatch):
     assert _KEY not in json.dumps(row)
     assert upstream["seen"] == {}                 # listing never probes the vendor
 
+    # The listing is served from memory; an out-of-band change (the key leaving
+    # the environment) reaches it at the next rebuild, forced here.
     monkeypatch.delenv("TYPESAFE_API_KEY")
+    from app_web.routers import models as models_router
+
+    models_router.invalidate_listing()
     row = _jev_rows(_admin_models(monkeypatch))[0]
     assert row["reachable"] is False and row["key_configured"] is False
 
