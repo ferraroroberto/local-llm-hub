@@ -82,6 +82,10 @@
 #      docs/install.md without its Install, Update and Migrate sections, beyond
 #      .ratchets/install-standard.json. Whole tree, never routed; exit 3 (a module or
 #      the playbook cannot be read) fails.
+#   10i. personal data ratchet: no tracked file gains a local user path, a personal email
+#      address, the owner's handle as a value or a word from the machine-local term list
+#      beyond .ratchets/personal-data.json (LICENSE excluded). Whole tree, never routed;
+#      exit 3 (no term list to read, a file that cannot be read or parsed) fails.
 #   11. `pytest -q` (unit tests, no GPU / no real CLIs); stages 11-12 run inside
 #      the runtime write probe (--snapshot before, --probe after), which fails on
 #      any untracked or ignored file they leave under a code folder.
@@ -273,6 +277,12 @@ Step "readme model placement check" {
 Step "glossary ratchet" {
     # Called directly: any non-zero exit fails, so exit 3 (not confirmed) stops the gate.
     & $Python scripts/glossary_ratchet.py
+}
+
+Step "personal data ratchet" {
+    # Called directly, like the glossary ratchet: any non-zero exit fails, so exit 3 (no
+    # term list to read, a file that cannot be read) is never a pass or a skip.
+    & $Python scripts/personal_data_ratchet.py
 }
 
 # Runtime write probe, first half: what already sits untracked or ignored under

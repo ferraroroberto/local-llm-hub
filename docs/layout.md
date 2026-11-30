@@ -314,6 +314,7 @@ local-llm-hub/
 │   ├── probe_fake_ratchet.py     # vendored from project-scaffolding: fails on a process/port/listener probe module with no per-platform fake test, or changed with no change to a test reaching it
 │   ├── install_standard_ratchet.py # vendored from project-scaffolding: fails on a NEW missing or stale installer module, unparseable migration table or lost playbook section
 │   ├── glossary_ratchet.py     # vendored from project-scaffolding: fails on a new use of a word the glossaries avoid
+│   ├── personal_data_ratchet.py # vendored from project-scaffolding: fails on a NEW local user path, personal email, owner handle or listed term in a tracked file
 │   ├── classify_e2e.py           # vendored from project-scaffolding: maps the diff to an e2e tier via .fleet.toml [e2e]
 │   ├── e2e_route.py              #   the gate's wrapper: an unreadable verdict runs the full suite, never less
 │   └── verify-before-ship.ps1    # byte-compile + static/docs/comment/structure/instruction/doc-refs/dead-code ratchets + pytest + diff-routed Playwright on Chromium
