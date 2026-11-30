@@ -243,29 +243,46 @@ it). It is read-only and answers "what is eating this machine's disk":
 | `drives` | Total and free bytes per mounted drive |
 | `growers` | The size of each configured known grower (Docker Desktop's WSL disk, the Hugging Face cache, the hub's model folder, plus any added in the local file, such as OneDrive log folders) |
 | `top_folders` | For each configured root, its largest immediate sub-folders, ranked |
-| `docker` | Engine reachability and version, every container's state and health, and `docker system df` totals (images, containers, volumes, build cache) as Docker prints them |
+| `docker` | Engine reachability and version, every container's state and health, and usage per type (see [Docker figures](#docker-figures-measured-and-not)) |
 
 **Unknown is its own state.** Every field is `{"status": "ok", ...}`,
 `{"status": "absent"}` (a configured path that does not exist) or
 `{"status": "unknown", "reason": ...}`. A walk that hit a bound or an
 unreadable directory reports `unknown` with the reason and a
 `lower_bound_bytes`, never a short number as a size. A missing Docker CLI, a
-stopped daemon or a `docker` call past its timeout makes the Docker field
-`unknown`, and `system df` timing out leaves the container list intact. One
+stopped daemon or a failed `docker info` makes the Docker field `unknown`; a
+later call that fails or times out makes only its own entry `unknown`. One
 field failing never stops the others, and a storage failure never fails the run
 (the section is stored as `unknown` with the exception).
 
 **Bounds.** Walks never follow symlinks or junctions, and each is capped by
 `walk_budget_s` (default 8), `max_depth`, and `max_entries`, inside an
-`overall_budget_s` (default 30) for the whole section. `docker info` and
-`docker ps` share `docker_timeout_s` (default 8); `docker system df`, which sizes
-every layer and volume, has its own `docker_df_timeout_s` (default 20) and runs
-last, and each call is also capped by what remains of the overall budget.
-Blocking calls run in
+`overall_budget_s` (default 30) for the whole section. Each `docker` call is
+bounded by `docker_timeout_s` (default 8) and by what remains of the overall
+budget. Blocking calls run in
 daemon threads with an outer timeout, so a `scandir` wedged on a dead mount is
 abandoned and reported `unknown` instead of stalling the capture. A one-shot
 therefore takes at most about that budget longer than before, and usually a few
 seconds.
+
+### Docker figures: measured and not
+
+`docker system df` is never run. It sizes the files of every volume, which on a
+large host takes minutes, past any bound a capture can afford. The totals come
+from cheap listings instead, and each entry carries its own status.
+
+| Entry | Count | Size |
+| --- | --- | --- |
+| Images | Measured: distinct image IDs from `docker images`, including the dangling ones its default listing hides | Measured as `summed_bytes`, the sum of each image's listed size. A layer shared between images counts once per image, so the disk used can be less |
+| Containers | Measured: every container in `docker ps -a --size` | Measured as `summed_bytes` of the writable layers only; the image underneath is counted under Images |
+| Local Volumes | Measured: `docker volume ls` | Not measured: `unknown` with a reason |
+| Build Cache | Not measured | Not measured: `unknown` with a reason |
+
+Sizes are parsed from what Docker prints, so they carry its rounding. A failed
+or timed-out listing, a line that cannot be read or a size that is not one makes
+that entry `unknown`, never a partial sum. Reclaimable space is not reported. A
+run stored with storage `schema` 1 holds Docker's own usage rows, and its report
+prints their sizes as stored.
 
 **Configuration.** Defaults come from the environment (the user's home as the
 only root; the Docker WSL folder under `LOCALAPPDATA`, `HF_HOME` or the default

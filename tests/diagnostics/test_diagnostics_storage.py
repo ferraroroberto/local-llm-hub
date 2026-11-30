@@ -154,12 +154,26 @@ def test_a_walk_stuck_in_the_kernel_is_abandoned(tmp_path, monkeypatch):
 # -------------------------------------------------------------------- docker
 
 
+def _docker_call(cmd):
+    """The response key of one docker command line."""
+    if "--size" in cmd:
+        return "sizes"
+    if "dangling=true" in cmd:
+        return "dangling"
+    return cmd[1]
+
+
 def _fake_docker(monkeypatch, responses):
-    """``responses`` maps a docker subcommand to stdout, an exception or an exit code."""
+    """``responses`` maps a docker call to stdout, an exception or an exit code;
+    a listing left out answers with the healthy default. Returns the calls made."""
     monkeypatch.setattr(storage.shutil, "which", lambda name: "docker" if name == "docker" else None)
+    answers = {"images": _IMAGES, "dangling": _DANGLING, "volume": _VOLUMES, "sizes": _SIZES,
+               **responses}
+    calls = []
 
     def run(cmd, **kw):
-        action = responses[cmd[1]]
+        calls.append((cmd, kw["timeout"]))
+        action = answers[_docker_call(cmd)]
         if isinstance(action, Exception):
             raise action
         if isinstance(action, int):
@@ -167,11 +181,22 @@ def _fake_docker(monkeypatch, responses):
         return subprocess.CompletedProcess(cmd, 0, action.encode(), b"")
 
     monkeypatch.setattr(storage.subprocess, "run", run)
+    return calls
 
 
 _PS = ('{"Names":"web","State":"running","Status":"Up 2 hours (healthy)"}\n'
        '{"Names":"db","State":"exited","Status":"Exited (0) 3 days ago"}\n')
-_DF = '{"Type":"Images","TotalCount":"4","Active":"2","Size":"5.1GB","Reclaimable":"2GB (39%)"}\n'
+# One image under two tags (listed twice) beside a second one.
+_IMAGES = ('{"ID":"sha256:a","Tag":"1","Size":"1.5GB"}\n'
+           '{"ID":"sha256:a","Tag":"latest","Size":"1.5GB"}\n'
+           '{"ID":"sha256:b","Tag":"2","Size":"250MB"}\n')
+_DANGLING = '{"ID":"sha256:c","Tag":"<none>","Size":"50MB"}\n'
+_VOLUMES = '{"Name":"v1","Size":"N/A"}\n{"Name":"v2","Size":"N/A"}\n'
+_SIZES = '{"Size":"475kB (virtual 280MB)"}\n{"Size":"0B (virtual 1.11GB)"}\n'
+
+
+def _usage(docker):
+    return {row["type"]: row for row in docker["usage"]["items"]}
 
 
 def _collect(tmp_path, **kw):
@@ -179,12 +204,65 @@ def _collect(tmp_path, **kw):
 
 
 def test_docker_reports_containers_and_usage(tmp_path, monkeypatch):
-    _fake_docker(monkeypatch, {"info": "27.0.1\n", "ps": _PS, "system": _DF})
+    calls = _fake_docker(monkeypatch, {"info": "27.0.1\n", "ps": _PS})
     docker = _collect(tmp_path)["docker"]
     assert docker["status"] == "ok" and docker["server_version"] == "27.0.1"
     assert [(c["name"], c["state"], c["health"]) for c in docker["containers"]["items"]] == [
         ("web", "running", "healthy"), ("db", "exited", None)]
-    assert docker["usage"]["items"][0]["size"] == "5.1GB"
+    usage = _usage(docker)
+    # Each image ID once, the dangling one included.
+    assert (usage["Images"]["total_count"], usage["Images"]["summed_bytes"]) == (3, 1_800_000_000)
+    assert "shared layer" in usage["Images"]["basis"]
+    # Writable layers only, never the "virtual" image size beside them.
+    assert (usage["Containers"]["total_count"], usage["Containers"]["summed_bytes"]) == (2, 475_000)
+    assert not any("system" in cmd for cmd, _ in calls)
+    assert all(timeout <= 8.0 for _, timeout in calls)
+
+
+def test_volume_and_build_cache_sizes_are_unknown_with_a_reason(tmp_path, monkeypatch):
+    _fake_docker(monkeypatch, {"info": "27\n", "ps": _PS})
+    usage = _usage(_collect(tmp_path)["docker"])
+    assert usage["Local Volumes"]["total_count"] == 2
+    for kind in ("Local Volumes", "Build Cache"):
+        assert usage[kind]["status"] == "unknown" and "not sized" in usage[kind]["reason"]
+        assert not {"summed_bytes", "bytes", "size"} & set(usage[kind])
+
+
+@pytest.mark.parametrize("responses, kind, reason", [
+    ({"dangling": 1}, "Images", "daemon"),
+    ({"images": '{"ID":"sha256:a","Size":"1GB"}\nnot json\n'}, "Images", "could not be read"),
+    ({"sizes": '{"Size":"1kB"}\n{"Size":"N/A"}\n'}, "Containers", "1 of 2 sizes"),
+    ({"sizes": subprocess.TimeoutExpired("docker", 8)}, "Containers", "timed out"),
+])
+def test_a_cut_short_listing_is_unknown_and_never_a_partial_sum(
+        tmp_path, monkeypatch, responses, kind, reason):
+    _fake_docker(monkeypatch, {"info": "27\n", "ps": _PS, **responses})
+    docker = _collect(tmp_path)["docker"]
+    usage = _usage(docker)
+    assert usage[kind]["status"] == "unknown" and reason in usage[kind]["reason"]
+    assert "summed_bytes" not in usage[kind]
+    other = "Containers" if kind == "Images" else "Images"
+    assert usage[other]["status"] == "ok"
+    assert len(docker["containers"]["items"]) == 2
+
+
+def test_docker_usage_calls_never_outlast_the_overall_budget(tmp_path, monkeypatch):
+    calls = _fake_docker(monkeypatch, {"info": "27\n", "ps": _PS})
+    _collect(tmp_path, overall_budget_s=5.0)
+    assert len(calls) == 6 and all(0 < timeout <= 5.0 for _, timeout in calls)
+
+
+def test_report_prints_docker_usage_rows_old_and_new():
+    old = {"type": "Images", "total_count": "4", "active": "2", "size": "5.1GB"}
+    new = {"type": "Containers", "status": "ok", "total_count": 2,
+           "summed_bytes": 475_000, "basis": "writable layers"}
+    unsized = storage.unknown("not sized: too slow", type="Build Cache")
+    docker = {"status": "ok", "containers": {"status": "ok", "items": []},
+              "usage": {"status": "ok", "items": [old, new, unsized]}}
+    text = "\n".join(storage_report.markdown_lines({"schema": 2, "docker": docker}))
+    assert "| Images | 4 | 5.1GB |" in text
+    assert "| Containers | 2 | 463.9 KiB (writable layers) |" in text
+    assert "| Build Cache | — | unknown — not sized: too slow |" in text
 
 
 def test_missing_docker_cli_is_unknown_and_the_rest_completes(tmp_path):
@@ -212,64 +290,6 @@ def test_daemon_down_is_unknown_with_the_reason(tmp_path, monkeypatch):
     _fake_docker(monkeypatch, {"info": 1})
     docker = _collect(tmp_path)["docker"]
     assert docker["status"] == "unknown" and "daemon" in docker["reason"]
-
-
-def test_system_df_timeout_keeps_the_container_list(tmp_path, monkeypatch):
-    _fake_docker(monkeypatch, {"info": "27\n", "ps": _PS,
-                               "system": subprocess.TimeoutExpired("docker", 1)})
-    docker = _collect(tmp_path)["docker"]
-    assert docker["status"] == "ok"
-    assert len(docker["containers"]["items"]) == 2
-    assert docker["usage"]["status"] == "unknown" and "timed out" in docker["usage"]["reason"]
-
-
-def _slow_df_docker(monkeypatch, df_delay_s):
-    """Fake docker whose ``system df`` takes ``df_delay_s`` of injected delay: it
-    times out when the caller's ``timeout=`` is shorter. Returns the timeouts seen."""
-    monkeypatch.setattr(storage.shutil, "which", lambda name: "docker" if name == "docker" else None)
-    seen = {}
-
-    def run(cmd, **kw):
-        seen[cmd[1]] = kw["timeout"]
-        if cmd[1] == "system" and kw["timeout"] < df_delay_s:
-            raise subprocess.TimeoutExpired(cmd, kw["timeout"])
-        out = {"info": "27\n", "ps": _PS, "system": _DF}[cmd[1]]
-        return subprocess.CompletedProcess(cmd, 0, out.encode(), b"")
-
-    monkeypatch.setattr(storage.subprocess, "run", run)
-    return seen
-
-
-def test_system_df_gets_its_own_longer_bound(tmp_path, monkeypatch):
-    seen = _slow_df_docker(monkeypatch, df_delay_s=15)  # past the 8 s default, within 20 s
-    docker = _collect(tmp_path, docker_timeout_s=8.0, docker_df_timeout_s=20.0)["docker"]
-    assert seen["info"] == seen["ps"] == 8.0
-    assert 8.0 < seen["system"] <= 20.0
-    assert docker["usage"]["status"] == "ok"
-    assert len(docker["containers"]["items"]) == 2
-
-
-def test_system_df_past_its_own_bound_is_unknown_and_names_it(tmp_path, monkeypatch):
-    _slow_df_docker(monkeypatch, df_delay_s=25)
-    docker = _collect(tmp_path, docker_timeout_s=8.0, docker_df_timeout_s=20.0)["docker"]
-    assert len(docker["containers"]["items"]) == 2
-    assert docker["usage"]["status"] == "unknown"
-    assert "timed out after 20s" in docker["usage"]["reason"]
-
-
-def test_system_df_bound_never_outlasts_the_overall_budget(tmp_path, monkeypatch):
-    seen = _slow_df_docker(monkeypatch, df_delay_s=0)
-    _collect(tmp_path, docker_df_timeout_s=100.0, overall_budget_s=5.0)
-    assert seen["system"] <= 5.0
-
-
-def test_docker_df_timeout_config_is_clamped_with_a_default(tmp_path):
-    path = tmp_path / "cfg.json"
-    assert storage.load_config(path).docker_df_timeout_s == 20.0
-    path.write_text('{"docker_df_timeout_s": 9999}', encoding="utf-8")
-    assert storage.load_config(path).docker_df_timeout_s == 120
-    path.write_text('{"docker_df_timeout_s": "soon"}', encoding="utf-8")
-    assert storage.load_config(path).docker_df_timeout_s == 20.0
 
 
 # ------------------------------------------------------------ sections / config
