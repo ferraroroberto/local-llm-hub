@@ -235,6 +235,7 @@ local-llm-hub/
 │   ├── installer_migrate.py  #   vendored `-MigrateFrom`: copy the declared files, install, start, verify the clone serves
 │   ├── installer_declaration.py # vendored parser of [install.migrate] / [install.endpoint]
 │   ├── installer_inplace.py  #   vendored `-Replace` / `-InPlace`: stop, rename to a dated backup, move the fresh clone in, migrate
+│   ├── ports_scan.py         #   vendored from project-scaffolding, never edited here: which TCP ports have a listener (a refused, timed-out or partial scan is unknown, not free), read by `-MigrateFrom` / `-Replace` / `-InPlace` through installer_migrate.py
 │   ├── usage_log.py          # vendored usage-log router (admin UI view/tap log)
 │   ├── login_lockout.py      # vendored per-client lock-out + guessing alert for the /admin password route
 │   ├── password.py           # vendored app password: hash in config/app_password.json, `python -m src.password set`
