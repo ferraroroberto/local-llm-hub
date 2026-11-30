@@ -15,7 +15,15 @@ import time
 from collections import deque
 from typing import Any, Deque, Dict, Optional
 
-from . import classifier, periodic, port_label, port_watch, resource_watch, sampler, settings
+from . import (
+    classifier,
+    periodic,
+    port_label,
+    port_watch,
+    resource_watch,
+    sampler,
+    settings,
+)
 
 logger = logging.getLogger(__name__)
 
