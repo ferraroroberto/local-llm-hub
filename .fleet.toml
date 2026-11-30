@@ -327,8 +327,8 @@ build-watch = { src = "app/webapp/static/_vendored/build-watch", sha = "a43dfb7c
 installer = { src = "src/installer.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/installer.py" }
 installer_migrate = { src = "src/installer_migrate.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/installer_migrate.py" }
 installer_declaration = { src = "src/installer_declaration.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/installer_declaration.py" }
-installer_inplace = { src = "src/installer_inplace.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/installer_inplace.py" }
-install_standard_ratchet = { src = "scripts/install_standard_ratchet.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "scripts/install_standard_ratchet.py" }
+installer_inplace = { src = "src/installer_inplace.py", sha = "e4c91efeed327c0b2bc243c7a887a92df372b977", dest = "src/installer_inplace.py" }
+install_standard_ratchet = { src = "scripts/install_standard_ratchet.py", sha = "e4c91efeed327c0b2bc243c7a887a92df372b977", dest = "scripts/install_standard_ratchet.py" }
 
 # [static_ratchet] -- the scaffold's baseline-and-ratchet static analysis. The gate
 # (scripts/verify-before-ship.ps1) runs scripts/static_ratchet.py, which fails on a
