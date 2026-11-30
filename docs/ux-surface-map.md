@@ -1228,7 +1228,7 @@ flowchart LR
 - **Root:** `data-surface`
 - **Reach:** the Diagnostics row
 - **Holds:**
-  - Capture, with a window and a sample interval and Start capture and One-shot snapshot, or the running capture with its progress and Stop capture
+  - Capture, with a window and a sample interval and Start capture and One-shot snapshot, or the running capture with its progress and Stop capture, or Taking a snapshot… while a one-shot or scheduled snapshot measures
   - Runs, each with its verdict, trigger and sample count
   - the chosen run's verdict, resource envelope, load by app, heaviest processes, listening ports and drift against the baseline
   - Mark as baseline, Health report, Export JSON and Delete
