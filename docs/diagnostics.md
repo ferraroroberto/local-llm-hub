@@ -43,7 +43,9 @@ Reach it from the admin SPA's **Machines** tab → the *this machine* card's
 
 - **One-shot snapshot** — a single immediate sample, stored as a complete run.
   Primes psutil's CPU caches and settles for a second first, so CPU figures are
-  real rather than the `0.0` a cold call returns.
+  real rather than the `0.0` a cold call returns. It counts as the running
+  capture until it finishes: a start or a second snapshot is refused with
+  `409`, and a stop does nothing.
 - **Timed capture** — samples every `interval_s` (default 15 s, floor 5 s) until
   `duration_s` elapses (default 1 h, ceiling 24 h) or you stop it. Each tick
   subtracts its own work from the sleep so the cadence stays honest on a busy
@@ -319,7 +321,7 @@ keep alive.
 Enabling the daily snapshot in the modal's Settings section arms one more
 asyncio task that sleeps between one-shots. That is what makes multi-week trend
 lines exist without anyone remembering to press a button — and it still adds no
-process. A snapshot is skipped while a manual capture is already running.
+process. A scheduled snapshot is skipped while another capture is running.
 
 The hub also closes runs orphaned by a previous process at startup (marking them
 `interrupted`), so a hub that died mid-capture never leaves a row that looks

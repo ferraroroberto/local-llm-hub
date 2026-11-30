@@ -9,8 +9,9 @@ stopped. Sampling itself (psutil scans, ``nvidia-smi``, SQLite writes) is
 blocking work, so each tick is dispatched to the background pool (``run_on``) and never
 stalls the hub's request loop.
 
-Only one run may be active at a time — concurrent captures would double the
-observer effect and interleave confusingly in the store.
+Only one run may be active at a time, a one-shot snapshot included —
+concurrent captures would double the observer effect, reset each other's
+per-process CPU windows and interleave confusingly in the store.
 """
 
 from __future__ import annotations
@@ -64,6 +65,12 @@ class ActiveRun:
     stop_requested: asyncio.Event = field(default_factory=asyncio.Event)
 
     @property
+    def is_snapshot(self) -> bool:
+        """A one-shot: one tick awaited by its caller, with no task to stop.
+        A timed run's duration is open-ended or at least one interval."""
+        return self.duration_s == 0
+
+    @property
     def deadline(self) -> Optional[float]:
         return self.started_at + self.duration_s if self.duration_s else None
 
@@ -76,6 +83,7 @@ class ActiveRun:
             "interval_s": self.interval_s,
             "duration_s": self.duration_s,
             "trigger": self.trigger,
+            "snapshot": self.is_snapshot,
             "elapsed_s": elapsed,
             "remaining_s": max(0.0, self.duration_s - elapsed) if self.duration_s else None,
             "samples_written": self.samples_written,
@@ -292,7 +300,9 @@ async def one_shot(*, retention_days: int = 90, trigger: str = "one-shot") -> Di
     """Take a single immediate sample as a complete run.
 
     Stored exactly like a timed run (one tick), so every reader — summary,
-    verdict, drift, export — works on it unchanged."""
+    verdict, drift, export — works on it unchanged. It is the active run until
+    it returns; raises ``RuntimeError`` if a capture is already running."""
+    global _active
     async with _control_lock():
         if _active is not None:
             raise RuntimeError("a capture is already running")
@@ -305,6 +315,12 @@ async def one_shot(*, retention_days: int = 90, trigger: str = "one-shot") -> Di
             duration_s=0.0,
             trigger=trigger,
             params={"retention_days": retention_days, "cpu_count": _cpu_count()},
+        )
+        # Marked inside the lock, measured outside it: the marker is what
+        # refuses other captures, so run control never waits on the slow work.
+        _active = ActiveRun(
+            run_id=run_id, started_at=time.time(), interval_s=0.0,
+            duration_s=0.0, trigger=trigger,
         )
 
     try:
@@ -321,13 +337,16 @@ async def one_shot(*, retention_days: int = 90, trigger: str = "one-shot") -> Di
         logger.warning("⚠️ diagnostics one-shot failed: %s", exc)
         await run_on(BACKGROUND, store.finish_run, run_id, status=RunStatus.FAILED)
         raise
+    finally:
+        _active = None
 
     logger.info("🔬 diagnostics one-shot captured (run=%s)", run_id)
     return {"run_id": run_id}
 
 
 async def stop_run() -> Dict[str, Any]:
-    """Stop the active capture gracefully, if any. Safe to call when idle.
+    """Stop the active capture gracefully, if any. Safe to call when idle, and
+    a no-op during a one-shot, which ends on its own.
 
     Signals the loop and lets it finish the tick it is in, rather than
     cancelling it. Cancelling mid-tick was wrong in a way that only showed up
@@ -342,7 +361,7 @@ async def stop_run() -> Dict[str, Any]:
     (a tick wedged in a syscall), so stopping can never hang forever."""
     global _task
     run = _active
-    if run is None:
+    if run is None or run.is_snapshot:
         return {"stopped": False}
     task = _task
     run.stop_requested.set()
@@ -511,7 +530,7 @@ async def start_scheduled_snapshots(interval_hours: float, retention_days: int =
         while True:
             await asyncio.sleep(period)
             if _active is not None:
-                continue  # a manual capture already covers this window
+                continue  # a capture in progress already covers this window
             try:
                 await one_shot(retention_days=retention_days, trigger="scheduled")
             except Exception as exc:  # noqa: BLE001

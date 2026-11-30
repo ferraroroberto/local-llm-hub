@@ -120,6 +120,78 @@ def test_tick_mid_write_at_stop_completes_before_stop_returns(slow_world, monkey
     _assert_closed(run_id)
 
 
+# ------------------------------------------------- a snapshot is a capture too
+#
+# A one-shot measures for over a second. The tick is held open on a threading
+# event so every overlapping call lands inside that window.
+
+
+@pytest.fixture()
+def snapshot_world(tmp_path, monkeypatch):
+    """Isolated store, no CPU priming or storage walk. The first tick waits
+    for ``release``; later ticks return at once, so a capture that wrongly
+    starts alongside the snapshot cannot wedge the test."""
+    store.set_db_path(tmp_path / "diag.db")
+    monkeypatch.setattr(sampler.attribution, "prime_cpu_percent", lambda: None)
+    monkeypatch.setattr(sampler, "_save_storage", lambda run_id: None)
+    entered, release = threading.Event(), threading.Event()
+
+    def _held_collect():
+        if not entered.is_set():
+            entered.set()
+            release.wait(_WAIT_S)
+        return _sample(), [], [], False
+
+    monkeypatch.setattr(sampler, "_collect_tick", _held_collect)
+    yield entered, release
+    release.set()
+    store.set_db_path(None)
+
+
+def test_snapshot_in_flight_refuses_every_other_capture(snapshot_world):
+    entered, release = snapshot_world
+
+    async def scenario():
+        snapshot = asyncio.create_task(sampler.one_shot())
+        assert await asyncio.to_thread(entered.wait, _WAIT_S), "the tick never started"
+        try:
+            with pytest.raises(RuntimeError, match="a capture is already running"):
+                await sampler.start_run(interval_s=5, duration_s=600)
+            with pytest.raises(RuntimeError, match="a capture is already running"):
+                await sampler.one_shot()
+            assert sampler.is_capturing()
+            assert sampler.active_run().as_dict()["snapshot"] is True
+            # Nothing to cancel: a stop leaves the snapshot to finish.
+            assert await sampler.stop_run() == {"stopped": False}
+        finally:
+            release.set()
+            await sampler.stop_run()
+            run_id = (await snapshot)["run_id"]
+        assert not sampler.is_capturing()
+        return run_id
+
+    run = store.get_run(asyncio.run(scenario()))
+    assert run["status"] == "complete"
+    assert len(store.list_runs()) == 1, "a refused capture left a run behind"
+
+
+def test_failed_snapshot_leaves_the_sampler_startable(snapshot_world, monkeypatch):
+    def _broken_collect():
+        raise OSError("scan failed")
+
+    async def scenario():
+        with monkeypatch.context() as patch:
+            patch.setattr(sampler, "_collect_tick", _broken_collect)
+            with pytest.raises(OSError):
+                await sampler.one_shot()
+        assert not sampler.is_capturing()
+        snapshot_world[0].set()  # no hold for the capture that follows
+        await sampler.start_run(interval_s=5, duration_s=600)
+        assert (await sampler.stop_run())["stopped"] is True
+
+    asyncio.run(scenario())
+
+
 # ------------------------------------------------- one event loop after another
 #
 # The sampler module outlives an event loop (a TestClient or asyncio.run each

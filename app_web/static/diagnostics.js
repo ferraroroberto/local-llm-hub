@@ -102,6 +102,12 @@ async function fetchSummary(runId) {
 // ------------------------------------------------------------------ render
 function renderCapture(status) {
   const active = status && status.active;
+  // A one-shot has no progress and nothing to stop, only that it is running.
+  if (active && active.snapshot) {
+    return '<div class="diag-capture is-running">'
+      + '<p class="diag-capture-line">' + icon('activity')
+      + '<span>Taking a snapshot…</span></p></div>';
+  }
   if (active) {
     const pct = active.duration_s
       ? Math.min(100, (active.elapsed_s / active.duration_s) * 100)
