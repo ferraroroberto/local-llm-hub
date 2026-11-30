@@ -1,4 +1,5 @@
-"""The health verdict: a pure function of the sample history and the config.
+"""The health verdict: a function of the sample history and the config alone,
+apart from the process-label lookup the caller may pass in.
 
 Levels rank ``ok`` < ``unknown`` < ``watch`` < ``act``: a known problem
 outranks a blind spot, but a blind spot is never reported as ``ok``. The
@@ -10,7 +11,7 @@ its own).
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 LEVEL_RANK = {"ok": 0, "unknown": 1, "watch": 2, "act": 3}
 
@@ -30,6 +31,12 @@ PROCESS_UNITS = {
     "handles": "handles", "memory_mb": "MB", "gdi": "GDI objects",
     "user": "USER objects", "threads": "threads",
 }
+
+_OFFENDER_ROWS = 3
+_MEMORY_OFFENDER_ROWS = 5  # the launcher's load sheet lists five memory users
+
+# (pid, process name) -> a public-safe label, or ``None``.
+LabelOf = Callable[[int, str], Optional[str]]
 
 _PORT_FIX = "No reboot: sockets in time wait drain in minutes; find the client opening connections in a burst"
 _POOL_FIX = "Reboot: kernel pool memory is only returned by restarting Windows"
@@ -199,12 +206,19 @@ def _probe_findings(latest: Dict[str, Any]) -> List[Dict[str, Any]]:
     ]
 
 
-def _offenders(tracked: List[Dict[str, Any]], per_metric: int = 3) -> Dict[str, List[Dict[str, Any]]]:
+def _offenders(tracked: List[Dict[str, Any]], label_of: Optional[LabelOf]) -> Dict[str, List[Dict[str, Any]]]:
+    """The largest processes per metric. Memory rows carry a ``label``, looked up only for the rows sent."""
     out: Dict[str, List[Dict[str, Any]]] = {}
     for metric in PROCESS_UNITS:
         rows = sorted((t for t in tracked if t["metric"] == metric), key=lambda t: t["value"], reverse=True)
-        if rows:
-            out[metric] = [{k: t[k] for k in ("name", "pid", "value", "rate_per_hour")} for t in rows[:per_metric]]
+        if not rows:
+            continue
+        memory = metric == "memory_mb"
+        sent = rows[:_MEMORY_OFFENDER_ROWS if memory else _OFFENDER_ROWS]
+        out[metric] = [{k: t[k] for k in ("name", "pid", "value", "rate_per_hour")} for t in sent]
+        if memory:
+            for row in out[metric]:
+                row["label"] = label_of(row["pid"], row["name"]) if label_of else None
     return out
 
 
@@ -242,8 +256,9 @@ def merge(verdict: Dict[str, Any], extra: List[Dict[str, Any]], drop_metrics: Se
     return {**verdict, **summarize(kept + list(extra))}
 
 
-def classify(history: Sequence[Dict[str, Any]], cfg: Dict[str, Any], now: float) -> Dict[str, Any]:
-    """The verdict over ``history`` (oldest first) as of ``now``."""
+def classify(history: Sequence[Dict[str, Any]], cfg: Dict[str, Any], now: float,
+             label_of: Optional[LabelOf] = None) -> Dict[str, Any]:
+    """The verdict over ``history`` (oldest first) as of ``now``. ``label_of`` names the memory offenders."""
     if not history:
         return _unknown("No sample yet", None)
     latest = history[-1]
@@ -255,7 +270,7 @@ def classify(history: Sequence[Dict[str, Any]], cfg: Dict[str, Any], now: float)
     findings = _probe_findings(latest) + _system_findings(latest, cfg) + process_findings
     return {
         **summarize(findings),
-        "offenders": _offenders(tracked), "system": latest.get("system", {}),
+        "offenders": _offenders(tracked, label_of), "system": latest.get("system", {}),
         "coverage": latest.get("probes", {}),
         "sampled_at": latest["ts"], "sample_ms": latest.get("sample_ms"),
     }
