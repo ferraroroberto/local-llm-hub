@@ -104,7 +104,7 @@ INSTALLER: dict[str, tuple[str, str]] = {
     "installer_declaration": ("src/installer_declaration.py",
                               "bc4324f433e465d4e97e6d2ae7de9766a0030cb7d6fa9ca68610db621eada42c"),
     "installer_inplace": ("src/installer_inplace.py",
-                          "156f88db3aabb0b633014be0042744c35f4ee80c6ba4f15e0af043a10aa49ce8"),
+                          "2d7ed46c1bc51e258741cf3b339922afed6c84519970fa96935856cfb6e10e85"),
 }
 
 # The playbook's migrate entry points and how a setup.bat offers each. "branch": it tests its
