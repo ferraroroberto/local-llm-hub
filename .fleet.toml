@@ -325,10 +325,11 @@ single_instance = { src = "app/tray/single_instance.py", sha = "f911e1c5adc679fe
 toast = { src = "app/webapp/static/_vendored/toast", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "app_web/static/_vendored/toast" }
 build-watch = { src = "app/webapp/static/_vendored/build-watch", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/build-watch" }
 installer = { src = "src/installer.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/installer.py" }
-installer_migrate = { src = "src/installer_migrate.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/installer_migrate.py" }
-installer_declaration = { src = "src/installer_declaration.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/installer_declaration.py" }
+installer_migrate = { src = "src/installer_migrate.py", sha = "48169b83d116d89d467338b6a70e048f0fe01ea9", dest = "src/installer_migrate.py" }
+installer_declaration = { src = "src/installer_declaration.py", sha = "48169b83d116d89d467338b6a70e048f0fe01ea9", dest = "src/installer_declaration.py" }
+ports_scan = { src = "src/ports_scan.py", sha = "48169b83d116d89d467338b6a70e048f0fe01ea9", dest = "src/ports_scan.py" }
 installer_inplace = { src = "src/installer_inplace.py", sha = "e4c91efeed327c0b2bc243c7a887a92df372b977", dest = "src/installer_inplace.py" }
-install_standard_ratchet = { src = "scripts/install_standard_ratchet.py", sha = "e4c91efeed327c0b2bc243c7a887a92df372b977", dest = "scripts/install_standard_ratchet.py" }
+install_standard_ratchet = { src = "scripts/install_standard_ratchet.py", sha = "48169b83d116d89d467338b6a70e048f0fe01ea9", dest = "scripts/install_standard_ratchet.py" }
 
 # [static_ratchet] -- the scaffold's baseline-and-ratchet static analysis. The gate
 # (scripts/verify-before-ship.ps1) runs scripts/static_ratchet.py, which fails on a

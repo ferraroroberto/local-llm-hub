@@ -63,6 +63,7 @@
 /src/login_lockout.py
 /src/no_window.py
 /src/password.py
+/src/ports_scan.py
 /src/request_timing.py
 /src/restart_check.py
 /src/runtime_data.py

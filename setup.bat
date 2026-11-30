@@ -101,6 +101,7 @@ goto :no_stage
 :staged
 copy /y "%SCRIPT_DIR%src\installer_migrate.py" "%STAGE%\" >nul || goto :stage_failed
 copy /y "%SCRIPT_DIR%src\installer_declaration.py" "%STAGE%\" >nul || goto :stage_failed
+copy /y "%SCRIPT_DIR%src\ports_scan.py" "%STAGE%\" >nul || goto :stage_failed
 copy /y "%SCRIPT_DIR%src\installer_inplace.py" "%STAGE%\" >nul || goto :stage_failed
 cd /d "%TEMP%"
 if defined REPLACE goto :replace
