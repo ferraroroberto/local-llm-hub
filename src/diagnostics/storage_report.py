@@ -66,6 +66,26 @@ def _top_folders(section: Dict[str, Any]) -> List[str]:
     return lines
 
 
+def _bytes(value: int) -> str:
+    """A Docker total in the largest unit that keeps it readable: a writable
+    layer is often kilobytes, which GiB would print as zero."""
+    for unit, size in (("GiB", _GIB), ("MiB", 1024 ** 2), ("KiB", 1024)):
+        if value >= size:
+            return f"{value / size:.1f} {unit}"
+    return f"{value} B"
+
+
+def _usage_row(u: Dict[str, Any]) -> str:
+    if u.get("status") == "unknown":
+        size = _size(u)
+    elif "summed_bytes" in u:
+        size = f"{_bytes(u['summed_bytes'])} ({u.get('basis')})"
+    else:  # a stored schema-1 run holds Docker's own printed size
+        size = u.get("size") or "—"
+    count = u.get("total_count")
+    return f"| {u.get('type')} | {'—' if count is None else count} | {size} |"
+
+
 def _docker(section: Dict[str, Any]) -> List[str]:
     if section.get("status") != "ok":
         return [f"- Docker: {_size(section)}"]
@@ -81,10 +101,8 @@ def _docker(section: Dict[str, Any]) -> List[str]:
         lines.append(f"- Containers: {_size(containers)}")
     usage = section.get("usage") or {}
     if usage.get("status") == "ok":
-        lines += ["", "| Docker usage | Count | Active | Size | Reclaimable |",
-                  "| --- | --- | --- | --- | --- |"]
-        lines += [f"| {u.get('type')} | {u.get('total_count')} | {u.get('active')} |"
-                  f" {u.get('size')} | {u.get('reclaimable')} |" for u in usage.get("items") or []]
+        lines += ["", "| Docker usage | Count | Size |", "| --- | --- | --- |"]
+        lines += [_usage_row(u) for u in usage.get("items") or []]
     else:
         lines.append(f"- Docker disk usage: {_size(usage)}")
     return lines

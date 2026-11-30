@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 LOCAL_CONFIG_PATH = PROJECT_ROOT / "config" / "diagnostics_storage.local.json"
 
-STORAGE_SCHEMA = 1
+STORAGE_SCHEMA = 2
 
 # How long past its own budget a walk may run before its thread is abandoned.
 _ABANDON_GRACE_S = 2.0
@@ -69,8 +69,6 @@ class StorageConfig:
     max_children: int = 60
     top_n: int = 10
     docker_timeout_s: float = 8.0
-    # `docker system df` sizes every layer and volume, so it outlasts the cheap calls.
-    docker_df_timeout_s: float = 20.0
 
 
 def _default_config() -> StorageConfig:
@@ -128,7 +126,6 @@ def load_config(path: Optional[Path] = None) -> StorageConfig:
         max_children=int(_number(data, "max_children", cfg.max_children, 1, 500)),
         top_n=int(_number(data, "top_n", cfg.top_n, 1, 50)),
         docker_timeout_s=_number(data, "docker_timeout_s", cfg.docker_timeout_s, 1, 60),
-        docker_df_timeout_s=_number(data, "docker_df_timeout_s", cfg.docker_df_timeout_s, 1, 120),
     )
 
 
@@ -402,37 +399,106 @@ def _containers(timeout_s: float) -> Dict[str, Any]:
     return {"status": "ok", "items": items, "truncated": len(rows) > _MAX_CONTAINERS}
 
 
-def _docker_usage(timeout_s: float) -> Dict[str, Any]:
-    """Image, container, volume and build-cache totals, as docker prints them
-    (human sizes), so no rounding of ours is mistaken for a measurement."""
-    ok, out = _docker(["system", "df", "--format", "{{json .}}"], timeout_s)
+# Docker prints sizes in decimal units.
+_SIZE = re.compile(r"(\d+(?:\.\d+)?)\s*([kKMGTP]?B)")
+_SIZE_UNITS = {"B": 1, "KB": 10 ** 3, "MB": 10 ** 6, "GB": 10 ** 9, "TB": 10 ** 12, "PB": 10 ** 15}
+_IMAGES_BASIS = ("sum of listed image sizes; a shared layer counts once per image,"
+                 " so disk used can be less")
+_CONTAINERS_BASIS = "sum of container writable layers"
+# `docker system df` is never run: sizing every volume's files takes minutes on a large host.
+_VOLUMES_UNSIZED = "not sized: sizing walks every file in every volume, which can take minutes"
+_BUILD_CACHE_UNSIZED = "not sized: `docker system df` is not run, as it also sizes every volume"
+
+
+def _parse_size(text: Any) -> Optional[int]:
+    """Bytes behind a size Docker printed, ``None`` when it is not one. A
+    container's ``(virtual ...)`` suffix is its shared image and is left out."""
+    match = _SIZE.fullmatch(str(text).split(" (")[0].strip())
+    if match is None:
+        return None
+    return round(float(match.group(1)) * _SIZE_UNITS[match.group(2).upper()])
+
+
+def _listing(args: List[str], cfg: StorageConfig, deadline: _Deadline) -> Tuple[bool, Any]:
+    """Every row of one docker listing, or ``(False, reason)``. A line that does
+    not parse is a failure: skipping it would leave a count or a sum short."""
+    timeout = min(cfg.docker_timeout_s, deadline.remaining())
+    if timeout <= 0:
+        return False, "capture time budget exhausted"
+    ok, out = _docker([*args, "--format", "{{json .}}"], timeout)
     if not ok:
-        return unknown(out)
-    items = [{"type": r.get("Type"), "total_count": r.get("TotalCount"),
-              "active": r.get("Active"), "size": r.get("Size"),
-              "reclaimable": r.get("Reclaimable")} for r in _json_lines(out)]
-    return {"status": "ok", "items": items}
+        return False, out
+    rows = _json_lines(out)
+    if len(rows) != sum(1 for line in out.splitlines() if line.strip()):
+        return False, f"`docker {args[0]}` printed a line that could not be read"
+    return True, rows
+
+
+def _summed(kind: str, rows: List[Dict[str, Any]], basis: str) -> Dict[str, Any]:
+    sizes = [_parse_size(row.get("Size")) for row in rows]
+    read = [size for size in sizes if size is not None]
+    if len(read) != len(sizes):
+        return unknown(f"{len(sizes) - len(read)} of {len(sizes)} sizes could not be read",
+                       type=kind, total_count=len(sizes))
+    return {"type": kind, "status": "ok", "total_count": len(sizes),
+            "summed_bytes": sum(read), "basis": basis}
+
+
+def _images_usage(cfg: StorageConfig, deadline: _Deadline) -> Dict[str, Any]:
+    images: Dict[Any, Dict[str, Any]] = {}
+    # The default listing hides dangling images, so they are asked for too; an
+    # image with several tags is listed once per tag and counted once.
+    for extra in ([], ["--filter", "dangling=true"]):
+        ok, rows = _listing(["images", "--no-trunc", *extra], cfg, deadline)
+        if not ok:
+            return unknown(rows, type="Images")
+        images.update({row.get("ID"): row for row in rows})
+    return _summed("Images", list(images.values()), _IMAGES_BASIS)
+
+
+def _containers_usage(cfg: StorageConfig, deadline: _Deadline) -> Dict[str, Any]:
+    ok, rows = _listing(["ps", "-a", "--size"], cfg, deadline)
+    if not ok:
+        return unknown(rows, type="Containers")
+    return _summed("Containers", rows, _CONTAINERS_BASIS)
+
+
+def _volumes_usage(cfg: StorageConfig, deadline: _Deadline) -> Dict[str, Any]:
+    ok, rows = _listing(["volume", "ls"], cfg, deadline)
+    if not ok:
+        return unknown(rows, type="Local Volumes")
+    return unknown(_VOLUMES_UNSIZED, type="Local Volumes", total_count=len(rows))
+
+
+def _docker_usage(cfg: StorageConfig, deadline: _Deadline) -> Dict[str, Any]:
+    """Per-type totals from cheap listings, each entry carrying its own status.
+    Volume and build-cache sizes are never measured."""
+    images = _images_usage(cfg, deadline)
+    volumes = _volumes_usage(cfg, deadline)
+    # Last: sizing writable layers is the one listing that can be slow.
+    containers = _containers_usage(cfg, deadline)
+    build_cache = unknown(_BUILD_CACHE_UNSIZED, type="Build Cache")
+    return {"status": "ok", "items": [images, containers, volumes, build_cache]}
 
 
 def _docker_state(cfg: StorageConfig, deadline: _Deadline) -> Dict[str, Any]:
     if shutil.which("docker") is None:
         return unknown("docker CLI not on PATH")
 
-    def budget(limit: float) -> float:
-        return min(limit, deadline.remaining())
+    def budget() -> float:
+        return min(cfg.docker_timeout_s, deadline.remaining())
 
-    if budget(cfg.docker_timeout_s) <= 0:
+    if budget() <= 0:
         return unknown("capture time budget exhausted")
-    ok, out = _docker(["info", "--format", "{{.ServerVersion}}"], budget(cfg.docker_timeout_s))
+    ok, out = _docker(["info", "--format", "{{.ServerVersion}}"], budget())
     if not ok:
         return unknown(out)
     state: Dict[str, Any] = {"status": "ok", "server_version": out.strip()}
-    # Usage runs last with its own, longer bound so a slow `system df` cannot
-    # starve the container list.
-    for key, fetch, limit in (("containers", _containers, cfg.docker_timeout_s),
-                              ("usage", _docker_usage, cfg.docker_df_timeout_s)):
-        timeout = budget(limit)
-        state[key] = fetch(timeout) if timeout > 0 else unknown("capture time budget exhausted")
+    timeout = budget()
+    state["containers"] = (_containers(timeout) if timeout > 0
+                           else unknown("capture time budget exhausted"))
+    # Usage runs after the container list so its sizing cannot starve it.
+    state["usage"] = _docker_usage(cfg, deadline)
     return state
 
 
