@@ -16,7 +16,7 @@ It is read-only. It never kills, restarts or closes a process and never reboots 
 | `reason` | The worst finding in one line, with a count of the rest |
 | `fix` | The suggested fix for the worst level, a process restart preferred over a reboot; `null` when nothing is wrong |
 | `findings` | Every finding: `level`, `kind` (`process`, `system`, `probe`), `metric`, `value`, `reason`, `fix`; process findings add `process`, `pid`, `rate_per_hour`, `eta_hours` |
-| `offenders` | The top three processes per metric with their value and growth per hour; `ports` lists the top port holders (see [Port watch](#port-watch)) |
+| `offenders` | The top processes per metric with their value and growth per hour: five for `memory_mb`, three for every other metric. Each `memory_mb` row also carries `label` (see [Holder labels](#holder-labels)); `ports` lists the top port holders (see [Port watch](#port-watch)) |
 | `system` | The latest system counters (commit, RAM, pools, handles, TIME_WAIT, ephemeral ports, disk, uptime) |
 | `coverage` | Each probe's state: `ok`, `failed`, `denied`, `unsupported` |
 | `alerts` | The last 20 act and cleared events |
@@ -72,7 +72,7 @@ The alert is the hub log, visible in the Hub tab's live log: one warning when th
 
 ## Cost
 
-The sampler runs in a worker thread every `interval_s` (600 s), never on the event loop. On Windows the whole process table comes from one `NtQuerySystemInformation` call and the system counters from one `GetPerformanceInfo` call; psutil's per-process reads took about 8 s for about 600 processes on the tower and are not used there. Measured on the tower (about 640 processes, 800 TCP connections): **about 30 ms per sample**, plus about 70 ms once per hub start to read the dynamic port range from `netsh`. Each sample's own time is in `sample_ms`. The history keeps only the top processes per metric for `history_hours`, about 150 samples.
+The sampler runs in a worker thread every `interval_s` (600 s), never on the event loop. On Windows the whole process table comes from one `NtQuerySystemInformation` call and the system counters from one `GetPerformanceInfo` call; psutil's per-process reads took about 8 s for about 600 processes on the tower and are not used there. Measured on the tower (about 640 processes, 800 TCP connections): **about 30 ms per sample**, plus about 70 ms once per hub start to read the dynamic port range from `netsh`. Each sample's own time is in `sample_ms`, which does not include labelling the five memory offenders afterwards, in the same worker thread. The history keeps only the top processes per metric for `history_hours`, about 150 samples.
 
 ## Configuration
 
@@ -128,6 +128,8 @@ Every state but an `ok` read that found events says the sub-second holder is **n
 ### Holder labels
 
 Every fleet repo runs `python.exe`, so a name alone attributes nothing. The first time the window or a sample sees an interpreter (Python or Node under its Windows, macOS or Linux process name, versioned ones such as `python3.14` included) it records a `label`: the folder name of the git repo its working directory sits in (a `.git` folder or a worktree's `.git` file), then the module or script it runs, as in `local-llm-hub: -m pytest` (`src/health/port_label.py`). Only the repo folder's name and the module or script basename are kept: never a path, an argument or inline code (`-c` is named, its text is not). A process that is not an interpreter, or that exited or denied access before it could be read, has `label` `null`, which says the label is unknown, not that there is no repo. The lookup runs once per pid while it stays in the window or the sample, never per tally. The label shows beside the name in the peak and snapshot text, and on `peak.holders`, `snapshot.holders` and `top_holders` rows.
+
+`offenders.memory_mb` rows carry the same `label`, `null` on the same terms. It is looked up when the verdict is built, once per sample and only for the five rows sent, never when the endpoint is read.
 
 ### Findings
 
@@ -226,7 +228,7 @@ The `resource` section of `config/health_watch.json`, re-read every sample like 
 | `src/health/port_window.py` | The rolling 60 s window of per-second, per-process endpoint counts and its peak summary |
 | `src/health/port_trace.py` | Reads the owner-armed socket trace saved after a 4231/4266: per-process creates, binds, closes and reservations in the seconds before it |
 | `scripts/port_trace.ps1` | Owner-run, elevated: arms (`-Arm`) or disarms (`-Disarm`) the circular trace and its SYSTEM save task |
-| `src/health/port_label.py` | A holder's repo and entry point (`local-llm-hub: -m pytest`), read once per interpreter pid |
+| `src/health/port_label.py` | A port holder's or memory offender's repo and entry point (`local-llm-hub: -m pytest`) |
 | `src/health/port_rules.py` | Port findings, holders with growth, the `ports` block (pure) |
 | `src/health/sample_store.py` | The JSON-row sample history both stores build on |
 | `src/health/port_store.py` | Port sample and event history in SQLite |

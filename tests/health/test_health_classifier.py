@@ -174,6 +174,33 @@ def test_commit_held_by_one_process_suggests_restarting_it():
     assert verdict["fix"] == "Restart hog.exe"
 
 
+def test_memory_offenders_are_the_five_largest_and_other_metrics_stay_at_three():
+    sizes = [300, 700, 100, 600, 200, 500, 400]
+    procs = [_proc(f"p{mb}.exe", pid=mb, memory_mb=mb, threads=mb) for mb in sizes]
+    offenders = _classify([_sample(0, procs)])["offenders"]
+    assert [row["value"] for row in offenders["memory_mb"]] == [700, 600, 500, 400, 300]
+    assert [row["value"] for row in offenders["threads"]] == [700, 600, 500]
+
+
+def test_only_the_sent_memory_rows_are_labelled_once_per_sample():
+    looked_up = []
+
+    def label_of(pid, name):
+        looked_up.append((pid, name))
+        return "fake-repo: -m server" if pid == 7 else None
+
+    procs = [_proc("python.exe", pid=i, memory_mb=i * 100, threads=i) for i in range(1, 8)]
+    watch = HealthWatch(label_of=label_of)
+    watch.record(_sample(0, procs), _cfg())
+    for _ in range(5):
+        offenders = watch.current(now=T0)["offenders"]
+
+    assert [(row["pid"], row["label"]) for row in offenders["memory_mb"]] == [
+        (7, "fake-repo: -m server"), (6, None), (5, None), (4, None), (3, None)]
+    assert looked_up == [(pid, "python.exe") for pid in (7, 6, 5, 4, 3)]
+    assert all("label" not in row for row in offenders["threads"])
+
+
 def test_failed_probe_is_unknown_never_ok():
     verdict = _classify([_sample(0, probes={"processes": "ok", "tcp": "failed"})])
     assert verdict["verdict"] == "unknown"

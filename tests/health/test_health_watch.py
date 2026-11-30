@@ -123,6 +123,21 @@ def test_health_endpoint_and_host_card_report_the_watch(fresh_watch, config_with
     assert host["health"]["findings"][0]["reason"].startswith("System disk free")
 
 
+def test_reading_the_health_endpoint_never_opens_a_process(fresh_watch, monkeypatch):
+    looked_up = []
+    monkeypatch.setattr(fresh_watch, "_label_of", lambda pid, name: looked_up.append(pid) or "fake-repo: app.py")
+    fresh_watch.record({"ts": time.time(), "platform": "win32", "system": {}, "probes": {},
+                        "processes": [{"key": "7:1", "pid": 7, "name": "python.exe", "memory_mb": 512.0}],
+                        "sample_ms": 1.0}, copy.deepcopy(settings.DEFAULTS))
+    assert looked_up == [7]
+
+    client = TestClient(server_mod.app)
+    for _ in range(3):
+        body = client.get("/admin/api/machines/health").json()
+    assert body["offenders"]["memory_mb"][0]["label"] == "fake-repo: app.py"
+    assert looked_up == [7]
+
+
 def test_health_endpoint_before_any_sample_is_unknown(fresh_watch):
     body = TestClient(server_mod.app).get("/admin/api/machines/health").json()
     assert body["verdict"] == "unknown"

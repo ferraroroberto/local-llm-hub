@@ -15,7 +15,15 @@ import time
 from collections import deque
 from typing import Any, Deque, Dict, Optional
 
-from . import classifier, periodic, port_watch, resource_watch, sampler, settings
+from . import (
+    classifier,
+    periodic,
+    port_label,
+    port_watch,
+    resource_watch,
+    sampler,
+    settings,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +36,8 @@ class HealthWatch:
     """History + latest verdict for this machine. Thread-safe: the sampler
     thread writes, the request handlers read."""
 
-    def __init__(self) -> None:
+    def __init__(self, label_of: classifier.LabelOf = port_label.process_label) -> None:
+        self._label_of = label_of
         self._lock = threading.Lock()
         self._history: Deque[Dict[str, Any]] = deque()
         self._verdict: Optional[Dict[str, Any]] = None
@@ -49,14 +58,17 @@ class HealthWatch:
             self._cfg = cfg
 
     def record(self, sample: Dict[str, Any], cfg: Dict[str, Any]) -> Dict[str, Any]:
-        """Add one sample, re-judge, and alert on a move into or out of ``act``."""
+        """Add one sample, re-judge, and alert on a move into or out of ``act``.
+        Blocking: judging reads the memory offenders to label them."""
+        cutoff = sample["ts"] - float(cfg["history_hours"]) * 3600
+        with self._lock:
+            history = [s for s in (*self._history, sample) if s["ts"] >= cutoff]
+        # Judged outside the lock: ``current`` takes it on the event loop and must not wait on process reads.
+        verdict = classifier.classify(history, cfg, now=sample["ts"], label_of=self._label_of)
         with self._lock:
             self._cfg = cfg
-            self._history.append(sample)
-            cutoff = sample["ts"] - float(cfg["history_hours"]) * 3600
-            while self._history and self._history[0]["ts"] < cutoff:
-                self._history.popleft()
-            self._verdict = classifier.classify(list(self._history), cfg, now=sample["ts"])
+            self._history = deque(history)
+            self._verdict = verdict
         return self.refresh_alerts(now=sample["ts"])
 
     def refresh_alerts(self, now: Optional[float] = None) -> Dict[str, Any]:
