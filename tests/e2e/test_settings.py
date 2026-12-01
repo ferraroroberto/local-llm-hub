@@ -10,6 +10,8 @@ nothing real is repaired, started or written:
 * Startup: a failed toggle reverts to the last saved value;
 * Worker pools: a saved size goes to the server and is refused with its reason when out of range;
 * Machines: a switch marks a peer dormant;
+* Data structure: a database's tables as a list and a diagram, an unread one as
+  Unknown, and Copy Mermaid copying over plain HTTP with the sheet open;
 * About: the models.yaml version.
 """
 
@@ -278,6 +280,70 @@ def _about_carries_the_models_config_version(page, admin_url, mark):
     assert opened[1][0].startswith("http") and opened[1][1:] == ["_blank", "noopener"], opened
 
 
+def _column(name, pk=0):
+    return {"name": name, "type": "INTEGER", "pk": pk, "not_null": False, "generated": False}
+
+
+SCHEMA_REPLY = {"databases": [
+    {"id": "jobs", "label": "Job runs", "state": "ok", "reason": None,
+     "tables": [
+         {"name": "jobs", "kind": "table", "indexes": [], "columns": [_column("id", 1)]},
+         {"name": "runs", "kind": "table", "indexes": [], "columns": [_column("id", 1), _column("job_id")]},
+     ],
+     "links": [{"from": "runs", "columns": ["job_id"], "to": "jobs", "to_columns": ["id"], "kind": "inferred",
+                "one": False, "optional": True, "known": True}]},
+    {"id": "usage-log", "label": "Usage log", "state": "unknown", "reason": "missing", "tables": None, "links": None},
+]}
+
+# A plain-http page has no ``navigator.clipboard``. The copy event records the
+# text selected at that moment, which is what the clipboard would take: nothing,
+# if the fallback textarea sits outside the open modal and cannot be focused.
+PLAIN_HTTP_CLIPBOARD = """() => {
+  Object.defineProperty(navigator, 'clipboard', {value: undefined, configurable: true});
+  window.__copied = null;
+  document.addEventListener('copy', () => {
+    const el = document.activeElement;
+    window.__copied = (el.value || '').slice(el.selectionStart || 0, el.selectionEnd || 0);
+  });
+}"""
+
+
+def _data_structure_opens_and_copies_mermaid(page, admin_url, mark):
+    page.route("**/admin/api/schema", lambda route: fulfil_json(route, SCHEMA_REPLY))
+    page.goto(admin_url, wait_until="load")
+    page.click("#paneHub .home-settings")
+    rows = page.locator("#dataStructure .data-structure-row")
+    page.wait_for_selector("#dataStructure .data-structure-row[data-state='ok']")
+    assert rows.count() == 2
+    assert "2 tables" in rows.first.inner_text() and "Unknown" in rows.last.inner_text()
+    rows.last.scroll_into_view_if_needed()
+    mark("settings.data-structure")
+
+    rows.first.click()
+    sheet = page.locator(".data-structure-sheet")
+    assert sheet.locator(".schema-row[data-table]").count() == 2
+    page.evaluate(PLAIN_HTTP_CLIPBOARD)
+    sheet.locator(".schema-copy").click()
+    page.wait_for_function("() => document.querySelector('.schema-status').textContent !== ''")
+    copied = page.evaluate("window.__copied")
+    assert copied and copied.startswith("erDiagram") and "runs" in copied, repr(copied)
+    assert sheet.locator(".schema-status").inner_text() == "Mermaid copied"
+
+    sheet.locator("[data-view='diagram']").click()
+    assert sheet.locator(".schema-box").count() == 2
+    box, size = sheet.bounding_box(), page.viewport_size
+    assert box["x"] >= 0 and box["x"] + box["width"] <= size["width"], (box, size)
+    assert box["y"] >= 0 and box["y"] + box["height"] <= size["height"], (box, size)
+    assert page.evaluate("(b => b.scrollWidth <= b.clientWidth)(document.querySelector('.schema-body'))")
+    mark("settings.data-structure-sheet")
+    sheet.locator(".schema-done").click()
+    sheet.wait_for(state="hidden")
+
+    rows.last.click()
+    assert "does not exist yet" in sheet.inner_text()
+    assert sheet.locator(".schema-retry").is_visible()
+
+
 def test_settings_dialog(browser, admin_url):
     with fresh_page(browser, viewport=PHONE) as page:
         _text_size_and_theme_persist(page, admin_url, lambda name: surface(page, name))
@@ -291,5 +357,7 @@ def test_settings_dialog(browser, admin_url):
         _worker_pool_sizes_save_and_are_refused_out_of_range(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser, viewport=PHONE, has_touch=True) as page:
         _a_switch_marks_a_machine_dormant(page, admin_url, lambda name: surface(page, name))
+    with fresh_page(browser, viewport=PHONE, has_touch=True, page_errors=True) as page:
+        _data_structure_opens_and_copies_mermaid(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser) as page:
         _about_carries_the_models_config_version(page, admin_url, lambda name: surface(page, name))

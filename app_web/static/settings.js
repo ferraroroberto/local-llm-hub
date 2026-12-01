@@ -1,6 +1,7 @@
 /* Settings: the gear on every pane opens the vendored full Settings page
  * (settings-group): Display (text size, theme), Startup (service startup
- * switches), Performance (worker pool sizes), Machines (dormant switches), Health (Health & install) and About
+ * switches), Performance (worker pool sizes), Machines (dormant switches), Health (Health & install),
+ * Data structure (the hub's databases, data_structure.js) and About
  * (build, config version, process id, Langfuse UI, frontier report).
  *
  * A row with a body (Service startup, Worker pools, Dormant machines, Health & install)
@@ -17,6 +18,7 @@ import { langfuseUiBase } from './langfuse.js';
 import { fetchDormant } from './dormant.js';
 import { fetchWorkerPools } from './pools.js';
 import { renderHeadLine as renderHubHeadLine } from './hub.js';
+import { wireDataStructure } from './data_structure.js';
 
 const APP_PREFIX = 'llmhub';
 
@@ -143,9 +145,11 @@ export function wireSettings() {
   const dialog = els.settingsDialog;
   if (!dialog || !dialog.showModal) return;
   if (els.textSizeControl) bindTextSize(els.textSizeControl, APP_PREFIX);
+  const structure = wireDataStructure();
   document.querySelectorAll('.home-settings').forEach(function (btn) {
     btn.addEventListener('click', function () {
       syncAbout();
+      if (structure) structure.refresh();
       dialog.showModal();
     });
   });

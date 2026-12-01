@@ -46,6 +46,7 @@ from .middleware import (
 from .routers import (
     auth,
     code_usage,
+    data_structure,
     diagnostics,
     fleet_maintenance,
     fleet_placement,
@@ -213,9 +214,11 @@ def create_app() -> FastAPI:
     app.include_router(code_usage.router, prefix="/api/code")
     # Local-only view/tap log. No router dependency: the whole sub-app
     # already sits behind the bearer gate, so a phone must present the token.
-    app.include_router(usage_router(runtime_db_path(
+    app.state.usage_db_path = runtime_db_path(
         "local-llm-hub", "usage.sqlite3", env_var="LLM_HUB_USAGE_DB_PATH", create=True,
-    )))
+    )
+    app.include_router(usage_router(app.state.usage_db_path))
+    app.include_router(data_structure.router)
     # The build readout's restart sheet runs this repo's own `tray.bat --restart`
     # (it restarts the hub too), behind the same bearer gate as the sub-app's other routes.
     app.include_router(restart_router(

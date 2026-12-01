@@ -171,6 +171,42 @@ export function toastPending(msg) {
   };
 }
 
+// --------------------------------------------------------------- clipboard
+/* `writeText` needs a secure context, so over plain http it is missing or
+ * rejects. The fallback is a selected hidden textarea copied with execCommand,
+ * still inside the tap's activation. `host` is where that textarea goes: pass
+ * the open modal <dialog>, because the page behind a modal is inert and a
+ * textarea out there cannot take the selection, so nothing would be copied. */
+export async function writeClipboard(text, host) {
+  let failure = null;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch (exc) {
+      failure = exc;
+    }
+  }
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.setAttribute('aria-hidden', 'true');
+  area.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+  const previous = document.activeElement;
+  (host || document.body).appendChild(area);
+  let copied = false;
+  try {
+    area.focus();
+    area.select();
+    area.setSelectionRange(0, text.length);
+    copied = document.activeElement === area && document.execCommand('copy');
+  } finally {
+    area.remove();
+    if (previous && previous.focus) previous.focus();
+  }
+  if (!copied) throw failure || new Error('the browser blocked the clipboard');
+}
+
 // --------------------------------------------------------------- fmt
 /* Shared across hub.js / models.js / code_usage.js — one definition (the
  * per-file copies would diverge). */

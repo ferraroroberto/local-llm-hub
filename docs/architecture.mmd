@@ -216,7 +216,9 @@ the hub's only internet egress"]
 
   subgraph admin["app_web/ — admin SPA, sub-app mounted at /admin"]
     WSRV["server.py\ncreate_app() + versioned static"]
-    WROUT["routers/\nhub · install · models · startup_profile ·\nfleet_placement · roles · playground · services ·\ntelemetry · code_usage · glossary · hosts · machines ·\ndiagnostics · usage_log · auth · version · misc"]
+    WROUT["routers/\nhub · install · models · startup_profile ·\nfleet_placement · roles · playground · services ·\ntelemetry · code_usage · glossary · hosts · machines ·\ndiagnostics · data_structure (GET /api/schema: the hub's SQLite files'
+structure via the vendored src/schema_routes.py, never a row) ·
+usage_log · auth · version · misc"]
     WSTATIC["static/\nindex.html SPA + per-tab JS/CSS"]
   end
   SRV -.mounts.-> WSRV

@@ -51,7 +51,7 @@ Walked 2026-11-17 against build `f5e2794`, at widths 390, 1280, themes light, da
 | [Playground](#playground) | 11 |
 | [Code](#code) | 19 |
 | [Machines](#machines) | 12 |
-| [Settings](#settings) | 11 |
+| [Settings](#settings) | 13 |
 | [Keys and gestures](#keys-and-gestures) | 3 |
 
 ## Chrome
@@ -84,7 +84,7 @@ flowchart LR
   s67(["Machine detail pane · Machines"])
   s68(["Actions runner · Machines"])
   s70(["Diagnostics dialog · Machines"])
-  s84(["Tab keys · Keys and gestures"])
+  s86(["Tab keys · Keys and gestures"])
   s0 -->|"Hub"| s8
   s0 -->|"Models"| s20
   s0 -->|"Play"| s31
@@ -102,7 +102,7 @@ flowchart LR
   s67 -->|"Reboot or Shut down"| s6
   s68 -->|"ⓘ"| s7
   s70 -->|"Delete"| s6
-  s84 --> s0
+  s86 --> s0
 ```
 
 ### `chrome.nav` Nav
@@ -219,7 +219,7 @@ flowchart LR
   s73(["Settings page · Settings"])
   s7(["Info sheet · Chrome"])
   s32(["Chat composer · Playground"])
-  s86(["Sideways table scroll · Keys and gestures"])
+  s88(["Sideways table scroll · Keys and gestures"])
   s0 -->|"Hub"| s8
   s8 --> s9
   s8 --> s10
@@ -237,7 +237,7 @@ flowchart LR
   s12 -->|"Send a test request"| s32
   s13 -->|"Send a test request"| s32
   s14 -->|"Details"| s15
-  s86 --> s17
+  s88 --> s17
 ```
 
 ### `hub.tab` Hub tab
@@ -436,7 +436,7 @@ flowchart LR
   s73(["Settings page · Settings"])
   s7(["Info sheet · Chrome"])
   s6(["Confirm dialog · Chrome"])
-  s85(["Menu and dialog keys · Keys and gestures"])
+  s87(["Menu and dialog keys · Keys and gestures"])
   s0 -->|"Models"| s20
   s20 --> s21
   s20 --> s22
@@ -458,7 +458,7 @@ flowchart LR
   s26 -->|"Edit placement"| s28
   s26 -->|"Transcription dictionary"| s29
   s26 -->|"Model log"| s30
-  s85 --> s24
+  s87 --> s24
 ```
 
 ### `models.tab` Models tab
@@ -839,7 +839,7 @@ flowchart LR
   s60["No sessions found"]
   s0(["Nav · Chrome"])
   s7(["Info sheet · Chrome"])
-  s86(["Sideways table scroll · Keys and gestures"])
+  s88(["Sideways table scroll · Keys and gestures"])
   s0 -->|"Code"| s42
   s42 --> s44
   s42 -->|"before the first read"| s43
@@ -858,8 +858,8 @@ flowchart LR
   s53 --> s54
   s56 --> s57
   s59 --> s60
-  s86 --> s56
-  s86 --> s58
+  s88 --> s56
+  s88 --> s58
 ```
 
 ### `code-usage.tab` Code tab
@@ -1070,7 +1070,7 @@ flowchart LR
   s73(["Settings page · Settings"])
   s6(["Confirm dialog · Chrome"])
   s7(["Info sheet · Chrome"])
-  s85(["Menu and dialog keys · Keys and gestures"])
+  s87(["Menu and dialog keys · Keys and gestures"])
   s0 -->|"Machines"| s61
   s61 --> s62
   s61 --> s63
@@ -1092,7 +1092,7 @@ flowchart LR
   s69 --> s70
   s70 -->|"Delete"| s6
   s71 -->|"no companion"| s72
-  s85 --> s65
+  s87 --> s65
 ```
 
 ### `machines.tab` Machines tab
@@ -1274,7 +1274,9 @@ flowchart LR
   s80["Dormant machines"]
   s81["Health group"]
   s82["Health and install"]
-  s83["About"]
+  s83["Data structure group"]
+  s84["Data structure sheet"]
+  s85["About"]
   s1(["Pane header · Chrome"])
   s8(["Hub tab · Hub"])
   s20(["Models tab · Models"])
@@ -1289,10 +1291,12 @@ flowchart LR
   s73 --> s79
   s73 --> s81
   s73 --> s83
+  s73 --> s85
   s75 -->|"Service startup"| s76
   s77 -->|"Worker pools"| s78
   s79 -->|"Dormant machines"| s80
   s81 -->|"Health & install"| s82
+  s83 -->|"a database row"| s84
 ```
 
 ### `settings.dialog` Settings page
@@ -1300,7 +1304,7 @@ flowchart LR
 - **Root:** `data-surface`
 - **Reach:** the gear in any pane's header
 - **Holds:**
-  - Display, Startup, Performance, Machines, Health and About groups
+  - Display, Startup, Performance, Machines, Health, Data structure and About groups
   - a close button
 - **Does:** the gear opens it as the full Settings page; a row with a body opens it as a sheet
 - **Phone:** a full-screen page
@@ -1311,6 +1315,7 @@ flowchart LR
   - [Performance group](#settingsperformance-performance-group)
   - [Machines group](#settingsmachines-machines-group)
   - [Health group](#settingshealth-health-group)
+  - [Data structure group](#settingsdata-structure-data-structure-group)
   - [About](#settingsabout-about)
 
 ### `settings.display` Display
@@ -1406,6 +1411,35 @@ flowchart LR
   - Checking… on first open
   - not confirmed in the group's value when the read failed
 
+### `settings.data-structure` Data structure group
+
+- **Root:** `data-surface`
+- **Reach:** the Data structure group of Settings
+- **Holds:** one row per hub database (diagnostics, usage log, resource watch, port watch, Mac results): how many tables it has, or Unknown
+- **Does:**
+  - a tap opens that database's sheet
+  - the files are read each time Settings opens, never on a poll
+- **States:**
+  - Checking… while an answer is awaited, when the row opens nothing
+  - Unknown when the database could not be read, never an empty one
+- **Leads to:** [Data structure sheet](#settingsdata-structure-sheet-data-structure-sheet) (a database row)
+
+### `settings.data-structure-sheet` Data structure sheet
+
+- **Root:** `data-surface`
+- **Reach:** a database row in the Data structure group
+- **Holds:**
+  - the tables as a list or a diagram of their links
+  - one table with its neighbours, columns, links and indexes
+  - Copy Mermaid, and Try again when the database could not be read
+- **Does:**
+  - a tap on a table opens it with the tables it links to; the back arrow returns to all tables
+  - Copy Mermaid copies what is shown, over plain HTTP too
+  - structure only, never a row of data
+- **States:**
+  - a declared link is solid; one inferred from a column name is dashed and says so
+  - a database that could not be read says why
+
 ### `settings.about` About
 
 - **Root:** `data-surface`
@@ -1420,21 +1454,21 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s84["Tab keys"]
-  s85["Menu and dialog keys"]
-  s86["Sideways table scroll"]
+  s86["Tab keys"]
+  s87["Menu and dialog keys"]
+  s88["Sideways table scroll"]
   s0(["Nav · Chrome"])
   s24(["Model row menu · Models"])
   s65(["Machine row menu · Machines"])
   s17(["By model sheet · Hub"])
   s56(["By model sheet · Code"])
   s58(["Every project sheet · Code"])
-  s84 --> s0
-  s85 --> s24
-  s85 --> s65
-  s86 --> s17
-  s86 --> s56
-  s86 --> s58
+  s86 --> s0
+  s87 --> s24
+  s87 --> s65
+  s88 --> s17
+  s88 --> s56
+  s88 --> s58
 ```
 
 ### `keys.nav` Tab keys
@@ -1564,11 +1598,13 @@ flowchart LR
 | [Settings page](#settingsdialog-settings-page) |  | [Performance group](#settingsperformance-performance-group) |
 | [Settings page](#settingsdialog-settings-page) |  | [Machines group](#settingsmachines-machines-group) |
 | [Settings page](#settingsdialog-settings-page) |  | [Health group](#settingshealth-health-group) |
+| [Settings page](#settingsdialog-settings-page) |  | [Data structure group](#settingsdata-structure-data-structure-group) |
 | [Settings page](#settingsdialog-settings-page) |  | [About](#settingsabout-about) |
 | [Startup group](#settingsstartup-startup-group) | Service startup | [Service startup](#settingsstartup-page-service-startup) |
 | [Performance group](#settingsperformance-performance-group) | Worker pools | [Worker pools](#settingspools-page-worker-pools) |
 | [Machines group](#settingsmachines-machines-group) | Dormant machines | [Dormant machines](#settingsmachines-page-dormant-machines) |
 | [Health group](#settingshealth-health-group) | Health & install | [Health and install](#settingshealth-page-health-and-install) |
+| [Data structure group](#settingsdata-structure-data-structure-group) | a database row | [Data structure sheet](#settingsdata-structure-sheet-data-structure-sheet) |
 | [Tab keys](#keysnav-tab-keys) |  | [Nav](#chromenav-nav) |
 | [Menu and dialog keys](#keysmenus-menu-and-dialog-keys) |  | [Model row menu](#modelsrow-menu-model-row-menu) |
 | [Menu and dialog keys](#keysmenus-menu-and-dialog-keys) |  | [Machine row menu](#machinesrow-menu-machine-row-menu) |
