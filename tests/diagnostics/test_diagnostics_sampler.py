@@ -133,7 +133,7 @@ def snapshot_world(tmp_path, monkeypatch):
     starts alongside the snapshot cannot wedge the test."""
     store.set_db_path(tmp_path / "diag.db")
     monkeypatch.setattr(sampler.attribution, "prime_cpu_percent", lambda: None)
-    monkeypatch.setattr(sampler, "_save_storage", lambda run_id: None)
+    monkeypatch.setattr(sampler.storage, "collect", lambda: {})
     entered, release = threading.Event(), threading.Event()
 
     def _held_collect():
@@ -190,6 +190,138 @@ def test_failed_snapshot_leaves_the_sampler_startable(snapshot_world, monkeypatc
         assert (await sampler.stop_run())["stopped"] is True
 
     asyncio.run(scenario())
+
+
+def _tracked(monkeypatch, name):
+    """Wrap a sampler worker function so a test can wait for its thread."""
+    finished = threading.Event()
+    real = getattr(sampler, name)
+
+    def _wrapper(*args, **kwargs):
+        try:
+            return real(*args, **kwargs)
+        finally:
+            finished.set()
+
+    monkeypatch.setattr(sampler, name, _wrapper)
+    return finished
+
+
+async def _cancel_snapshot_at(entered: threading.Event) -> str:
+    """Start a snapshot, cancel it once its worker is inside ``entered``."""
+    snapshot = asyncio.create_task(sampler.one_shot())
+    assert await asyncio.to_thread(entered.wait, _WAIT_S), "the worker never started"
+    run_id = sampler.active_run().run_id
+    snapshot.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await snapshot
+    assert not sampler.is_capturing()
+    return run_id
+
+
+def test_cancelled_snapshot_is_stopped_and_takes_no_late_tick(snapshot_world, monkeypatch):
+    entered, release = snapshot_world
+    finished = _tracked(monkeypatch, "_write_tick")
+
+    async def scenario():
+        run_id = await _cancel_snapshot_at(entered)
+        _assert_closed(run_id)  # closed by the cancel itself, tick still held
+        release.set()
+        assert await asyncio.to_thread(finished.wait, _WAIT_S), "the worker never finished"
+        return run_id
+
+    run_id = asyncio.run(scenario())
+    assert store.samples(run_id) == [], "a late tick wrote to the cancelled run"
+    _assert_closed(run_id)
+    assert store.get_run(run_id)["verdict_level"] == "not_evaluated"
+
+
+def test_cancelled_snapshot_takes_no_late_storage_section(snapshot_world, monkeypatch):
+    """Cancelled during the size walk that follows the tick."""
+    snapshot_world[0].set()  # the tick is not held here
+    entered, release = threading.Event(), threading.Event()
+
+    def _held_collect_storage():
+        entered.set()
+        release.wait(_WAIT_S)
+        return {"late": True}
+
+    monkeypatch.setattr(sampler.storage, "collect", _held_collect_storage)
+    finished = _tracked(monkeypatch, "_save_storage")
+
+    async def scenario():
+        run_id = await _cancel_snapshot_at(entered)
+        release.set()
+        assert await asyncio.to_thread(finished.wait, _WAIT_S), "the worker never finished"
+        return run_id
+
+    run_id = asyncio.run(scenario())
+    _assert_closed(run_id)
+    assert not store.get_run(run_id).get("storage"), "a late storage section landed"
+
+
+def test_cancel_before_the_completion_write_never_reads_complete(snapshot_world, monkeypatch):
+    """Cancelled with the completion thread started but not yet at the store:
+    the late completion is dropped, not merely refused by the status table."""
+    snapshot_world[0].set()
+    entered, release, finished = threading.Event(), threading.Event(), threading.Event()
+    real_write = sampler._write_unless_sealed
+    real_finalize = sampler._finalize
+    closes = []
+
+    def _spy_finalize(run_id, status, **kwargs):
+        closes.append(status)
+        return real_finalize(run_id, status, **kwargs)
+
+    monkeypatch.setattr(sampler, "_finalize", _spy_finalize)
+
+    def _held_write(run_id, what, write):
+        if what != "completion":
+            return real_write(run_id, what, write)
+        entered.set()
+        release.wait(_WAIT_S)
+        try:
+            return real_write(run_id, what, write)
+        finally:
+            finished.set()
+
+    monkeypatch.setattr(sampler, "_write_unless_sealed", _held_write)
+
+    async def scenario():
+        run_id = await _cancel_snapshot_at(entered)
+        release.set()
+        assert await asyncio.to_thread(finished.wait, _WAIT_S), "the worker never finished"
+        return run_id
+
+    _assert_closed(asyncio.run(scenario()))
+    assert closes == ["stopped"], "a completion was attempted on a cancelled run"
+
+
+def test_cancel_during_the_completion_write_keeps_the_finished_run(snapshot_world, monkeypatch):
+    """The run is already being written as complete: the cancel waits for that
+    write and does not try to re-close the run."""
+    snapshot_world[0].set()
+    entered, release = threading.Event(), threading.Event()
+    real_finalize = sampler._finalize
+    closes = []
+
+    def _slow_finalize(run_id, status, **kwargs):
+        closes.append(status)
+        entered.set()
+        release.wait(_WAIT_S)
+        return real_finalize(run_id, status, **kwargs)
+
+    monkeypatch.setattr(sampler, "_finalize", _slow_finalize)
+
+    async def scenario():
+        # Released from another thread while the cancel is waiting on the write.
+        threading.Timer(0.3, release.set).start()
+        return await _cancel_snapshot_at(entered)
+
+    run = store.get_run(asyncio.run(scenario()))
+    assert run["status"] == "complete"
+    assert run["verdict_level"] is not None
+    assert closes == ["complete"]
 
 
 # ------------------------------------------------- one event loop after another

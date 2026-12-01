@@ -17,11 +17,13 @@ per-process CPU windows and interleave confusingly in the store.
 from __future__ import annotations
 
 import asyncio
+import functools
 import logging
 import platform
 import socket
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional
 
@@ -98,9 +100,9 @@ _lock: Optional[asyncio.Lock] = None
 _lock_loop: Optional[asyncio.AbstractEventLoop] = None
 # How long a graceful stop waits before falling back to cancellation.
 _STOP_GRACE_S = 30.0
-# Serialises a tick's store write against sealing its run (see _seal_run).
-# Held only around the SQLite write, never the slow collection, so sealing
-# waits at most one short write.
+# Serialises a worker thread's store write against sealing its run (see
+# _seal_run). Held only around the SQLite writes, never the slow collection, so
+# sealing waits at most one short write.
 _write_lock = threading.Lock()
 _sealed_runs: set[str] = set()
 # Bound on how long sealing blocks the event loop behind an in-flight write;
@@ -219,15 +221,24 @@ def _io_counters(fn) -> Dict[str, Any]:
 def _write_tick(run_id: str) -> tuple[int, bool]:
     """Collect + persist one tick. Returns ``(process_count, ports_denied)``."""
     sample, processes, ports, ports_denied = _collect_tick()
+    _write_unless_sealed(
+        run_id, "sample",
+        functools.partial(store.write_sample, run_id, sample, processes, ports),
+    )
+    return len(processes), ports_denied
+
+
+def _write_unless_sealed(run_id: str, what: str, write: Callable[[], None]) -> None:
+    """Run a worker thread's store write unless ``run_id`` is sealed.
+
+    A run is sealed when its capture ended with a worker possibly still running
+    (cancelling an await never stops the thread): writing then would change a
+    run the caller was already told was over."""
     with _write_lock:
         if run_id in _sealed_runs:
-            # The capture already ended (a stop outlived its grace window and
-            # cancelled the await, which cannot stop this thread): writing now
-            # would add a row after the caller was told the run was over.
-            logger.info("ℹ️ diagnostics dropped a late sample for closed run %s", run_id)
-            return len(processes), ports_denied
-        store.write_sample(run_id, sample, processes, ports)
-    return len(processes), ports_denied
+            logger.info("ℹ️ diagnostics dropped a late %s for closed run %s", what, run_id)
+            return
+        write()
 
 
 def _seal_run(run_id: str) -> None:
@@ -301,7 +312,11 @@ async def one_shot(*, retention_days: int = 90, trigger: str = "one-shot") -> Di
 
     Stored exactly like a timed run (one tick), so every reader — summary,
     verdict, drift, export — works on it unchanged. It is the active run until
-    it returns; raises ``RuntimeError`` if a capture is already running."""
+    it returns; raises ``RuntimeError`` if a capture is already running.
+
+    Cancelling it closes the run as ``stopped``. The marker clears at once, not
+    when a worker thread left running returns: sealing already refuses that
+    thread's writes, and a wedged scan must not block every later capture."""
     global _active
     async with _control_lock():
         if _active is not None:
@@ -323,6 +338,8 @@ async def one_shot(*, retention_days: int = 90, trigger: str = "one-shot") -> Di
             duration_s=0.0, trigger=trigger,
         )
 
+    # None until the tick reports back whether its port scan was denied.
+    ports_denied: Optional[bool] = None
     try:
         # Prime + settle so per-process CPU is real rather than the 0.0 a cold
         # read returns. (System CPU needs no priming — _collect_tick measures
@@ -332,16 +349,43 @@ async def one_shot(*, retention_days: int = 90, trigger: str = "one-shot") -> Di
         _n, ports_denied = await run_on(BACKGROUND, _write_tick, run_id)
         await run_on(BACKGROUND, _save_storage, run_id)
         # Same finalize path as a timed run — coverage + verdict together.
-        await run_on(BACKGROUND, _finalize, run_id, RunStatus.COMPLETE, ports_denied=ports_denied)
+        await run_on(
+            BACKGROUND, _write_unless_sealed, run_id, "completion",
+            functools.partial(_finalize, run_id, RunStatus.COMPLETE, ports_denied=ports_denied),
+        )
+    except asyncio.CancelledError:
+        _close_cancelled_snapshot(run_id, ports_denied)
+        raise
     except Exception as exc:  # noqa: BLE001
         logger.warning("⚠️ diagnostics one-shot failed: %s", exc)
-        await run_on(BACKGROUND, store.finish_run, run_id, status=RunStatus.FAILED)
+        # On this thread: a cancel landing on an await here could skip the close.
+        store.finish_run(run_id, status=RunStatus.FAILED)
         raise
     finally:
         _active = None
 
     logger.info("🔬 diagnostics one-shot captured (run=%s)", run_id)
     return {"run_id": run_id}
+
+
+def _close_cancelled_snapshot(run_id: str, ports_denied: Optional[bool]) -> None:
+    """Seal a cancelled snapshot's run, then close it as ``stopped``.
+
+    Synchronous because an await in a cancelled task can raise again. A run
+    whose completion was already being written when the cancel landed is left
+    as it finished."""
+    _seal_run(run_id)
+    try:
+        run = store.get_run(run_id) or {}
+        if run.get("status") != RunStatus.RUNNING.value:
+            return
+        # A stored sample whose port scan never reported back is not known to
+        # have read the ports, so it must not count as covered.
+        blind = bool(run.get("sample_count")) and ports_denied is not False
+        _finalize(run_id, RunStatus.STOPPED, ports_denied=blind)
+        logger.info("🔬 diagnostics one-shot cancelled (run=%s)", run_id)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("⚠️ diagnostics finalize failed (run=%s): %s", run_id, exc)
 
 
 async def stop_run() -> Dict[str, Any]:
@@ -471,7 +515,10 @@ def _save_storage(run_id: str) -> None:
         logger.warning("⚠️ diagnostics storage collection failed (run=%s): %s", run_id, exc)
         storage_section = storage.unknown(f"{type(exc).__name__}: {exc}")
     try:
-        store.save_storage(run_id, storage_section)
+        _write_unless_sealed(
+            run_id, "storage section",
+            functools.partial(store.save_storage, run_id, storage_section),
+        )
     except Exception as exc:  # noqa: BLE001
         logger.warning("⚠️ diagnostics storage save failed (run=%s): %s", run_id, exc)
 
