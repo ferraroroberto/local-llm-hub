@@ -368,6 +368,53 @@ def test_interval_wait_works_in_a_second_event_loop(instant_world):
         _assert_closed(asyncio.run(scenario()))
 
 
+@pytest.mark.parametrize("inserted_first", [False, True], ids=["held", "inserted"])
+@pytest.mark.parametrize("begin", [sampler.one_shot, sampler.start_run], ids=["snapshot", "timed"])
+def test_capture_cancelled_while_its_row_is_made_closes_it(
+    instant_world, monkeypatch, begin, inserted_first
+):
+    """The cancel lands on the insert's await, either before the row exists or
+    after it does but before the caller has learned its id."""
+    entered, release, worker_done = threading.Event(), threading.Event(), threading.Event()
+    real_create, real_run_on = store.create_run, sampler.run_on
+
+    def _held_create(**kwargs):
+        entered.set()
+        release.wait(_WAIT_S)
+        return real_create(**kwargs)
+
+    async def _tracked_run_on(pool, fn, *args, **kwargs):
+        def _call(*a, **k):
+            try:
+                return fn(*a, **k)
+            finally:
+                if entered.is_set():  # not the retention prune before it
+                    worker_done.set()
+
+        return await real_run_on(pool, _call, *args, **kwargs)
+
+    monkeypatch.setattr(store, "create_run", _held_create)
+    monkeypatch.setattr(sampler, "run_on", _tracked_run_on)
+
+    async def scenario():
+        capture = asyncio.create_task(begin())
+        assert await asyncio.to_thread(entered.wait, _WAIT_S), "the insert never started"
+        if inserted_first:
+            release.set()
+            # Blocks the loop on purpose, so the caller cannot resume first.
+            assert worker_done.wait(_WAIT_S), "the insert never finished"
+        capture.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await capture
+        release.set()
+        assert await asyncio.to_thread(worker_done.wait, _WAIT_S), "the insert never finished"
+        assert not sampler.is_capturing()
+
+    asyncio.run(scenario())
+    (run,) = store.list_runs()
+    _assert_closed(run["run_id"])
+
+
 def test_concurrent_starts_work_in_a_second_event_loop(instant_world):
     """Two starts at once contend the run-control lock; the loser must be told
     a capture is running, in every loop."""

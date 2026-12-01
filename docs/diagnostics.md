@@ -59,6 +59,11 @@ Reach it from the admin SPA's **Machines** tab → the *this machine* card's
   SSH, whose output is ingested back here as an ordinary run. See *Remote
   capture* below.
 
+A snapshot or a timed start cancelled while its run row is being inserted closes
+that row as `stopped`. The cancel does not wait for the insert: the row is closed
+by whichever of the inserting thread and the cancelled call finds the other
+finished.
+
 Only one capture runs at a time — concurrent captures would double the observer
 effect and interleave in the store.
 
