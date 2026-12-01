@@ -346,12 +346,10 @@ local-llm-hub/
 │   ├── health/               # health-watch classifier, leaking-process probe, endpoint
 │   ├── ratchets/             # pre-ship gate stages, e2e routing, static JS lints
 │   ├── e2e_harness/          # unit tests of the e2e harness itself (the port-pool failure label)
-│   └── e2e/                  # Playwright smoke tests (Chromium): tab-level coverage
+│   └── e2e/                  # Playwright smoke tests: tab-level coverage
 │                             #   for Code Usage, Fleet Placement, Machines, Roles, Telemetry;
 │                             #   the test hub boots via _isolated_hub.py — cut off from live
 │                             #   services and LAN peers, egress-guarded
-├── .github/workflows/
-│   └── e2e.yml               # CI: unit tests + e2e gate on windows-latest
 ├── vendor/
 │   ├── llama.cpp/            # prebuilt llama-server binary (gitignored)
 │   └── whisper.cpp/          # prebuilt whisper-server binary (gitignored)
@@ -393,7 +391,7 @@ local-llm-hub/
     ├── clients-telemetry-contract.md  # X-Trace-Id / OTel contract clients must follow
     ├── telemetry-langfuse.md     # Langfuse OTel stack setup
     ├── fleet-maintenance.md      # reconcile drain markers
-    ├── ci-e2e-decision.md        # why CI runs pytest + Playwright on windows-latest
+    ├── ci-e2e-decision.md        # which browser engines run the e2e suite, and where CI runs
     ├── e2e-loopback-ports.md     # how the e2e suite avoids draining the loopback port pool
     ├── frontier-workflow.md      # bi-weekly refresh + /swap-model workflow
     ├── webapp-architecture-notes.md / webapp-design-language.md  # admin SPA structure + design notes
