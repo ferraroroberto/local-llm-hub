@@ -3,6 +3,7 @@
 /app_web/static/_vendored/build-watch
 /app_web/static/_vendored/button
 /app_web/static/_vendored/card
+/app_web/static/_vendored/data-structure
 /app_web/static/_vendored/disclosure
 /app_web/static/_vendored/empty-state
 /app_web/static/_vendored/home-head
@@ -67,6 +68,7 @@
 /src/request_timing.py
 /src/restart_check.py
 /src/runtime_data.py
+/src/schema_routes.py
 /src/self_restart.py
 /src/usage_log.py
 /tests/e2e/_geometry.py
