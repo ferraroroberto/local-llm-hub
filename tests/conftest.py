@@ -49,7 +49,7 @@ def pytest_configure(config) -> None:
     real ``config/models.yaml`` from a test.
 
     The copy sits alone in a temp dir: no ``machines.local.yaml`` beside it,
-    so the default is the clean clone CI runs, never this machine's overlay.
+    so the default is the clean clone the nightly runs, never this machine's overlay.
     """
     global _PINNED_CONFIG_DIR
     from src import host_profile

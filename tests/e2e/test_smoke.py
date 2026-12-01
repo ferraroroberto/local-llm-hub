@@ -10,7 +10,7 @@ hidden tab stops polling until it shows again.
 Runs before ``test_traffic.py`` on purpose: the empty-state checks need a hub
 that has served no model traffic yet.
 
-Runs under Chromium only; the SPA has no Safari-specific code.
+The local gate runs it on Chromium, the Mac nightly on WebKit.
 """
 
 from __future__ import annotations

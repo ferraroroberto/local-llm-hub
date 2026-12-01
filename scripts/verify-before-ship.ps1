@@ -1,8 +1,7 @@
 # Local pre-ship verification gate.
 #
-# Runs the same checks the CI workflow runs, so a green local run
-# means a green CI run (modulo runner OS quirks). Use before pushing
-# to `main` or before opening a PR.
+# The per-change contract: use before pushing to `main` or before opening a
+# PR. No hosted workflow repeats it; the Mac nightly checks `main` afterwards.
 #
 # Steps:
 #   1. byte-compile every .py file under src/, app_web/, tray/, scripts/

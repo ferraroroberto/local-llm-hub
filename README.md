@@ -200,10 +200,10 @@ LAN access: [docs/running.md](docs/running.md).
 
 ## Test
 
-The verification gate runs byte-compile, the ratchets, unit tests and the Chromium e2e suite
-(the CI steps plus the ratchets, except that locally the e2e stage is routed by the diff: a
-docs-only change skips it and prints why, and anything the router cannot read
-runs the full suite):
+The verification gate runs byte-compile, the ratchets, unit tests and the Chromium e2e suite.
+The e2e stage is routed by the diff: a docs-only change skips it and prints why, and anything
+the router cannot read runs the full suite. No hosted workflow runs; the CI is a nightly on the
+Mac Mini ([docs/ci-e2e-decision.md](docs/ci-e2e-decision.md)).
 
 ```powershell
 .\scripts\verify-before-ship.ps1

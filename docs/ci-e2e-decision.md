@@ -1,28 +1,27 @@
-# CI e2e gate — Chromium-only
+# CI and the e2e browser engines
 
-The `e2e` GitHub Actions workflow runs **Chromium only**. WebKit is not in the matrix.
+The local gate runs the e2e suite on **Chromium only**. Full WebKit coverage comes from the Mac Mini nightly, which is this repo's one CI. No hosted workflow runs on a push or a pull request.
+
+| Where | Engine | What runs |
+| --- | --- | --- |
+| Local gate (`scripts/verify-before-ship.ps1`) | Chromium | the e2e slice the diff routes to |
+| Local gate, request-budget stage | WebKit | `tests/e2e/test_request_budget.py` only |
+| Mac nightly (`[ci.nightly]` in `.fleet.toml`) | WebKit, iPhone projection | the whole `tests/e2e` suite, after the unit suite without its `windows_only` tests |
 
 ## Why
 
-The `pull_request` trigger of the e2e workflow chronically flaked, even when the same commit SHA had already passed on the `push` trigger. A PR was admin-merged after five consecutive failed PR runs, each failing in a different place — the dominant failure mode was the WebKit step either hanging past timeout or racing on selector state. The push-trigger green run on the same SHA was the trustworthy signal, which meant the PR gate had stopped catching regressions and started taxing every merge.
+**Chromium in the gate.** Every change waits on the gate, so it runs one engine, the one that is stable on Windows. WebKit's Windows build hung or raced on selector state often enough that a red run said nothing about the change.
 
-The SPA at `/admin` has no Safari-specific code: there are no `-webkit-` JS APIs in use, no Safari quirks worked around, and the user's clients are Chromium-based. WebKit coverage was a nice-to-have, not load-bearing. Removing it eliminates the dominant failure mode at the cost of a class of regression that has never actually been caught in practice.
+**WebKit on the Mac.** macOS WebKit is far closer to Safari than the Windows build, and a nightly run holds up no merge.
 
-## What changed
+**No hosted Windows workflow.** The fleet's decision is that the self-hosted Mac nightly is the one CI (`project-scaffolding`'s architecture decision register). The local gate tests a change on Windows before it reaches `main`, and the nightly adds the clean-checkout run.
 
-- `.github/workflows/e2e.yml`: `python -m playwright install --with-deps chromium` (was `chromium webkit`); the `e2e — webkit` job step is removed.
-- `scripts/verify-before-ship.ps1`: the `pytest (e2e · webkit)` step is removed. Local pre-ship runs Chromium only, matching CI.
-- `requirements-dev.txt`, `README.md`, `tests/e2e/test_smoke.py`, `tests/e2e/test_code_usage_tab.py`: comments and docstrings updated to reflect Chromium-only.
+## What this does not cover
 
-## Options that were discarded
-
-Two other options were considered and rejected.
-
-**A — Fix it properly across the whole spectrum.** Add a `actions/cache` step keyed on the Playwright version, pin Playwright + browser revisions in `requirements.txt`, add `--reruns 2` to the WebKit invocation, audit `tests/e2e/conftest.py` for cold-start races on the hub fixture, add a `concurrency:` block to cancel superseded PR runs. This would have preserved WebKit coverage but cost ongoing maintenance for a coverage class the project does not need. Not worth it for a single-maintainer repo.
-
-**C — Remove the CI gate entirely.** `scripts/verify-before-ship.ps1` runs the same checks locally and is fast on the maintainer's hardware. The CI gate's only job is to catch things the local gate missed, which has not been observed. Rejected because the Chromium gate has been useful (it has caught real regressions on the `push` trigger) — only WebKit was pathological. Keeping the chromium gate preserves the safety net cheaply.
+- No run proves a **clean Windows checkout**: the nightly's fresh `.venv` is on macOS, and the local gate runs in a checkout that has its own state.
+- A `windows_only` test and any Windows-only browser behaviour are proven by the local gate alone.
+- A red `main` shows up the following night, not on the pull request.
 
 ## Revisit if
 
-- Chromium-only also starts flaking on the runner image — at that point reconsider C (drop the gate) rather than A (try to make WebKit work).
-- The SPA gains Safari-specific code (a PWA install flow, a `-webkit-` API, an iOS-only quirk worked around in `main.js`) — at that point WebKit coverage becomes load-bearing and option A is back on the table.
+A defect reaches `main` that only a clean Windows checkout would have caught.

@@ -16,8 +16,8 @@ Run locally:
     $env:HUB_LIVE_GEMINI = "1"
     .venv/Scripts/python.exe -m pytest tests/chat/test_gemini_attachments_live.py -v
 
-GitHub CI (windows-latest) has no authenticated `agy` / Gemini subscription —
-the skip guard ensures this file never runs there.
+No CI run opts in or holds an authenticated `agy` / Gemini subscription, so
+the skip guard leaves this file to a manual run.
 """
 
 from __future__ import annotations
