@@ -70,12 +70,24 @@ six pools blocking work runs on may use, 1 to 64 each, saved to
 `config/worker_pools.json`; the pools are built when the hub starts, so a saved
 size applies at the next restart and the sheet says so while one is pending),
 **Health** (Health & install with Fix all and Re-check, run
-when the row opens; a failing check also reaches Hub's header line) and
+when the row opens; a failing check also reaches Hub's header line),
+**Data structure** (below) and
 **About** (build, models.yaml config version, process id, Open Langfuse UI,
 the frontier report). A row with a body opens it in place on a phone and
 beside the list on a wide window. Telemetry lives in Hub (Langfuse sheet,
 Activity, By model) and Code (Sub-agents (telemetry)), and a `#telemetry` link
 opens Hub Activity.
+
+**Data structure** has one row per SQLite database the hub keeps: diagnostics,
+the usage log, the resource watch, the port watch and the Mac results record.
+A row opens a sheet with the tables as a list or a diagram of their links, and
+**Copy Mermaid**, which also works over plain HTTP. The files are read when
+Settings opens, never on a poll, and opened read-only with nothing created
+beside them; the reply (`GET /admin/api/schema`) holds table, column and index
+names, declared types and links, never a row of data or a file path. A database
+that is not there or cannot be read says **Unknown** and why. The list is
+declared in `app_web/routers/data_structure.py`, each path taken from the code
+that writes the file, so an env override moves both together.
 
 ## Usage log
 

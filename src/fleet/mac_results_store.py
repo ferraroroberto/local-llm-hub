@@ -51,9 +51,14 @@ CREATE TABLE IF NOT EXISTS filed_audits (
 """
 
 
+def db_path(*, create: bool = False) -> Path:
+    """Where the delivery store lives; ``create`` makes its folder, for a writer."""
+    return runtime_db_path("local-llm-hub", "mac_results.sqlite3", env_var=DB_ENV, create=create)
+
+
 def connect(path: Optional[Path] = None) -> sqlite3.Connection:
     """Open (creating on first use) the delivery store."""
-    db = path or runtime_db_path("local-llm-hub", "mac_results.sqlite3", env_var=DB_ENV, create=True)
+    db = path or db_path(create=True)
     conn = connect_sqlite(db)
     conn.executescript(_SCHEMA)
     conn.executescript(_CI_SCHEMA)

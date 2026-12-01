@@ -237,6 +237,7 @@ local-llm-hub/
 │   ├── installer_inplace.py  #   vendored `-Replace` / `-InPlace`: stop, rename to a dated backup, move the fresh clone in, migrate
 │   ├── ports_scan.py         #   vendored from project-scaffolding, never edited here: which TCP ports have a listener (a refused, timed-out or partial scan is unknown, not free), read by `-MigrateFrom` / `-Replace` / `-InPlace` through installer_migrate.py
 │   ├── usage_log.py          # vendored usage-log router (admin UI view/tap log)
+│   ├── schema_routes.py      # vendored, never edited here: a SQLite file's tables and links read-only, never a row, nothing written beside it
 │   ├── login_lockout.py      # vendored per-client lock-out + guessing alert for the /admin password route
 │   ├── password.py           # vendored app password: hash in config/app_password.json, `python -m src.password set`
 │   ├── run_backend.py        # hub|qwen35_4b|gemma4_26b|whisper|… dispatcher
@@ -259,11 +260,11 @@ local-llm-hub/
 │   │                         #   models / startup_profile / fleet_placement /
 │   │                         #   fleet_maintenance / roles / playground / services /
 │   │                         #   telemetry / code_usage / glossary / hosts / machines /
-│   │                         #   diagnostics / worker_pools
+│   │                         #   diagnostics / worker_pools / data_structure
 │   └── static/               #   index.html (+ sheets.html, spliced in at serve time) + main.js + state.js + tabs.js + api.js +
 │                             #   hub.js + models.js + serving_state.js + startup.js + fleet_placement.js +
 │                             #   playground.js + playground_jev.js + code_usage.js/.css +
-│                             #   confirm_dialog.js + diagnostics.js + glossary.js + machines.js/.css + pools.js +
+│                             #   confirm_dialog.js + data_structure.js + diagnostics.js + glossary.js + machines.js/.css + pools.js +
 │                             #   machines_terminal.js + rows.js/.css + settings.js +
 │                             #   langfuse.js + dormant.js + theme.js + poll.js (visible-only polls) +
 │                             #   usage.js + styles.css + panels.css +
