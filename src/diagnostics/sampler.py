@@ -260,6 +260,59 @@ def _seal_run(run_id: str) -> None:
 # ------------------------------------------------------------- run control
 
 
+class _NewRun:
+    """Hands a new run's id from the thread inserting its row to the caller.
+
+    Cancelling the await never stops that thread, so the row can appear after
+    the caller is gone. Whichever of the two finds the other already done
+    closes it."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._run_id: Optional[str] = None
+        self._abandoned = False
+
+    def insert(self, **fields: Any) -> str:
+        """Runs in the worker thread."""
+        run_id = store.create_run(**fields)
+        with self._lock:
+            self._run_id = run_id
+            abandoned = self._abandoned
+        if abandoned:
+            _close_cancelled_run(run_id)
+        return run_id
+
+    def abandon(self) -> None:
+        """Runs in the cancelled caller. Never waits for the insert."""
+        with self._lock:
+            self._abandoned = True
+            run_id = self._run_id
+        if run_id is not None:
+            _close_cancelled_run(run_id)
+
+
+async def _create_run(
+    *, interval_s: float, duration_s: Optional[float], trigger: str, retention_days: int,
+) -> str:
+    """Insert this host's run row. A cancel meanwhile closes it as ``stopped``."""
+    new_run = _NewRun()
+    try:
+        return await run_on(
+            BACKGROUND,
+            new_run.insert,
+            machine_id=_machine_id(),
+            os_name=f"{platform.system()} {platform.release()}".strip(),
+            hostname=socket.gethostname(),
+            interval_s=interval_s,
+            duration_s=duration_s,
+            trigger=trigger,
+            params={"retention_days": retention_days, "cpu_count": _cpu_count()},
+        )
+    except asyncio.CancelledError:
+        new_run.abandon()
+        raise
+
+
 async def start_run(
     *,
     interval_s: float = DEFAULT_INTERVAL_S,
@@ -285,15 +338,9 @@ async def start_run(
         except Exception as exc:  # noqa: BLE001
             logger.warning("⚠️ diagnostics prune failed: %s", exc)
 
-        run_id = await run_on(BACKGROUND, 
-            store.create_run,
-            machine_id=_machine_id(),
-            os_name=f"{platform.system()} {platform.release()}".strip(),
-            hostname=socket.gethostname(),
-            interval_s=interval,
-            duration_s=duration,
-            trigger=trigger,
-            params={"retention_days": retention_days, "cpu_count": _cpu_count()},
+        run_id = await _create_run(
+            interval_s=interval, duration_s=duration,
+            trigger=trigger, retention_days=retention_days,
         )
         _active = ActiveRun(
             run_id=run_id, started_at=time.time(), interval_s=interval,
@@ -321,15 +368,9 @@ async def one_shot(*, retention_days: int = 90, trigger: str = "one-shot") -> Di
     async with _control_lock():
         if _active is not None:
             raise RuntimeError("a capture is already running")
-        run_id = await run_on(BACKGROUND, 
-            store.create_run,
-            machine_id=_machine_id(),
-            os_name=f"{platform.system()} {platform.release()}".strip(),
-            hostname=socket.gethostname(),
-            interval_s=0.0,
-            duration_s=0.0,
-            trigger=trigger,
-            params={"retention_days": retention_days, "cpu_count": _cpu_count()},
+        run_id = await _create_run(
+            interval_s=0.0, duration_s=0.0,
+            trigger=trigger, retention_days=retention_days,
         )
         # Marked inside the lock, measured outside it: the marker is what
         # refuses other captures, so run control never waits on the slow work.
@@ -354,7 +395,7 @@ async def one_shot(*, retention_days: int = 90, trigger: str = "one-shot") -> Di
             functools.partial(_finalize, run_id, RunStatus.COMPLETE, ports_denied=ports_denied),
         )
     except asyncio.CancelledError:
-        _close_cancelled_snapshot(run_id, ports_denied)
+        _close_cancelled_run(run_id, ports_denied)
         raise
     except Exception as exc:  # noqa: BLE001
         logger.warning("⚠️ diagnostics one-shot failed: %s", exc)
@@ -368,8 +409,9 @@ async def one_shot(*, retention_days: int = 90, trigger: str = "one-shot") -> Di
     return {"run_id": run_id}
 
 
-def _close_cancelled_snapshot(run_id: str, ports_denied: Optional[bool]) -> None:
-    """Seal a cancelled snapshot's run, then close it as ``stopped``.
+def _close_cancelled_run(run_id: str, ports_denied: Optional[bool] = None) -> None:
+    """Seal the run of a capture cancelled before it ended, then close it as
+    ``stopped``.
 
     Synchronous because an await in a cancelled task can raise again. A run
     whose completion was already being written when the cancel landed is left
@@ -383,7 +425,7 @@ def _close_cancelled_snapshot(run_id: str, ports_denied: Optional[bool]) -> None
         # have read the ports, so it must not count as covered.
         blind = bool(run.get("sample_count")) and ports_denied is not False
         _finalize(run_id, RunStatus.STOPPED, ports_denied=blind)
-        logger.info("🔬 diagnostics one-shot cancelled (run=%s)", run_id)
+        logger.info("🔬 diagnostics capture cancelled (run=%s)", run_id)
     except Exception as exc:  # noqa: BLE001
         logger.warning("⚠️ diagnostics finalize failed (run=%s): %s", run_id, exc)
 
