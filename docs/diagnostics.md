@@ -45,7 +45,11 @@ Reach it from the admin SPA's **Machines** tab → the *this machine* card's
   Primes psutil's CPU caches and settles for a second first, so CPU figures are
   real rather than the `0.0` a cold call returns. It counts as the running
   capture until it finishes: a start or a second snapshot is refused with
-  `409`, and a stop does nothing.
+  `409`, and a stop does nothing. A snapshot the hub cancels (shutdown, or a
+  settings save while a scheduled one measures) closes as `stopped`, unless its
+  completion was already being written. A cancel cannot stop the worker thread,
+  so the run is sealed and whatever that thread finishes later is dropped; the
+  next capture does not wait for it.
 - **Timed capture** — samples every `interval_s` (default 15 s, floor 5 s) until
   `duration_s` elapses (default 1 h, ceiling 24 h) or you stop it. Each tick
   subtracts its own work from the sleep so the cadence stays honest on a busy
