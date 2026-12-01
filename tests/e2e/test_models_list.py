@@ -372,6 +372,12 @@ def _the_menu_stays_reachable_at_both_ends_of_the_list(page, admin_url, mark):
     last = page.locator("#modelsList .model-row").last
     last.scroll_into_view_if_needed()
     page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+    # Park the kebab just above the pill, so there is no room below whatever
+    # height the content after the list has.
+    last.locator(".row-kebab").evaluate(
+        "el => window.scrollBy(0, el.getBoundingClientRect().bottom"
+        " - (document.querySelector('nav.tabs').getBoundingClientRect().top - 30))"
+    )
     last.locator(".row-kebab").click()
     page.wait_for_selector("body > .row-menu .row-menu-item", state="visible", timeout=5000)
     page.wait_for_timeout(150)  # the re-fit runs on the next frame
