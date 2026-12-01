@@ -334,6 +334,7 @@ installer_migrate = { src = "src/installer_migrate.py", sha = "48169b83d116d89d4
 installer_declaration = { src = "src/installer_declaration.py", sha = "48169b83d116d89d467338b6a70e048f0fe01ea9", dest = "src/installer_declaration.py" }
 ports_scan = { src = "src/ports_scan.py", sha = "3edf826135cbc9e5fbf37ca25dc97fe06ed704aa", dest = "src/ports_scan.py" }
 installer_inplace = { src = "src/installer_inplace.py", sha = "e4c91efeed327c0b2bc243c7a887a92df372b977", dest = "src/installer_inplace.py" }
+setup_bat = { src = "scripts/templates/setup.bat", sha = "3edf826135cbc9e5fbf37ca25dc97fe06ed704aa", dest = "setup.bat" }
 install_standard_ratchet = { src = "scripts/install_standard_ratchet.py", sha = "3edf826135cbc9e5fbf37ca25dc97fe06ed704aa", dest = "scripts/install_standard_ratchet.py" }
 
 # [static_ratchet] -- the scaffold's baseline-and-ratchet static analysis. The gate
