@@ -38,6 +38,7 @@ from src.static_versioning import (
 from src.usage_log import usage_router
 from src.webapp_config import WebappConfig, WebappConfigError, load_webapp_config
 
+from .js_bundle import BUNDLE_DIR, JsBundleHost
 from .middleware import (
     BearerTokenMiddleware,
     admin_token_from_state,
@@ -149,6 +150,30 @@ def _load_admin_webapp_config() -> Optional[WebappConfig]:
         return None
 
 
+def _js_bundle_enabled() -> bool:
+    """False when ``LLM_HUB_JS_BUNDLE=0``: the unit suite builds many apps and none needs esbuild."""
+    return os.environ.get("LLM_HUB_JS_BUNDLE", "1") != "0"
+
+
+def _wire_js_bundle(app: FastAPI) -> None:
+    """Build the ES-module bundle in the background and serve its files under ``/static/js-bundle/``."""
+    app.state.js_bundle = JsBundleHost(
+        STATIC_DIR,
+        runtime_data_dir("local-llm-hub") / "js-bundle",
+        app.state.asset_fleet_hash,
+        url_prefix="/admin/static/",
+    )
+    if _js_bundle_enabled():
+        app.state.js_bundle.start()
+
+    @app.get(f"/static/{BUNDLE_DIR}/{{name}}", include_in_schema=False)
+    def js_bundle_file(name: str) -> Response:
+        hit = app.state.js_bundle.file(name)
+        if hit is None:
+            return Response(status_code=404)
+        return Response(hit[0], media_type=hit[1], headers={"Cache-Control": _LONG_CACHE})
+
+
 def create_app() -> FastAPI:
     webapp_cfg = _load_admin_webapp_config()
 
@@ -185,6 +210,9 @@ def create_app() -> FastAPI:
             app.state.asset_fleet_hash,
             len(asset_hashes),
         )
+
+    # Before the /static mount, which would claim every path under it.
+    _wire_js_bundle(app)
 
     if STATIC_DIR.exists():
         app.mount(

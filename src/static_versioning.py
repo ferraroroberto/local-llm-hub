@@ -29,6 +29,8 @@ _HASH_LEN = 8
 
 _HASHED_SUFFIXES = (".js", ".css")
 _SKIP_DIRS = ("vendor",)
+# The folder the served ES-module bundle answers under (app_web/js_bundle.py's BUNDLE_DIR).
+_BUNDLE_PREFIX = "js-bundle/"
 
 # Matches a relative ES-module import and splits it into (prefix, path,
 # basename, existing-stamp, close-quote). The path segment allows subdirs
@@ -142,9 +144,13 @@ def rewrite_index_html(body: str, hashes: Dict[str, str]) -> str:
     if not hashes:
         return body
 
+    fleet_hash = fleet_hash_of(hashes)
+
     def _sub(match: re.Match) -> str:
         attr, quote_open, filename, _existing, quote_close = match.group(1, 2, 3, 4, 5)
-        stamp = hashes.get(filename)
+        # A bundle chunk is built, not a static file, so it has no hash entry; its own imports
+        # carry the fleet hash, and a link with another ``?v=`` would fetch the chunk twice.
+        stamp = hashes.get(filename) or (fleet_hash if filename.startswith(_BUNDLE_PREFIX) else None)
         if not stamp:
             return match.group(0)
         return f'{attr}={quote_open}/admin/static/{filename}?v={stamp}{quote_close}'

@@ -7,7 +7,7 @@ The structure ratchet (`scripts/structure_ratchet.py`, configured in `.fleet.tom
 | Folder | Holds |
 | --- | --- |
 | `src/` | The hub: FastAPI routing, backend wrappers, process managers, usage parsers. A new module goes in the subpackage of its domain (`routes/`, `audio/`, `images/`, `fleet/`, `process/`, `usage/`, `diagnostics/`, `fsio/`, …), because the flat directory sits just under its 40-module limit. |
-| `app_web/` | The `/admin` sub-app: routers and the static SPA (no bundler). Declared by the shape instead of the scaffold's `app/webapp/`. |
+| `app_web/` | The `/admin` sub-app: routers and the static SPA (no build step; the served ES modules are bundled at start). Declared by the shape instead of the scaffold's `app/webapp/`. |
 | `tray/` | The Windows system-tray launcher. Declared by the shape instead of the scaffold's `app/tray/`. |
 | `tests/` | Unit and integration tests, grouped by domain into subfolders (`chat/`, `audio/`, `backends/`, `routers/`, `usage/`, `diagnostics/`, `health/`, `concurrency/`, `ratchets/`, `install/` (what `setup.bat` creates), `host/` (the vendored synthetic host fixture), `e2e_harness/`), with `tests/e2e/` for the Playwright suite (`tests/e2e/budget/` holds the vendored request-budget probe that `test_request_budget.py` runs on the admin main page; `tests/e2e/_geometry.py` is the vendored rendered-geometry helper that `test_layout.py` runs on every tab). A new test goes in the subfolder of its domain. |
 | `scripts/` | Gate, ratchets, installers, benchmarks and one-off tools. |
@@ -252,8 +252,9 @@ local-llm-hub/
 │   ├── hub_log.py            # in-memory log ring buffer (admin Hub tab streams it)
 │   ├── hub_observability.py  # live request ring, per-backend counters, SSE fan-out
 │   └── _respawn_watchdog.py  # detached watchdog for the hub's admin-triggered restart
-├── app_web/                  # FastAPI sub-app at /admin (HTML/JS SPA — no bundler)
+├── app_web/                  # FastAPI sub-app at /admin (HTML/JS SPA — no build step)
 │   ├── server.py             #   create_app() — middleware, routers, static mount
+│   ├── js_bundle.py          #   vendored: bundles the ES modules with esbuild at start, expands the modulepreload marker
 │   ├── middleware.py         #   bearer-token gate (loopback bypasses)
 │   ├── admin_forward.py      #   forward a request into the /admin sub-app in-process
 │   ├── routers/              #   misc / version / auth / hub / install /

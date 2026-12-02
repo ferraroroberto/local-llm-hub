@@ -20,6 +20,9 @@ os.environ.setdefault("OTEL_SDK_DISABLED", "true")
 # means no probe and no background refresh threads — hermetic even on a dev
 # box that has a real AgentsView serving on :8080.
 os.environ.setdefault("AGENTSVIEW_BASE_URL", "")
+# The admin app bundles its ES modules with esbuild on a background thread at start-up. Most
+# tests build an app and never load a page, so they skip it; the e2e hub turns it back on.
+os.environ["LLM_HUB_JS_BUNDLE"] = "0"
 
 # The login password hash (src/password.py) is read on every login, so a run
 # must never see the live config/app_password.json: point it at a file that

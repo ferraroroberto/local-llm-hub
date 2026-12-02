@@ -106,6 +106,10 @@ async def index(request: Request) -> Response:
         raise HTTPException(status_code=500, detail="index.html missing")
     asset_hashes = getattr(request.app.state, "asset_hashes", {}) or {}
     body = _inline_partials(index_path.read_text(encoding="utf-8"))
+    js_bundle = getattr(request.app.state, "js_bundle", None)
+    if js_bundle is not None:
+        # Before stamping, so the preload links and the entry script get the same ?v= the imports carry.
+        body = js_bundle.render_shell(body)
     stamped = rewrite_index_html(body, asset_hashes)
     sprite = _icon_sprite()
     if sprite:
