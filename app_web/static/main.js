@@ -6,6 +6,8 @@
 import { state, els, TAB_KEY, STATUS_POLL_MS, COUNTERS_POLL_MS, MODELS_POLL_MS } from './state.js';
 import { api, jsonApi, tokenFromUrl, writeToken, setSignInHandler, toast, isAuthError } from './api.js';
 import { initRestartSheet } from './_vendored/page-foot/restart-sheet.js';
+import { initStartupUpdate } from './_vendored/page-foot/startup-update.js';
+import { bindAutoUpdate } from './_vendored/auto-update/auto-update.js';
 import { wireTabs, onTabChange, setTab } from './tabs.js';
 import { wireUsageLog } from './usage.js';
 import { buildReadoutText, fmtBuildTime } from './_vendored/page-foot/page-foot.js';
@@ -104,6 +106,23 @@ function fetchAllData() {
   ]);
 }
 
+// The restart sheet, the startup update toast and the "Update automatically" row share
+// these options; the vendored defaults are /api/restart/*, and this app serves its API under /admin.
+function wireRestartAndUpdate() {
+  const restartApi = {
+    fetchJson: jsonApi, postJson: postRestart,
+    endpoint: '/admin/api/restart', versionEndpoint: '/admin/api/version',
+    pullEndpoint: '/admin/api/restart/pull',
+  };
+  initRestartSheet({ ...restartApi, checkEndpoint: '/admin/api/restart/check' });
+  // Once per process start the hub checks its remote; a checkout that is behind says so here
+  // and one tap pulls and restarts. The Settings row is the opt-in to pull by itself.
+  initStartupUpdate({ ...restartApi, startupEndpoint: '/admin/api/restart/startup-check' });
+  bindAutoUpdate(document.getElementById('autoUpdateRow'), {
+    endpoint: '/admin/api/restart/auto-update', fetchJson: jsonApi, postJson: postRestart,
+  });
+}
+
 async function boot() {
   const fromUrl = tokenFromUrl();
   if (fromUrl) writeToken(fromUrl);
@@ -173,12 +192,7 @@ async function boot() {
   });
 
   await Promise.allSettled([fetchVersion(), fetchAllData()]);
-  initRestartSheet({
-    fetchJson: jsonApi, postJson: postRestart,
-    endpoint: '/admin/api/restart', versionEndpoint: '/admin/api/version',
-    // The sheet defaults to /api/restart/*; this app serves its API under /admin.
-    checkEndpoint: '/admin/api/restart/check', pullEndpoint: '/admin/api/restart/pull',
-  });
+  wireRestartAndUpdate();
 
   // The vendored nav already restored the persisted tab (and its streams)
   // in wireTabs(); only (re)start the hub streams if that's where we are.

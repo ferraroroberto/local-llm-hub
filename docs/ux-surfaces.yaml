@@ -163,6 +163,25 @@ surfaces:
       - Reload reloads the page; a dismissed banner stays down until the server moves to yet another build
     why: the vendored build-watch component stamps its own id, since the app has no call site for it
 
+  - id: app.startup-update
+    area: chrome
+    title: Startup update toast
+    root: data-surface
+    reach:
+      - appears once when the hub starts and its checkout is behind the remote, or the "Update automatically" setting already pulled
+    holds:
+      - Update available, with Pull and restart
+      - Update downloaded, with Restart (after an automatic pull)
+      - Not updated automatically, with the reason, when a pull was refused or failed
+      - a dismiss button
+    does:
+      - Pull and restart pulls if needed, restarts the hub with its own recipe, confirms the new build and reloads the page
+      - a dismissed toast stays down until the hub starts again
+    states:
+      - nothing shows while the checkout is in sync, the check is still running, or it could not be read
+      - nothing restarts without the tap
+    why: the vendored startup-update module builds the toast and stamps its own id
+
   - id: shared.login
     area: chrome
     title: Sign-in sheet
@@ -1347,8 +1366,12 @@ surfaces:
       - the Startup group of Settings
     holds:
       - Service startup, with how many services start on launch
+      - Update automatically, a switch that is off until it is turned on
     does:
       - opens the Service startup sheet
+      - the switch saves at once on the hub; with it on, the hub pulls a new version when it starts and the startup toast offers Restart
+    states:
+      - the Update automatically row stays hidden until the hub answers its setting
     links:
       - to: settings.startup-page
         via: Service startup

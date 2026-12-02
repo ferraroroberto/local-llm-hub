@@ -7,7 +7,8 @@ nothing real is repaired, started or written:
 * Display: Small / Default / Large text and the theme persist across a reload;
 * Health & install: "Fix all" appears only when a check has a fix, and a fix
   that fails raises an error toast, never the green success one;
-* Startup: a failed toggle reverts to the last saved value;
+* Startup: a failed toggle reverts to the last saved value, and the update toast and the
+  "Update automatically" switch work against a hub that is behind its remote;
 * Worker pools: a saved size goes to the server and is refused with its reason when out of range;
 * Machines: a switch marks a peer dormant;
 * Data structure: a database's tables as a list and a diagram, an unread one as
@@ -161,6 +162,54 @@ def _failed_startup_toggle_reverts_to_the_saved_value(page, admin_url):
     page.wait_for_function("() => !document.querySelector(\"#startupList button[role='switch']\").disabled")
     assert switch.get_attribute("aria-checked") == "true"
     assert len(calls) == 2
+
+
+STARTUP_BEHIND = {
+    "state": "behind", "behind": 2, "ahead": 0, "commits": ["feat: one", "fix: two"],
+    "auto_update": False, "checked_at": "2026-01-01T00:00:00Z", "target": "app",
+}
+
+
+def _an_update_toast_and_the_auto_update_switch(page, admin_url, mark):
+    """A hub behind its remote offers Pull and restart once; the switch saves what the hub keeps.
+
+    Both endpoints are stubbed, so nothing is fetched, pulled or restarted."""
+    saved = []
+
+    def _auto_update(route):
+        req = route.request
+        if req.method == "POST":
+            saved.append(json.loads(req.post_data))
+            fulfil_json(route, {"enabled": saved[-1]["enabled"]})
+        else:
+            fulfil_json(route, {"enabled": False})
+
+    page.route("**/admin/api/restart/startup-check", lambda route: fulfil_json(route, STARTUP_BEHIND))
+    page.route("**/admin/api/restart/auto-update", _auto_update)
+    page.goto(admin_url, wait_until="load")
+
+    toast = page.locator("#startupUpdatePrompt")
+    toast.wait_for(state="visible", timeout=10000)
+    assert "Update available" in toast.inner_text()
+    assert page.locator("#startupUpdatePrompt .build-prompt-reload").inner_text() == "Pull and restart"
+    mark("app.startup-update")
+    page.click("#startupUpdatePrompt [data-track='build.startup-dismiss']")
+    toast.wait_for(state="hidden")
+
+    page.click("#paneHub .home-settings")
+    row = page.locator("#autoUpdateRow")
+    row.wait_for(state="visible", timeout=5000)
+    switch = row.locator("[data-auto-update-toggle]")
+    assert switch.get_attribute("aria-checked") == "false"
+    # The hint is one line the row can show whole at phone width, never clipped.
+    clipped = row.locator("[data-auto-update-hint]").evaluate("el => el.scrollWidth > el.clientWidth")
+    assert not clipped
+    mark("settings.startup")
+    switch.click()
+    page.wait_for_function(
+        "() => document.querySelector('#autoUpdateRow [data-auto-update-toggle]').getAttribute('aria-checked') === 'true'"
+    )
+    assert saved == [{"enabled": True}]
 
 
 POOL_SPECS = [
@@ -353,6 +402,8 @@ def test_settings_dialog(browser, admin_url):
         _fix_all_reports_a_failed_fix(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser) as page:
         _failed_startup_toggle_reverts_to_the_saved_value(page, admin_url)
+    with fresh_page(browser, viewport=PHONE) as page:
+        _an_update_toast_and_the_auto_update_switch(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser) as page:
         _worker_pool_sizes_save_and_are_refused_out_of_range(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser, viewport=PHONE, has_touch=True) as page:

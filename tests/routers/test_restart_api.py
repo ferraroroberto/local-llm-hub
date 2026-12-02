@@ -79,3 +79,46 @@ def test_the_sheet_is_wired_to_the_update_routes_the_admin_app_serves():
         assert f"{option}: '/admin{path}'" in main_js
         res = client.post(path, headers={**_PROXY_HEADERS, **ORIGIN})
         assert res.status_code == 401, f"{path} is not mounted behind the bearer gate"
+
+
+def test_the_startup_check_and_the_auto_update_setting_are_served_behind_the_gate():
+    client = _admin_client()
+    for path in ("/api/restart/startup-check", "/api/restart/auto-update"):
+        assert client.get(path, headers=_PROXY_HEADERS).status_code == 401, f"{path} is open"
+    # A sub-app built alone never ran its startup, so the check is its own state, never in sync.
+    assert client.get("/api/restart/startup-check").json() == {"state": "not-started", "target": "app"}
+    posted = client.post("/api/restart/auto-update", json={"enabled": True}, headers={**_PROXY_HEADERS, **ORIGIN})
+    assert posted.status_code == 401
+
+
+def test_the_spa_loads_the_startup_toast_and_the_settings_row():
+    static = admin_server.STATIC_DIR
+    main_js = (static / "main.js").read_text(encoding="utf-8")
+    index = (static / "index.html").read_text(encoding="utf-8")
+    assert "initStartupUpdate(" in main_js and "'/admin/api/restart/startup-check'" in main_js
+    assert "bindAutoUpdate(" in main_js and "'/admin/api/restart/auto-update'" in main_js
+    assert 'id="autoUpdateRow"' in index and "_vendored/auto-update/auto-update.css" in index
+
+
+def test_the_sub_apps_update_check_starts_only_when_enabled(monkeypatch: pytest.MonkeyPatch):
+    app = admin_server.create_app()
+    assert app.state.startup_update_hooks, "the router's startup check is not held for the hub to run"
+    started: list[str] = []
+    app.state.startup_update_hooks = [lambda: started.append("started")]
+    monkeypatch.setenv("LLM_HUB_STARTUP_UPDATE_CHECK", "0")
+    admin_server.start_startup_update_check(app)
+    assert started == []
+    monkeypatch.setenv("LLM_HUB_STARTUP_UPDATE_CHECK", "1")
+    admin_server.start_startup_update_check(app)
+    assert started == ["started"]
+
+
+def test_the_hub_fires_the_mounted_sub_apps_update_check_at_its_own_startup(monkeypatch: pytest.MonkeyPatch):
+    # Starlette gives a mounted sub-app no startup event, so the hub's own startup must start it.
+    import src.server as hub_server
+
+    assert hub_server._start_admin_update_check in hub_server.app.router.on_startup
+    seen: list[FastAPI] = []
+    monkeypatch.setattr(admin_server, "start_startup_update_check", seen.append)
+    hub_server._start_admin_update_check()
+    assert len(seen) == 1 and seen[0].title == "Local LLM Hub — admin"

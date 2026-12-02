@@ -23,6 +23,8 @@ os.environ.setdefault("AGENTSVIEW_BASE_URL", "")
 # The admin app bundles its ES modules with esbuild on a background thread at start-up. Most
 # tests build an app and never load a page, so they skip it; the e2e hub turns it back on.
 os.environ["LLM_HUB_JS_BUNDLE"] = "0"
+# The hub checks its own remote once per start; no test should fetch it (the e2e hub inherits this).
+os.environ["LLM_HUB_STARTUP_UPDATE_CHECK"] = "0"
 
 # The login password hash (src/password.py) is read on every login, so a run
 # must never see the live config/app_password.json: point it at a file that
