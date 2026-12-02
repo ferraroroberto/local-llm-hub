@@ -244,7 +244,10 @@ def _the_trend_is_stacked_vendor_bars(page, admin_url, mark):
     page.set_viewport_size(PHONE)
     _open_code_tab(page, admin_url)
     page.wait_for_selector("#cldChart", state="visible", timeout=PANE_TIMEOUT)
-    page.wait_for_function("!!Chart.getChart(document.getElementById('cldChart'))", timeout=PANE_TIMEOUT)
+    page.wait_for_function(
+        "typeof Chart !== 'undefined' && !!Chart.getChart(document.getElementById('cldChart'))",
+        timeout=PANE_TIMEOUT,
+    )
 
     page.click("#cldCounterGrid button[data-metric='requests']")
     got = page.evaluate(_CHART)

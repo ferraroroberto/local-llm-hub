@@ -19,6 +19,7 @@
  */
 
 import { els } from './state.js';
+import { loadXterm } from './script_loader.js';
 import { jsonApi, urlWithToken, isAuthError } from './api.js';
 
 let currentTerm = null;
@@ -134,6 +135,13 @@ export async function openMachinesTerminal(id, displayName) {
     showUnavailable((status && status.reason) || 'The in-browser terminal is not available right now.');
     return;
   }
+  try {
+    await loadXterm();
+  } catch (_) {
+    showUnavailable('Terminal renderer failed to load.');
+    return;
+  }
+  if (!els.machinesTerminalDialog.open) return; // closed while the renderer loaded
   connectTerminal(id);
 }
 
