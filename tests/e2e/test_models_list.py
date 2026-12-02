@@ -367,17 +367,36 @@ def _open_phone_models(page, admin_url, models):
     page.wait_for_function("!window.__preRepaintRow.isConnected", timeout=10000)
 
 
+def _park_above_the_pill(page, kebab):
+    """Scroll until the kebab sits 30px above the pill, so there is no room below
+    whatever height the content after the list has.
+
+    A scroll that has not been applied yet (the browser commits it
+    asynchronously) leaves the kebab where it was, with room below, and the
+    menu then rightly opens downward; so the position is read back and the
+    scroll repeated until it holds, and a kebab that never gets there fails
+    here, naming the parking, not the menu's placement.
+    """
+    read = (
+        "el => el.getBoundingClientRect().bottom"
+        " - (document.querySelector('nav.tabs').getBoundingClientRect().top - 30)"
+    )
+    off = None
+    for _ in range(20):
+        off = kebab.evaluate(read)
+        if abs(off) <= 1:
+            return
+        kebab.evaluate("(el, dy) => window.scrollBy(0, dy)", off)
+        page.wait_for_timeout(100)
+    raise AssertionError(f"the kebab could not be parked 30px above the pill: {off}px off")
+
+
 def _the_menu_stays_reachable_at_both_ends_of_the_list(page, admin_url, mark):
     _open_phone_models(page, admin_url, DEMO_ROWS)
     last = page.locator("#modelsList .model-row").last
     last.scroll_into_view_if_needed()
     page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
-    # Park the kebab just above the pill, so there is no room below whatever
-    # height the content after the list has.
-    last.locator(".row-kebab").evaluate(
-        "el => window.scrollBy(0, el.getBoundingClientRect().bottom"
-        " - (document.querySelector('nav.tabs').getBoundingClientRect().top - 30))"
-    )
+    _park_above_the_pill(page, last.locator(".row-kebab"))
     last.locator(".row-kebab").click()
     page.wait_for_selector("body > .row-menu .row-menu-item", state="visible", timeout=5000)
     page.wait_for_timeout(150)  # the re-fit runs on the next frame
