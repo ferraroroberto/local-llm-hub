@@ -65,7 +65,7 @@ What still runs with nobody watching, and why:
 The gear in every page header opens **Settings**, the fleet's inset
 groups: **Display** (text size, and theme: System · Light · Dark beside the
 header toggle), **Startup** (the services that come up with the hub, saved as
-each switch flips), **Performance** (Worker pools: how many threads each of the
+each switch flips, and **Update automatically**, off by default), **Performance** (Worker pools: how many threads each of the
 six pools blocking work runs on may use, 1 to 64 each, saved to
 `config/worker_pools.json`; the pools are built when the hub starts, so a saved
 size applies at the next restart and the sheet says so while one is pending),
@@ -88,6 +88,19 @@ names, declared types and links, never a row of data or a file path. A database
 that is not there or cannot be read says **Unknown** and why. The list is
 declared in `app_web/routers/data_structure.py`, each path taken from the code
 that writes the file, so an env override moves both together.
+
+## Update at startup
+
+Once per hub start, on a background thread, the hub fetches its checkout's remote
+and says where the checkout stands (`GET /admin/api/restart/startup-check`). When
+it is behind, the page shows **Update available · Pull and restart** once: one tap
+fast-forwards the checkout, runs this repo's own `tray.bat --restart` recipe,
+confirms the new build by its `git_sha` and reloads. A dirty, ahead, diverged,
+other-branch or unknown checkout is never pulled. With **Update automatically**
+on (Settings › Startup, kept by the hub in its runtime data) the hub pulls by
+itself at startup and the toast offers **Restart**; nothing restarts without the
+tap. The sub-app is mounted, so the hub's own startup event starts the check
+(`src/server.py`); `LLM_HUB_STARTUP_UPDATE_CHECK=0` skips it (the suites set it).
 
 ## Usage log
 

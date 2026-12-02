@@ -210,6 +210,17 @@ from .server_lifecycle import register as _register_lifecycle  # noqa: E402
 _register_lifecycle(app)
 
 
+def _start_admin_update_check() -> None:
+    """Run the admin sub-app's once-per-start update check from the hub's own startup event.
+
+    A mounted sub-app gets no startup event of its own, so the hub fires it."""
+    from app_web.server import start_startup_update_check
+
+    admin_app = next((r.app for r in app.routes if getattr(r, "name", None) == "admin"), None)
+    if admin_app is not None:
+        start_startup_update_check(admin_app)
+
+
 # Mount the admin sub-app at /admin. Done at import time so a fresh
 # uvicorn workers picks it up; the sub-app has its own bearer-token
 # middleware, separate from the parent hub.
@@ -225,6 +236,7 @@ def _mount_admin() -> None:
         admin_app = _create_admin()
         admin_app.state.parent = app
         app.mount("/admin", admin_app, name="admin")
+        app.on_event("startup")(_start_admin_update_check)
         logger.info("ℹ️ /admin sub-app mounted")
     except Exception as exc:  # noqa: BLE001
         logger.error("⚠️ /admin sub-app failed to mount: %s", exc)

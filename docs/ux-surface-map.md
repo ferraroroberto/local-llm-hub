@@ -45,7 +45,7 @@ Walked 2026-11-17 against build `f5e2794`, at widths 390, 1280, themes light, da
 
 | Area | Surfaces |
 |---|---|
-| [Chrome](#chrome) | 8 |
+| [Chrome](#chrome) | 9 |
 | [Hub](#hub) | 12 |
 | [Models](#models) | 11 |
 | [Playground](#playground) | 11 |
@@ -65,44 +65,45 @@ flowchart LR
   s2["Toast"]
   s3["Build readout"]
   s4["Update banner"]
-  s5["Sign-in sheet"]
-  s6["Confirm dialog"]
-  s7["Info sheet"]
-  s8(["Hub tab · Hub"])
-  s20(["Models tab · Models"])
-  s31(["Playground tab · Playground"])
-  s42(["Code tab · Code"])
-  s61(["Machines tab · Machines"])
-  s73(["Settings page · Settings"])
-  s11(["Activity feed · Hub"])
-  s21(["Memory glance · Models"])
-  s24(["Model row menu · Models"])
-  s25(["Model sheet · Models"])
-  s44(["Totals · Code"])
-  s65(["Machine row menu · Machines"])
-  s66(["Machine sheet · Machines"])
-  s67(["Machine detail pane · Machines"])
-  s68(["Actions runner · Machines"])
-  s70(["Diagnostics dialog · Machines"])
-  s86(["Tab keys · Keys and gestures"])
-  s0 -->|"Hub"| s8
-  s0 -->|"Models"| s20
-  s0 -->|"Play"| s31
-  s0 -->|"Code"| s42
-  s0 -->|"Machines"| s61
-  s1 -->|"gear"| s73
-  s11 -->|"ⓘ"| s7
-  s21 -->|"ⓘ"| s7
-  s24 -->|"Force stop"| s6
-  s25 -->|"Force stop"| s6
-  s44 -->|"ⓘ"| s7
-  s65 -->|"Reboot"| s6
-  s66 -->|"Reboot or Shut down"| s6
-  s66 -->|"ⓘ"| s7
-  s67 -->|"Reboot or Shut down"| s6
-  s68 -->|"ⓘ"| s7
-  s70 -->|"Delete"| s6
-  s86 --> s0
+  s5["Startup update toast"]
+  s6["Sign-in sheet"]
+  s7["Confirm dialog"]
+  s8["Info sheet"]
+  s9(["Hub tab · Hub"])
+  s21(["Models tab · Models"])
+  s32(["Playground tab · Playground"])
+  s43(["Code tab · Code"])
+  s62(["Machines tab · Machines"])
+  s74(["Settings page · Settings"])
+  s12(["Activity feed · Hub"])
+  s22(["Memory glance · Models"])
+  s25(["Model row menu · Models"])
+  s26(["Model sheet · Models"])
+  s45(["Totals · Code"])
+  s66(["Machine row menu · Machines"])
+  s67(["Machine sheet · Machines"])
+  s68(["Machine detail pane · Machines"])
+  s69(["Actions runner · Machines"])
+  s71(["Diagnostics dialog · Machines"])
+  s87(["Tab keys · Keys and gestures"])
+  s0 -->|"Hub"| s9
+  s0 -->|"Models"| s21
+  s0 -->|"Play"| s32
+  s0 -->|"Code"| s43
+  s0 -->|"Machines"| s62
+  s1 -->|"gear"| s74
+  s12 -->|"ⓘ"| s8
+  s22 -->|"ⓘ"| s8
+  s25 -->|"Force stop"| s7
+  s26 -->|"Force stop"| s7
+  s45 -->|"ⓘ"| s8
+  s66 -->|"Reboot"| s7
+  s67 -->|"Reboot or Shut down"| s7
+  s67 -->|"ⓘ"| s8
+  s68 -->|"Reboot or Shut down"| s7
+  s69 -->|"ⓘ"| s8
+  s71 -->|"Delete"| s7
+  s87 --> s0
 ```
 
 ### `chrome.nav` Nav
@@ -164,6 +165,23 @@ flowchart LR
 - **Does:** Reload reloads the page; a dismissed banner stays down until the server moves to yet another build
 - **Why:** the vendored build-watch component stamps its own id, since the app has no call site for it
 
+### `app.startup-update` Startup update toast
+
+- **Root:** `data-surface`
+- **Reach:** appears once when the hub starts and its checkout is behind the remote, or the "Update automatically" setting already pulled
+- **Holds:**
+  - Update available, with Pull and restart
+  - Update downloaded, with Restart (after an automatic pull)
+  - Not updated automatically, with the reason, when a pull was refused or failed
+  - a dismiss button
+- **Does:**
+  - Pull and restart pulls if needed, restarts the hub with its own recipe, confirms the new build and reloads the page
+  - a dismissed toast stays down until the hub starts again
+- **States:**
+  - nothing shows while the checkout is in sync, the check is still running, or it could not be read
+  - nothing restarts without the tap
+- **Why:** the vendored startup-update module builds the toast and stamps its own id
+
 ### `shared.login` Sign-in sheet
 
 - **Root:** `data-surface`
@@ -203,41 +221,41 @@ Is the hub serving, and is anything failing.
 
 ```mermaid
 flowchart LR
-  s8["Hub tab"]
-  s9["Serving glance"]
-  s10["Services card"]
-  s11["Activity feed"]
-  s12["No requests yet"]
-  s13["No failed requests yet"]
-  s14["Services sheet"]
-  s15["Langfuse sheet"]
-  s16["Request sheet"]
-  s17["By model sheet"]
-  s18["Activity filters sheet"]
-  s19["Server log sheet"]
+  s9["Hub tab"]
+  s10["Serving glance"]
+  s11["Services card"]
+  s12["Activity feed"]
+  s13["No requests yet"]
+  s14["No failed requests yet"]
+  s15["Services sheet"]
+  s16["Langfuse sheet"]
+  s17["Request sheet"]
+  s18["By model sheet"]
+  s19["Activity filters sheet"]
+  s20["Server log sheet"]
   s0(["Nav · Chrome"])
-  s73(["Settings page · Settings"])
-  s7(["Info sheet · Chrome"])
-  s32(["Chat composer · Playground"])
-  s88(["Sideways table scroll · Keys and gestures"])
-  s0 -->|"Hub"| s8
-  s8 --> s9
-  s8 --> s10
-  s8 --> s11
-  s8 -->|"gear"| s73
-  s10 -->|"Services row"| s14
-  s10 -->|"down Langfuse row"| s15
-  s11 -->|"Filters & sort"| s18
-  s11 -->|"a row with a trace"| s16
-  s11 -->|"By model"| s17
-  s11 -->|"Server log"| s19
-  s11 -->|"no requests"| s12
-  s11 -->|"no errors"| s13
-  s11 -->|"ⓘ"| s7
-  s12 -->|"Send a test request"| s32
-  s13 -->|"Send a test request"| s32
-  s14 -->|"Details"| s15
-  s88 --> s17
+  s74(["Settings page · Settings"])
+  s8(["Info sheet · Chrome"])
+  s33(["Chat composer · Playground"])
+  s89(["Sideways table scroll · Keys and gestures"])
+  s0 -->|"Hub"| s9
+  s9 --> s10
+  s9 --> s11
+  s9 --> s12
+  s9 -->|"gear"| s74
+  s11 -->|"Services row"| s15
+  s11 -->|"down Langfuse row"| s16
+  s12 -->|"Filters & sort"| s19
+  s12 -->|"a row with a trace"| s17
+  s12 -->|"By model"| s18
+  s12 -->|"Server log"| s20
+  s12 -->|"no requests"| s13
+  s12 -->|"no errors"| s14
+  s12 -->|"ⓘ"| s8
+  s13 -->|"Send a test request"| s33
+  s14 -->|"Send a test request"| s33
+  s15 -->|"Details"| s16
+  s89 --> s18
 ```
 
 ### `hub.tab` Hub tab
@@ -422,44 +440,44 @@ What is loaded and how much room is left.
 
 ```mermaid
 flowchart LR
-  s20["Models tab"]
-  s21["Memory glance"]
-  s22["Model list"]
-  s23["No models"]
-  s24["Model row menu"]
-  s25["Model sheet"]
-  s26["Model detail pane"]
-  s27["Machine summary"]
-  s28["Placement editor"]
-  s29["Transcription dictionary"]
-  s30["Model log"]
+  s21["Models tab"]
+  s22["Memory glance"]
+  s23["Model list"]
+  s24["No models"]
+  s25["Model row menu"]
+  s26["Model sheet"]
+  s27["Model detail pane"]
+  s28["Machine summary"]
+  s29["Placement editor"]
+  s30["Transcription dictionary"]
+  s31["Model log"]
   s0(["Nav · Chrome"])
-  s73(["Settings page · Settings"])
-  s7(["Info sheet · Chrome"])
-  s6(["Confirm dialog · Chrome"])
-  s87(["Menu and dialog keys · Keys and gestures"])
-  s0 -->|"Models"| s20
-  s20 --> s21
-  s20 --> s22
-  s20 -->|"gear"| s73
-  s21 -->|"a host row"| s27
-  s21 -->|"ⓘ"| s7
-  s22 -->|"kebab"| s24
-  s22 -->|"a row on a phone"| s25
-  s22 -->|"a row on a wide window"| s26
-  s22 -->|"nothing to list"| s23
-  s24 -->|"Transcription dictionary"| s29
-  s24 -->|"Edit placement"| s28
-  s24 -->|"Model log"| s30
-  s24 -->|"Force stop"| s6
-  s25 -->|"Edit placement"| s28
-  s25 -->|"Transcription dictionary"| s29
-  s25 -->|"Model log"| s30
-  s25 -->|"Force stop"| s6
-  s26 -->|"Edit placement"| s28
-  s26 -->|"Transcription dictionary"| s29
-  s26 -->|"Model log"| s30
-  s87 --> s24
+  s74(["Settings page · Settings"])
+  s8(["Info sheet · Chrome"])
+  s7(["Confirm dialog · Chrome"])
+  s88(["Menu and dialog keys · Keys and gestures"])
+  s0 -->|"Models"| s21
+  s21 --> s22
+  s21 --> s23
+  s21 -->|"gear"| s74
+  s22 -->|"a host row"| s28
+  s22 -->|"ⓘ"| s8
+  s23 -->|"kebab"| s25
+  s23 -->|"a row on a phone"| s26
+  s23 -->|"a row on a wide window"| s27
+  s23 -->|"nothing to list"| s24
+  s25 -->|"Transcription dictionary"| s30
+  s25 -->|"Edit placement"| s29
+  s25 -->|"Model log"| s31
+  s25 -->|"Force stop"| s7
+  s26 -->|"Edit placement"| s29
+  s26 -->|"Transcription dictionary"| s30
+  s26 -->|"Model log"| s31
+  s26 -->|"Force stop"| s7
+  s27 -->|"Edit placement"| s29
+  s27 -->|"Transcription dictionary"| s30
+  s27 -->|"Model log"| s31
+  s88 --> s25
 ```
 
 ### `models.tab` Models tab
@@ -658,33 +676,33 @@ One composer with four modes. Each mode owns its composer and its result, so a s
 
 ```mermaid
 flowchart LR
-  s31["Playground tab"]
-  s32["Chat composer"]
-  s33["Chat result"]
-  s34["Image composer"]
-  s35["No image model"]
-  s36["Image result"]
-  s37["Speech composer"]
-  s38["No voice model"]
-  s39["Speech result"]
-  s40["Decide composer"]
-  s41["Decide result"]
+  s32["Playground tab"]
+  s33["Chat composer"]
+  s34["Chat result"]
+  s35["Image composer"]
+  s36["No image model"]
+  s37["Image result"]
+  s38["Speech composer"]
+  s39["No voice model"]
+  s40["Speech result"]
+  s41["Decide composer"]
+  s42["Decide result"]
   s0(["Nav · Chrome"])
-  s12(["No requests yet · Hub"])
-  s13(["No failed requests yet · Hub"])
-  s0 -->|"Play"| s31
-  s12 -->|"Send a test request"| s32
-  s13 -->|"Send a test request"| s32
-  s31 -->|"Chat"| s32
-  s31 -->|"Image"| s34
-  s31 -->|"Speech"| s37
-  s31 -->|"Decide"| s40
-  s32 --> s33
-  s34 --> s36
-  s34 -->|"no image model"| s35
-  s37 --> s39
-  s37 -->|"no voice model"| s38
-  s40 --> s41
+  s13(["No requests yet · Hub"])
+  s14(["No failed requests yet · Hub"])
+  s0 -->|"Play"| s32
+  s13 -->|"Send a test request"| s33
+  s14 -->|"Send a test request"| s33
+  s32 -->|"Chat"| s33
+  s32 -->|"Image"| s35
+  s32 -->|"Speech"| s38
+  s32 -->|"Decide"| s41
+  s33 --> s34
+  s35 --> s37
+  s35 -->|"no image model"| s36
+  s38 --> s40
+  s38 -->|"no voice model"| s39
+  s41 --> s42
 ```
 
 ### `playground.tab` Playground tab
@@ -820,48 +838,48 @@ Coding-agent usage. A period and an agent choose what every card shows.
 
 ```mermaid
 flowchart LR
-  s42["Code tab"]
-  s43["Reading usage"]
-  s44["Totals"]
-  s45["Load failure"]
-  s46["Sub-agents source"]
-  s47["No sub-agent usage"]
-  s48["Copilot credits"]
-  s49["No billing data"]
-  s50["Trend"]
-  s51["By project"]
-  s52["No project data"]
-  s53["Per agent"]
-  s54["No agent data"]
-  s55["Usage filters sheet"]
-  s56["By model sheet"]
-  s57["No model data"]
-  s58["Every project sheet"]
-  s59["Recent sessions sheet"]
-  s60["No sessions found"]
+  s43["Code tab"]
+  s44["Reading usage"]
+  s45["Totals"]
+  s46["Load failure"]
+  s47["Sub-agents source"]
+  s48["No sub-agent usage"]
+  s49["Copilot credits"]
+  s50["No billing data"]
+  s51["Trend"]
+  s52["By project"]
+  s53["No project data"]
+  s54["Per agent"]
+  s55["No agent data"]
+  s56["Usage filters sheet"]
+  s57["By model sheet"]
+  s58["No model data"]
+  s59["Every project sheet"]
+  s60["Recent sessions sheet"]
+  s61["No sessions found"]
   s0(["Nav · Chrome"])
-  s7(["Info sheet · Chrome"])
-  s88(["Sideways table scroll · Keys and gestures"])
-  s0 -->|"Code"| s42
-  s42 --> s44
-  s42 -->|"before the first read"| s43
-  s42 --> s51
-  s44 -->|"Filters & sort"| s55
-  s44 -->|"a failed read"| s45
-  s44 -->|"Sub-agents source"| s46
-  s44 -->|"counter"| s50
-  s44 -->|"ⓘ"| s7
-  s46 --> s47
-  s48 --> s49
-  s51 -->|"Every project"| s58
-  s51 -->|"By model"| s56
-  s51 -->|"Recent sessions"| s59
-  s51 -->|"no projects"| s52
-  s53 --> s54
-  s56 --> s57
-  s59 --> s60
-  s88 --> s56
-  s88 --> s58
+  s8(["Info sheet · Chrome"])
+  s89(["Sideways table scroll · Keys and gestures"])
+  s0 -->|"Code"| s43
+  s43 --> s45
+  s43 -->|"before the first read"| s44
+  s43 --> s52
+  s45 -->|"Filters & sort"| s56
+  s45 -->|"a failed read"| s46
+  s45 -->|"Sub-agents source"| s47
+  s45 -->|"counter"| s51
+  s45 -->|"ⓘ"| s8
+  s47 --> s48
+  s49 --> s50
+  s52 -->|"Every project"| s59
+  s52 -->|"By model"| s57
+  s52 -->|"Recent sessions"| s60
+  s52 -->|"no projects"| s53
+  s54 --> s55
+  s57 --> s58
+  s60 --> s61
+  s89 --> s57
+  s89 --> s59
 ```
 
 ### `code-usage.tab` Code tab
@@ -1056,45 +1074,45 @@ The fleet, one row per machine.
 
 ```mermaid
 flowchart LR
-  s61["Machines tab"]
-  s62["Reading machine status"]
-  s63["Machine status error"]
-  s64["Machine list"]
-  s65["Machine row menu"]
-  s66["Machine sheet"]
-  s67["Machine detail pane"]
-  s68["Actions runner"]
-  s69["Diagnostics row"]
-  s70["Diagnostics dialog"]
-  s71["Terminal dialog"]
-  s72["Terminal unavailable"]
+  s62["Machines tab"]
+  s63["Reading machine status"]
+  s64["Machine status error"]
+  s65["Machine list"]
+  s66["Machine row menu"]
+  s67["Machine sheet"]
+  s68["Machine detail pane"]
+  s69["Actions runner"]
+  s70["Diagnostics row"]
+  s71["Diagnostics dialog"]
+  s72["Terminal dialog"]
+  s73["Terminal unavailable"]
   s0(["Nav · Chrome"])
-  s73(["Settings page · Settings"])
-  s6(["Confirm dialog · Chrome"])
-  s7(["Info sheet · Chrome"])
-  s87(["Menu and dialog keys · Keys and gestures"])
-  s0 -->|"Machines"| s61
-  s61 --> s62
-  s61 --> s63
-  s61 --> s64
-  s61 --> s69
-  s61 -->|"gear"| s73
-  s64 -->|"kebab"| s65
-  s64 -->|"a row on a phone"| s66
-  s64 -->|"a row on a wide window"| s67
-  s65 -->|"Reboot"| s6
-  s66 -->|"Terminal"| s71
-  s66 -->|"Runner"| s68
-  s66 -->|"Reboot or Shut down"| s6
-  s66 -->|"ⓘ"| s7
-  s67 -->|"Terminal"| s71
-  s67 -->|"Runner"| s68
-  s67 -->|"Reboot or Shut down"| s6
-  s68 -->|"ⓘ"| s7
-  s69 --> s70
-  s70 -->|"Delete"| s6
-  s71 -->|"no companion"| s72
-  s87 --> s65
+  s74(["Settings page · Settings"])
+  s7(["Confirm dialog · Chrome"])
+  s8(["Info sheet · Chrome"])
+  s88(["Menu and dialog keys · Keys and gestures"])
+  s0 -->|"Machines"| s62
+  s62 --> s63
+  s62 --> s64
+  s62 --> s65
+  s62 --> s70
+  s62 -->|"gear"| s74
+  s65 -->|"kebab"| s66
+  s65 -->|"a row on a phone"| s67
+  s65 -->|"a row on a wide window"| s68
+  s66 -->|"Reboot"| s7
+  s67 -->|"Terminal"| s72
+  s67 -->|"Runner"| s69
+  s67 -->|"Reboot or Shut down"| s7
+  s67 -->|"ⓘ"| s8
+  s68 -->|"Terminal"| s72
+  s68 -->|"Runner"| s69
+  s68 -->|"Reboot or Shut down"| s7
+  s69 -->|"ⓘ"| s8
+  s70 --> s71
+  s71 -->|"Delete"| s7
+  s72 -->|"no companion"| s73
+  s88 --> s66
 ```
 
 ### `machines.tab` Machines tab
@@ -1266,39 +1284,39 @@ The gear on every pane opens one dialog. A row with a body opens it in place of 
 
 ```mermaid
 flowchart LR
-  s73["Settings page"]
-  s74["Display"]
-  s75["Startup group"]
-  s76["Service startup"]
-  s77["Performance group"]
-  s78["Worker pools"]
-  s79["Machines group"]
-  s80["Dormant machines"]
-  s81["Health group"]
-  s82["Health and install"]
-  s83["Data structure group"]
-  s84["Data structure sheet"]
-  s85["About"]
+  s74["Settings page"]
+  s75["Display"]
+  s76["Startup group"]
+  s77["Service startup"]
+  s78["Performance group"]
+  s79["Worker pools"]
+  s80["Machines group"]
+  s81["Dormant machines"]
+  s82["Health group"]
+  s83["Health and install"]
+  s84["Data structure group"]
+  s85["Data structure sheet"]
+  s86["About"]
   s1(["Pane header · Chrome"])
-  s8(["Hub tab · Hub"])
-  s20(["Models tab · Models"])
-  s61(["Machines tab · Machines"])
-  s1 -->|"gear"| s73
-  s8 -->|"gear"| s73
-  s20 -->|"gear"| s73
-  s61 -->|"gear"| s73
-  s73 --> s74
-  s73 --> s75
-  s73 --> s77
-  s73 --> s79
-  s73 --> s81
-  s73 --> s83
-  s73 --> s85
-  s75 -->|"Service startup"| s76
-  s77 -->|"Worker pools"| s78
-  s79 -->|"Dormant machines"| s80
-  s81 -->|"Health & install"| s82
-  s83 -->|"a database row"| s84
+  s9(["Hub tab · Hub"])
+  s21(["Models tab · Models"])
+  s62(["Machines tab · Machines"])
+  s1 -->|"gear"| s74
+  s9 -->|"gear"| s74
+  s21 -->|"gear"| s74
+  s62 -->|"gear"| s74
+  s74 --> s75
+  s74 --> s76
+  s74 --> s78
+  s74 --> s80
+  s74 --> s82
+  s74 --> s84
+  s74 --> s86
+  s76 -->|"Service startup"| s77
+  s78 -->|"Worker pools"| s79
+  s80 -->|"Dormant machines"| s81
+  s82 -->|"Health & install"| s83
+  s84 -->|"a database row"| s85
 ```
 
 ### `settings.dialog` Settings page
@@ -1333,8 +1351,13 @@ flowchart LR
 
 - **Root:** `data-surface`
 - **Reach:** the Startup group of Settings
-- **Holds:** Service startup, with how many services start on launch
-- **Does:** opens the Service startup sheet
+- **Holds:**
+  - Service startup, with how many services start on launch
+  - Update automatically, a switch that is off until it is turned on
+- **Does:**
+  - opens the Service startup sheet
+  - the switch saves at once on the hub; with it on, the hub pulls a new version when it starts and the startup toast offers Restart
+- **States:** the Update automatically row stays hidden until the hub answers its setting
 - **Leads to:** [Service startup](#settingsstartup-page-service-startup) (Service startup)
 
 ### `settings.startup-page` Service startup
@@ -1456,21 +1479,21 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s86["Tab keys"]
-  s87["Menu and dialog keys"]
-  s88["Sideways table scroll"]
+  s87["Tab keys"]
+  s88["Menu and dialog keys"]
+  s89["Sideways table scroll"]
   s0(["Nav · Chrome"])
-  s24(["Model row menu · Models"])
-  s65(["Machine row menu · Machines"])
-  s17(["By model sheet · Hub"])
-  s56(["By model sheet · Code"])
-  s58(["Every project sheet · Code"])
-  s86 --> s0
-  s87 --> s24
-  s87 --> s65
-  s88 --> s17
-  s88 --> s56
-  s88 --> s58
+  s25(["Model row menu · Models"])
+  s66(["Machine row menu · Machines"])
+  s18(["By model sheet · Hub"])
+  s57(["By model sheet · Code"])
+  s59(["Every project sheet · Code"])
+  s87 --> s0
+  s88 --> s25
+  s88 --> s66
+  s89 --> s18
+  s89 --> s57
+  s89 --> s59
 ```
 
 ### `keys.nav` Tab keys

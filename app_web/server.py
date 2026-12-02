@@ -174,6 +174,25 @@ def _wire_js_bundle(app: FastAPI) -> None:
         return Response(hit[0], media_type=hit[1], headers={"Cache-Control": _LONG_CACHE})
 
 
+def _startup_update_check_enabled() -> bool:
+    """False when ``LLM_HUB_STARTUP_UPDATE_CHECK=0``: the suites boot many hubs and none should fetch the remote."""
+    return os.environ.get("LLM_HUB_STARTUP_UPDATE_CHECK", "1") != "0"
+
+
+def start_startup_update_check(app: FastAPI) -> None:
+    """Start the sub-app's once-per-start update check, on a background thread.
+
+    The hub calls this from its own startup event: Starlette does not run a mounted
+    sub-app's lifespan or router startup handlers, so without this the check would
+    read ``not-started`` for the life of the process.
+    """
+    if not _startup_update_check_enabled():
+        _log.info("ℹ️ startup update check skipped (LLM_HUB_STARTUP_UPDATE_CHECK=0)")
+        return
+    for hook in getattr(app.state, "startup_update_hooks", ()):
+        hook()
+
+
 def create_app() -> FastAPI:
     webapp_cfg = _load_admin_webapp_config()
 
@@ -249,10 +268,15 @@ def create_app() -> FastAPI:
     app.include_router(data_structure.router)
     # The build readout's restart sheet runs this repo's own `tray.bat --restart`
     # (it restarts the hub too), behind the same bearer gate as the sub-app's other routes.
-    app.include_router(restart_router(
+    restart = restart_router(
         targets=[RestartTarget("app", "Restart app", TRAY_RESTART)],
         status_dir=runtime_data_dir("local-llm-hub") / "restart",
         guard=require_authenticated,
-    ))
+        startup_target="app",
+    )
+    app.include_router(restart)
+    # A mounted sub-app never gets its own startup event, so the router's once-per-start
+    # update check is held here for the hub's startup to run (`start_startup_update_check`).
+    app.state.startup_update_hooks = list(restart.on_startup)
 
     return app
