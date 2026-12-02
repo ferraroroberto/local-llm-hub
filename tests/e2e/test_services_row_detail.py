@@ -165,6 +165,29 @@ def _a_disabled_service_is_said_in_words(page):
     assert detail.inner_text().strip() == "Not set up on this hub", detail.inner_text()
 
 
+def _a_relaunch_paints_the_last_good_summary_until_the_live_read(page, admin_url):
+    """The summary the last read produced is drawn at once, marked last seen, with
+    no Start and no down row; the live read then replaces it with the real rows."""
+    _open_hub(page, admin_url, _HEALTHY)
+    assert "last seen" not in page.locator("#servicesList .services-summary").inner_text()
+
+    held: list = []
+    page.unroute("**/admin/api/services/status*")
+    page.route("**/admin/api/services/status*", lambda route: held.append(route))
+    with page.expect_request("**/admin/api/services/status*"):
+        page.reload(wait_until="domcontentloaded")
+    summary = page.locator("#servicesList .services-summary")
+    summary.wait_for(state="visible", timeout=10000)
+    assert "All up" in summary.inner_text()
+    assert "last seen" in summary.inner_text()
+    assert page.locator("#servicesList .service-row").count() == 0
+
+    fulfil_json(held[0], _STATUS)  # the live answer says all three are down
+    page.wait_for_selector("#servicesList .service-row", timeout=10000)
+    assert page.locator("#servicesList .service-row").count() == 3
+    assert "last seen" not in summary.inner_text()
+
+
 def test_hub_services_sheet(browser, admin_url):
     for viewport in (PHONE, DESKTOP):
         with fresh_page(browser, viewport=viewport) as page:
@@ -183,3 +206,5 @@ def test_hub_services_sheet(browser, admin_url):
         _open_hub(page, admin_url, {**_HEALTHY, "agentsview": {
             "host": None, "reachable": False, "error": "disabled (AGENTSVIEW_BASE_URL is empty)"}})
         _a_disabled_service_is_said_in_words(page)
+    with fresh_page(browser, viewport=PHONE) as page:
+        _a_relaunch_paints_the_last_good_summary_until_the_live_read(page, admin_url)

@@ -24,6 +24,7 @@ import { jsonApi, postJson, eventStream, toast, escapeHtml, fmtClock, fmtDuratio
 import { langfuseTraceUrl, langfuseUiBase, fetchOtelHealth, hydrateTraceDetail, postFeedback } from './langfuse.js';
 import { icon } from './_vendored/icons/icons.js';
 import { row, chip, setHeadLine, setFilterTrigger, defineInfo } from './rows.js';
+import { LAST_GOOD_SERVICES, saveLastGood, readLastGood } from './last_good.js';
 
 defineInfo('hub-activity', 'About activity',
   '<p>Every request that passes through this hub: the most recent 50 here, the errors among them '
@@ -61,7 +62,7 @@ export function renderHeadLine() {
   if (state.hubStatusOk === null) { setHeadLine(el, [], 'Reading hub…'); return; }
   const parts = [];
   if (state.hubStatusOk === false) parts.push({ text: 'Hub unreachable', tone: 'danger' });
-  const svcRows = serviceRows();
+  const svcRows = serviceRows(state.services);
   svcRows.filter(function (s) { return s.failing; }).forEach(function (s) {
     parts.push({ text: s.name + ' down', tone: s.key === 'agentsview' ? 'attention' : 'danger' });
   });
@@ -287,6 +288,7 @@ export async function fetchServicesStatus() {
   try {
     const body = await jsonApi('/admin/api/services/status');
     state.services = body;
+    saveLastGood(LAST_GOOD_SERVICES, body);
   } catch (exc) {
     if (isAuthError(exc)) return;
     // Probe error itself — render an "unreachable" state. `probeFailed`
@@ -306,8 +308,7 @@ export async function fetchServicesStatus() {
  * docker/langfuse are `unknown` — not confirmed down — since we never got an
  * answer; no Start verb for either, and the caller must not render them as
  * failing. */
-function serviceRows() {
-  const body = state.services;
+function serviceRows(body) {
   if (!body) return [];
   const docker = body.docker || {};
   const lf = body.langfuse || {};
@@ -337,7 +338,7 @@ const SERVICE_BUSY = { docker: 'dockerBusy', langfuse: 'langfuseBusy', agentsvie
 function renderServiceRows() {
   const list = els.servicesList;
   if (!list) return;
-  const rows = serviceRows();
+  const rows = serviceRows(state.services);
   if (!rows.length) {
     list.innerHTML = row({ cls: 'services-summary', glyph: 'layers', title: 'Services', lead: 'Checking…',
       mainAttrs: ' data-act="services" aria-haspopup="dialog"' });
@@ -364,16 +365,35 @@ function renderServiceRows() {
       } : null,
     });
   });
-  const up = rows.length - exceptions.length;
-  html.push(row({
+  html.push(servicesSummaryRow(rows, exceptions.length, ''));
+  list.innerHTML = html.join('');
+}
+
+// The one row healthy services fold into; `suffix` marks a copy that is not a fresh read.
+function servicesSummaryRow(rows, exceptionCount, suffix) {
+  const up = rows.length - exceptionCount;
+  return row({
     cls: 'services-summary',
     glyph: 'layers',
     title: 'Services',
-    lead: exceptions.length ? up + ' of ' + rows.length + ' up' : 'All up',
+    lead: (exceptionCount ? up + ' of ' + rows.length + ' up' : 'All up') + suffix,
     meta: rows.map(function (s) { return s.name; }).join(' · '),
     mainAttrs: ' data-act="services" aria-haspopup="dialog"',
-  }));
-  list.innerHTML = html.join('');
+  });
+}
+
+/* Relaunch: paint the Services summary from the last good read while the live
+ * one is in flight, so the row the page is ready on does not wait on the probe.
+ * It is the summary only, marked "last seen": no Start verb and no exception
+ * row is offered from a copy that may be out of date, and state.services stays
+ * empty so nothing else treats it as an answer. A live read that has already
+ * landed wins. */
+export function paintLastGoodServices() {
+  if (state.services || !els.servicesList) return;
+  const rows = serviceRows(readLastGood(LAST_GOOD_SERVICES));
+  if (!rows.length) return;
+  const exceptions = rows.filter(function (s) { return s.failing || s.unknown; });
+  els.servicesList.innerHTML = servicesSummaryRow(rows, exceptions.length, ' · last seen');
 }
 
 /* A Services sheet row's detail is a raw error or version line (J-10).

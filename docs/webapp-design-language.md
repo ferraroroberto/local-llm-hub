@@ -59,6 +59,13 @@ vendored Small / Default / Large `segmented` row. The steps move the root
 font-size, so type stays rem-based and geometry (nav, rows, hit targets, icons)
 stays in px.
 
+**Last good paint:** the Hub's Services summary and the Models list are drawn on
+launch from the last successful read, kept in localStorage under
+`llmhub.lastgood.*` (`last_good.js`), so the row the page is ready on does not
+wait on the probe. A drawn copy is never a fresh answer: Services reads
+"last seen" with no Start or down row, Models reads "not confirmed" in its header
+line, and the live read replaces either as soon as it lands. A 401 clears the copy.
+
 ## Frame
 
 ```

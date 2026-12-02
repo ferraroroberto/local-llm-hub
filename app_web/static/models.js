@@ -20,6 +20,7 @@
 import { els, state, MODELS_ACTIVE_ONLY_KEY } from './state.js';
 import { jsonApi, postJson, putJson, toast, escapeHtml, codeHtml, fmtGb, isAuthError } from './api.js';
 import { servingState, isServing, servingChip, onDemandWord } from './serving_state.js';
+import { LAST_GOOD_MODELS, saveLastGood, readLastGood } from './last_good.js';
 import { mountGlossaryEditor } from './glossary.js';
 import { icon } from './_vendored/icons/icons.js';
 import { createRowMenu } from './_vendored/row-menu/row-menu.js';
@@ -51,6 +52,7 @@ export async function fetchModels() {
     state.modelsConfig = body.config || null;
     modelsLoaded = true;
     modelsStale = false;
+    saveLastGood(LAST_GOOD_MODELS, body);
     renderConfigChip();
     renderModels();
   } catch (_) {
@@ -58,6 +60,21 @@ export async function fetchModels() {
     if (modelsLoaded) modelsStale = true;
     renderModels();
   }
+}
+
+/* Relaunch: paint the last good list while the live read is in flight. It reads
+ * as "not confirmed" (the head line's stale state) until that read lands, and a
+ * live read that already answered wins. */
+export function paintLastGoodModels() {
+  if (modelsLoaded) return;
+  const body = readLastGood(LAST_GOOD_MODELS);
+  if (!body || !Array.isArray(body.models)) return;
+  state.models = body.models;
+  state.modelsConfig = body.config || null;
+  modelsLoaded = true;
+  modelsStale = true;
+  renderConfigChip();
+  renderModels();
 }
 
 /* Roles (role → model) — read with the fleet summary on tab open, so each
