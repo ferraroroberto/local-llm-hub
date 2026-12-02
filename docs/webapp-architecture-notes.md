@@ -8,7 +8,7 @@ debugging something and wants the gotchas in one place.
 
 The admin webapp is a FastAPI **sub-app** mounted at `/admin` on the
 hub's own `:8000` — there is no second port, no second Python process,
-no bundler. Five tabs (Hub / Models / Play / Code / Machines) plus the
+no build step. Five tabs (Hub / Models / Play / Code / Machines) plus the
 Settings dialog, opened from the header gear, cover every operational concern.
 
 ```
@@ -166,6 +166,13 @@ last week on gemini-pro?", you want the telemetry layer, not this ring.
 - Static asset cache busting: `src/static_versioning.py` — `?v=<hash>`
   on every `.js` / `.css` URL, computed once at boot, surfaced via
   `/admin/api/version` for visual diff.
+- ES-module bundle + modulepreload: `app_web/js_bundle.py` (vendored).
+  At start a background thread bundles `main.js` with a pinned
+  `npx esbuild` into `<runtime data>/js-bundle/`; the shell's
+  `<!-- @modulepreload main.js -->` line becomes preload links and, once
+  built, the entry script points at `/admin/static/js-bundle/`. No Node,
+  or a failed build, serves the separate modules instead.
+  `LLM_HUB_JS_BUNDLE=0` skips the build (the unit suite sets it).
 - Hub log ring + SSE fan-out: `src/hub_log.py`. Filters
   `uvicorn.access` lines for `/admin/api/hub/*` polling so the log
   pane isn't drowned in self-noise.

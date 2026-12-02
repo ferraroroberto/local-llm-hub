@@ -328,6 +328,7 @@ password = { src = "src/password.py", sha = "1dfb7afd31a2e7e536c91729c559438037b
 no_window = { src = "src/no_window.py", sha = "fe8cc1bdbd038ed65947186248df13072eceb25a", dest = "src/no_window.py" }
 single_instance = { src = "app/tray/single_instance.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "tray/single_instance.py" }
 toast = { src = "app/webapp/static/_vendored/toast", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "app_web/static/_vendored/toast" }
+js_bundle = { src = "src/js_bundle.py", sha = "1dc362898bbb4a31ced1a794af39b5c97b2af907", dest = "app_web/js_bundle.py" }
 build-watch = { src = "app/webapp/static/_vendored/build-watch", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/build-watch" }
 installer = { src = "src/installer.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/installer.py" }
 installer_migrate = { src = "src/installer_migrate.py", sha = "48169b83d116d89d467338b6a70e048f0fe01ea9", dest = "src/installer_migrate.py" }

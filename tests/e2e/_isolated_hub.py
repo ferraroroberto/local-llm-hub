@@ -48,8 +48,9 @@ from typing import Any, List, Optional
 from src.runtime_data import app_dir_env_var
 
 # Spawned for build identity (``/admin/api/version``'s git sha and config
-# sha). Local and read-only — not a service.
-ALLOWED_EXECUTABLES = frozenset({"git"})
+# sha). Local and read-only — not a service. ``npx`` runs the pinned esbuild that bundles the
+# admin's ES modules (app_web/js_bundle.py): it reaches no hub service, only the npm cache.
+ALLOWED_EXECUTABLES = frozenset({"git", "npx"})
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
 VIOLATIONS_FILE = "egress-violations.jsonl"
 
@@ -75,12 +76,15 @@ def _project_frames() -> List[str]:
 
 
 def _executable_name(executable: Any, args: Any) -> str:
-    """``git`` for ``git``, ``C:\\...\\git.EXE`` or ``"git log"``. A quoted
-    path with spaces yields a mangled name — refused, which fails closed."""
+    """``git`` for ``git``, a ``.../git.EXE`` path or ``"git log"``; a quoted path
+    with spaces (``"C:/Program Files/nodejs/npx.CMD" --yes``) is read up to its
+    closing quote. An unterminated quote yields a mangled name, refused, which
+    fails closed."""
     if executable is not None:
         target = os.fsdecode(executable)
     elif isinstance(args, (str, bytes)):
-        target = os.fsdecode(args).split(" ", 1)[0]
+        text = os.fsdecode(args).lstrip()
+        target = text[1:].split('"', 1)[0] if text.startswith('"') else text.split(" ", 1)[0]
     else:
         target = os.fsdecode(list(args)[0]) if args else ""
     return Path(target.strip('"')).stem.lower()
@@ -88,7 +92,7 @@ def _executable_name(executable: Any, args: Any) -> str:
 
 def install_egress_guard(violations_path: Path) -> None:
     """Refuse and record every egress but to this process's own loopback
-    sockets, and every spawn but ``git``."""
+    sockets, and every spawn but ``ALLOWED_EXECUTABLES``."""
     # Loopback sockets this process bound: the hub's listener, and the
     # listener half of the selector loop's self-pipe ``socketpair()``.
     own_sockets: "weakref.WeakSet[socket.socket]" = weakref.WeakSet()

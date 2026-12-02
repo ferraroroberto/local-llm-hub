@@ -144,6 +144,8 @@ def hub_url(hub_state_dir: Path, hub_egress_log: EgressLog) -> Iterator[str]:
     env = synthetic_host_env(os.environ, hub_state_dir)
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUTF8"] = "1"
+    # The suite loads the page, so it runs the served bundle the phone gets.
+    env["LLM_HUB_JS_BUNDLE"] = "1"
     creationflags = 0
     if sys.platform == "win32":
         creationflags = subprocess.CREATE_NO_WINDOW
