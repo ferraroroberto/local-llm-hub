@@ -13,11 +13,12 @@
  * Polls /admin/api/code/usage/summary?period=&vendor= every 30 s while the
  * tab is visible (or the OTel usage route while Sub-agents is chosen).
  *
- * Charts: requires Chart.js 4.x loaded globally via CDN before
- * this module executes (see the <script> tag just before main.js in index.html).
+ * Charts: Chart.js 4.x is imported on the first draw by script_loader.js, so
+ * the launch path never pays for it.
  */
 
 import { startPoll } from './poll.js';
+import { loadChartJs } from './script_loader.js';
 import { els, state } from './state.js';
 import { jsonApi, fmtTok, fmtCost, tokPair, escapeHtml, renderTable, toastPending, isAuthError } from './api.js';
 import { row, setHeadLine, setFilterTrigger, defineInfo } from './rows.js';
@@ -75,6 +76,7 @@ const PROJECT_ROWS = 6;
 // The one retained Chart.js instance — destroyed before each recreation.
 let _chart = null;
 let _lastTs = null;
+let _drawSeq = 0; // bumped per draw/teardown: a draw awaiting Chart.js never outlives either
 
 const POLL_MS = 30_000;
 let _pollHandle = null;
@@ -790,7 +792,10 @@ function drawChart() {
   if (els.cldChartWrap) els.cldChartWrap.hidden = !has;
   if (els.cldChartEmpty) els.cldChartEmpty.hidden = has;
   if (!has) { _destroyChart(); return; }
-  _chart = _makeChart(els.cldChart, _chart, ts, state.cldMetric, METRICS[state.cldMetric].isTok);
+  const seq = ++_drawSeq;
+  loadChartJs().then(function () {
+    if (seq === _drawSeq) _chart = _makeChart(els.cldChart, _chart, ts, state.cldMetric, METRICS[state.cldMetric].isTok);
+  }).catch(function (exc) { console.warn('Chart.js failed to load; the next poll retries', exc); });
 }
 
 /* The vendor behind a chart series key: the server's model_display() label
@@ -841,6 +846,7 @@ function _rgba(rgb, a) {
 }
 
 function _destroyChart() {
+  _drawSeq += 1;
   if (_chart) { _chart.destroy(); _chart = null; }
 }
 
