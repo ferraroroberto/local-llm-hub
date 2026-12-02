@@ -283,7 +283,8 @@ flowchart LR
   - Start brings that service up, with a toast for the outcome
 - **States:**
   - a probe that did not answer says not confirmed and offers no Start
-  - Checking… before the first answer
+  - Checking… before the first answer on a device with no earlier one
+  - on a relaunch the summary row is drawn at once from the last good answer, marked last seen, with no Start and no down row until the live read answers
 - **Why:** healthy services fold into one row, so only an exception takes space
 - **Leads to:**
   - [Services sheet](#hubservices-sheet-services-sheet) (Services row)
@@ -512,6 +513,7 @@ flowchart LR
 - **States:**
   - the empty list says no model is enabled for this host or that none is running, and points at All
   - a failed read after a good one is not confirmed in the header line
+  - on a relaunch the last good list is drawn at once and reads not confirmed in the header line until the live read answers
 - **Leads to:**
   - [Model row menu](#modelsrow-menu-model-row-menu) (kebab)
   - [Model sheet](#modelsmodel-sheet-model-sheet) (a row on a phone)

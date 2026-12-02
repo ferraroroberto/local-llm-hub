@@ -157,6 +157,28 @@ def _running_all_follows_the_filter_and_persists(page, admin_url):
     _assert_scope(page, running=True)
 
 
+def _a_relaunch_paints_the_last_good_list_until_the_live_read(page, admin_url):
+    """The list a read once returned is drawn at once on the next launch, reading
+    not confirmed in the header line until the live read answers and replaces it."""
+    page.route("**/admin/api/models", lambda route: fulfil_json(route, ROWS))
+    page.goto(admin_url, wait_until="load")
+    page.click("#tabModels")
+    page.wait_for_selector('#modelsList .model-row[data-id="running_row"]', state="visible", timeout=5000)
+
+    held: list = []
+    page.unroute("**/admin/api/models")
+    page.route("**/admin/api/models", lambda route: held.append(route))
+    with page.expect_request("**/admin/api/models"):
+        page.reload(wait_until="load")  # the nav reopens the Models tab
+    head = page.locator("#modelsHeadLine")
+    expect(page.locator('#modelsList .model-row[data-id="running_row"]')).to_be_visible()
+    expect(head).to_contain_text("not confirmed")
+
+    fulfil_json(held[0], ROWS)
+    expect(head).not_to_contain_text("not confirmed")
+    expect(head).to_contain_text("running")
+
+
 def _the_tab_opens_on_the_glance_and_a_row_pings_from_its_menu(page, admin_url, browser_name, mark):
     """The tab opens on the memory glance, then the list; its header line is live,
     never a fixed slogan. Ping is offered on every row, so ask for All and the
@@ -486,6 +508,8 @@ def _a_row_reads_its_serving_state(page, admin_url):
 def test_models_list(browser, admin_url, browser_name):
     with fresh_page(browser) as page:
         _running_all_follows_the_filter_and_persists(page, admin_url)
+    with fresh_page(browser) as page:
+        _a_relaunch_paints_the_last_good_list_until_the_live_read(page, admin_url)
     with fresh_page(browser, viewport=PHONE) as page:
         _the_tab_opens_on_the_glance_and_a_row_pings_from_its_menu(
             page, admin_url, browser_name, lambda name: surface(page, name))

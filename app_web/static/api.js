@@ -1,6 +1,7 @@
 /* HTTP + SSE helpers, bearer-token plumbing, sign-in, toast. */
 
 import { els, state, TOKEN_KEY } from './state.js';
+import { clearLastGood } from './last_good.js';
 import { requestSignIn } from './_vendored/sign-in/sign-in.js';
 import { showToast, hideToast } from './_vendored/toast/toast.js';
 
@@ -50,6 +51,7 @@ export async function api(path, opts) {
   Object.entries(authHeaders()).forEach(function (kv) { headers.set(kv[0], kv[1]); });
   const res = await fetch(path, Object.assign({}, opts, { headers }));
   if (res.status === 401) {
+    clearLastGood();
     showLogin();
     throw new AuthRequiredError();
   }

@@ -20,6 +20,8 @@
 import { els, state, MODELS_ACTIVE_ONLY_KEY } from './state.js';
 import { jsonApi, postJson, putJson, toast, escapeHtml, codeHtml, fmtGb, isAuthError } from './api.js';
 import { servingState, isServing, servingChip, onDemandWord } from './serving_state.js';
+import { LAST_GOOD_MODELS, saveLastGood, readLastGood } from './last_good.js';
+import { renderConfigChip } from './config_chip.js';
 import { mountGlossaryEditor } from './glossary.js';
 import { icon } from './_vendored/icons/icons.js';
 import { createRowMenu } from './_vendored/row-menu/row-menu.js';
@@ -44,20 +46,32 @@ let modelsStale = false;
 // reopens on its rebuilt kebab when the 5 s poll repaints the rows.
 const rowMenu = createRowMenu();
 
+// `stale` marks a drawn copy: the head line reads "not confirmed" until a live read lands.
+function applyModels(body, stale) {
+  state.models = body.models || [];
+  state.modelsConfig = body.config || null;
+  modelsLoaded = true;
+  modelsStale = stale;
+  renderConfigChip();
+  renderModels();
+}
+
 export async function fetchModels() {
   try {
     const body = await jsonApi('/admin/api/models');
-    state.models = body.models || [];
-    state.modelsConfig = body.config || null;
-    modelsLoaded = true;
-    modelsStale = false;
-    renderConfigChip();
-    renderModels();
+    saveLastGood(LAST_GOOD_MODELS, body);
+    applyModels(body, false);
   } catch (_) {
     // Before any load this stays "Reading models…"; after one, flag stale.
     if (modelsLoaded) modelsStale = true;
     renderModels();
   }
+}
+
+// Relaunch: paint the last good list while the live read is in flight; a live read that answered first wins.
+export function paintLastGoodModels() {
+  const body = modelsLoaded ? null : readLastGood(LAST_GOOD_MODELS);
+  if (body) applyModels(body, true);
 }
 
 /* Roles (role → model) — read with the fleet summary on tab open, so each
@@ -68,20 +82,6 @@ export async function fetchRoles() {
     state.roles = await jsonApi('/admin/api/roles');
     renderModels();
   } catch (_) { /* roles stay unshown; the sheets still render without them */ }
-}
-
-/* models.yaml config version — the HEAD sha of the file, shown in
- * Settings › About. Every converged hub shows the same sha, so
- * drift between hubs is visible by comparing their /admin pages. */
-function renderConfigChip() {
-  const el = els.modelsConfigSha;
-  if (!el) return;
-  const cfg = state.modelsConfig;
-  const sha = cfg && cfg.sha && cfg.sha !== 'unknown' ? cfg.sha : '';
-  el.textContent = sha || '—';
-  el.title = sha
-    ? 'models.yaml config version (HEAD sha of config/models.yaml) — the same on every converged hub'
-    : '';
 }
 
 // A row counts as "running" only if it's a controllable backend that serves:

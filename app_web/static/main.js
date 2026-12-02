@@ -10,8 +10,8 @@ import { wireTabs, onTabChange, setTab } from './tabs.js';
 import { wireUsageLog } from './usage.js';
 import { buildReadoutText, fmtBuildTime } from './_vendored/page-foot/page-foot.js';
 import { initBuildWatch } from './_vendored/build-watch/build-watch.js';
-import { wireHub, fetchHubStatus, fetchCounters, startHubStreams, stopHubStreams, fetchServicesStatus, renderSparklines } from './hub.js';
-import { wireModels, fetchModels, fetchRoles } from './models.js';
+import { wireHub, fetchHubStatus, fetchCounters, startHubStreams, stopHubStreams, fetchServicesStatus, paintLastGoodServices, renderSparklines } from './hub.js';
+import { wireModels, fetchModels, fetchRoles, paintLastGoodModels } from './models.js';
 import { wireStartupProfile, fetchStartupProfile } from './startup.js';
 import { fetchDormant } from './dormant.js';
 import { wireWorkerPools, fetchWorkerPools } from './pools.js';
@@ -121,6 +121,10 @@ async function boot() {
   wireMachines();
   wireSettings();
   wireInfoSheet();
+
+  // Paint the last good services and models now; the live reads below replace them.
+  paintLastGoodServices();
+  paintLastGoodModels();
 
   // Start the usage log first so the restored tab counts as the first view.
   onTabChange(wireUsageLog().trackView);

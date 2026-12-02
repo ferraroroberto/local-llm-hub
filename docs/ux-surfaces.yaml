@@ -257,7 +257,8 @@ surfaces:
       - Start brings that service up, with a toast for the outcome
     states:
       - a probe that did not answer says not confirmed and offers no Start
-      - Checking… before the first answer
+      - Checking… before the first answer on a device with no earlier one
+      - on a relaunch the summary row is drawn at once from the last good answer, marked last seen, with no Start and no down row until the live read answers
     why: healthy services fold into one row, so only an exception takes space
     links:
       - to: hub.services-sheet
@@ -491,6 +492,7 @@ surfaces:
     states:
       - the empty list says no model is enabled for this host or that none is running, and points at All
       - a failed read after a good one is not confirmed in the header line
+      - on a relaunch the last good list is drawn at once and reads not confirmed in the header line until the live read answers
     links:
       - to: models.row-menu
         via: kebab
