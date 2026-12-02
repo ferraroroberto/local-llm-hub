@@ -266,7 +266,7 @@ local-llm-hub/
 │                             #   playground.js + playground_jev.js + code_usage.js/.css +
 │                             #   confirm_dialog.js + data_structure.js + diagnostics.js + glossary.js + machines.js/.css + pools.js +
 │                             #   machines_terminal.js + rows.js/.css + settings.js +
-│                             #   langfuse.js + dormant.js + theme.js + poll.js (visible-only polls) + last_good.js (the last good services and models reads, painted on a relaunch) + script_loader.js (chart.js and xterm imported on first use) +
+│                             #   langfuse.js + dormant.js + theme.js + poll.js (visible-only polls) + last_good.js (the last good services and models reads, painted on a relaunch) + config_chip.js (the models.yaml version in Settings › About) + script_loader.js (chart.js and xterm imported on first use) +
 │                             #   usage.js + styles.css + panels.css +
 │                             #   manifest.webmanifest + icon-*.png/favicon.ico (generated
 │                             #   by scripts/gen_icons.py, committed)
