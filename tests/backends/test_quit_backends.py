@@ -8,7 +8,6 @@ be selected.
 
 from __future__ import annotations
 
-import os
 import socket
 import subprocess
 import sys
@@ -21,20 +20,18 @@ from typing import Dict, Iterator, List
 import psutil
 import pytest
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from src.model_registry import Model
+from src.no_window import NO_WINDOW
+from src.process import backend_process as bp
+from src.process import quit_backends, server_process
+from src.process.process_supervisor import OutcomeKind, ProcessOutcome
+from tray import tray as tray_mod
 
-from src.model_registry import Model  # noqa: E402
-from src.no_window import NO_WINDOW  # noqa: E402
-from src.process import backend_process as bp  # noqa: E402
-from src.process import quit_backends, server_process  # noqa: E402
-from src.process.process_supervisor import OutcomeKind, ProcessOutcome  # noqa: E402
-from tray import tray as tray_mod  # noqa: E402
-
-ROOTS = {"win32": r"C:\work\local-llm-hub", "darwin": "/Users/u/work/local-llm-hub", "linux": "/srv/local-llm-hub"}
+ROOTS = {"win32": r"<root>\hub", "darwin": "/Users/me/hub", "linux": "/srv/hub"}
 LLAMA = {
-    "win32": r"C:\work\local-llm-hub\vendor\llama.cpp\llama-server.exe",
-    "darwin": "/Users/u/work/local-llm-hub/vendor/llama.cpp/llama-server",
-    "linux": "/srv/local-llm-hub/vendor/llama.cpp/llama-server",
+    "win32": r"<root>\hub\vendor\llama.cpp\llama-server.exe",
+    "darwin": "/Users/me/hub/vendor/llama.cpp/llama-server",
+    "linux": "/srv/hub/vendor/llama.cpp/llama-server",
 }
 PYTHON = {"win32": r"C:\Python314\python.exe", "darwin": "/opt/homebrew/bin/Python", "linux": "/usr/bin/python3.14"}
 
