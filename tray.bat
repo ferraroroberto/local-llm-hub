@@ -14,13 +14,14 @@ REM  Launch this on login (Startup folder) for an always-on service.
 REM
 REM  Idempotent:
 REM    tray.bat              -> no-op if a Local LLM Hub tray is already running
-REM    tray.bat --restart    -> stop the running tray (and its tree: the hub on
-REM                             :8000) and start a fresh one
+REM    tray.bat --restart    -> stop the running tray and the hub on :8000, leave
+REM                             the backend servers running, start a fresh tray
 REM
 REM  Detection matches the tray process by command line + this project's .venv
-REM  path via CIM, then kills BY PID with /T. We never blanket-kill pythonw, so
-REM  sister-app trays (AppLauncher, PhotoOCR, VoiceTranscriber, ...) and any
-REM  other unrelated python processes are untouched.
+REM  path via CIM, then kills its process tree BY PID, minus what SPARE_MATCH
+REM  names below. We never blanket-kill pythonw, so sister-app trays (AppLauncher,
+REM  PhotoOCR, VoiceTranscriber, ...) and any other unrelated python processes
+REM  are untouched.
 REM
 REM  The full detect -> kill -> reclaim -> start -> verify lifecycle lives in
 REM  the ONE shared, machine-local tray_lifecycle.ps1 owned by fleet-config
@@ -35,7 +36,7 @@ REM  success. Delegating once to PowerShell makes behavior identical from any
 REM  caller and lets stale git_sha verification fail loudly
 REM  (project-scaffolding#54).
 REM
-REM  --restart is orphan-proof: besides killing the tray subtree, it reclaims
+REM  --restart is orphan-proof: besides stopping the tray subtree, it reclaims
 REM  this app's hub port :8000 by its owning PID, regardless of process
 REM  parentage. The hub runs in a separate process (`-m src.server`) that can
 REM  detach from the tray; a stale one would otherwise survive a subtree kill,
@@ -47,11 +48,11 @@ REM  still carries the .venv path. Matching the image path would miss the real
 REM  hub; the CommandLine scope keeps the sweep on THIS repo's children only.
 REM  See project-scaffolding#29.
 REM
-REM  IMPORTANT: port :8090 (whisper-server) is mutex-SHARED with the sibling
-REM  voice-transcriber/transcribe_voice, and the llama-server model ports
-REM  (8081/8082/8086/8087/8088) are separate native exes. None of these are
-REM  ever reclaimed here -- only :8000, which this tray definitively owns, is
-REM  in the reclaim list below.
+REM  IMPORTANT: the backend servers are started by the hub, so they sit inside
+REM  the tray's tree. A restart never stops them: SPARE_MATCH leaves them out of
+REM  the tree, and only :8000, which this tray definitively owns, is in the
+REM  reclaim list below (:8090 whisper is mutex-SHARED with the sibling
+REM  voice-transcriber/transcribe_voice). The fresh hub inherits them.
 REM ============================================================================
 
 setlocal EnableDelayedExpansion
@@ -111,11 +112,18 @@ REM     backend ports (8081/8082/8086/8087/8088) are NOT owned by this tray. ===
 set "OWNED_PORTS=8000"
 REM This app's version endpoint is /admin/api/version, not the default /api/version.
 set "VERSION_URL=http://127.0.0.1:8000/admin/api/version"
+REM  A command line in the tray's tree that a restart leaves running, with all it
+REM  started: llama-server, whisper-server, AgentsView and Docker Desktop (matched
+REM  on the program, never on an argument), the TTS and Parakeet servers, and
+REM  ComfyUI. \x22 is a double quote. Pass it as !SPARE_MATCH!: %%-expansion on a
+REM  line that also holds a delayed variable silently drops every caret. The
+REM  shared helper must know -SpareMatch (fleet-config current), or it refuses.
+set "SPARE_MATCH=^(\x22[^\x22]*|[^\x22\s]*)[\\/]((llama|whisper)-server|agentsview|Docker Desktop)(\.exe)?(\x22|\s|$)|\s-m\s+src\.(tts|parakeet)_server(\s|$)|[\\/]vendor[\\/]comfyui[\\/]main\.py(\x22|\s|$)"
 
 set "RESTART_ARG="
 if defined WANT_RESTART set "RESTART_ARG=-Restart"
 
-%PS% -NoProfile -NonInteractive -File "%TRAY_PS%" launch -AppName "%TRAY_APP_NAME%" -ScriptDir "%SCRIPT_DIR_ARG%" -VenvDir "%TRAY_VENV%" -TrayMatch "-m\s+tray" -Ports "%OWNED_PORTS%" -TrayLaunch "%TRAY_LAUNCH%" -VersionUrl "%VERSION_URL%" !RESTART_ARG!
+%PS% -NoProfile -NonInteractive -File "%TRAY_PS%" launch -AppName "%TRAY_APP_NAME%" -ScriptDir "%SCRIPT_DIR_ARG%" -VenvDir "%TRAY_VENV%" -TrayMatch "-m\s+tray" -Ports "%OWNED_PORTS%" -TrayLaunch "%TRAY_LAUNCH%" -VersionUrl "%VERSION_URL%" -SpareMatch "!SPARE_MATCH!" !RESTART_ARG!
 exit /b %ERRORLEVEL%
 
 REM  Standalone start (project-scaffolding#345): the shared helper is missing,
