@@ -192,29 +192,22 @@ def is_running(model_id: str) -> bool:
     return _inherited_alive(state)
 
 
-def inherited_foreign(model_id: str) -> bool:
-    """True iff this model is alive via an inherited PID whose process has
-    **no tie to this repo** — an external sibling's server on a mutex-shared
-    port, adopted for control but never spawned by the hub. The
-    canonical case: voice-transcriber's own ``whisper-server`` holding :8090
-    on the tower — the hub can route to it, but the fleet summary must not
-    claim the hub runs it.
+def repo_tie(pid_: int) -> Optional[bool]:
+    """Is this process tied to this checkout?
 
-    Checks exe + command line + cwd for the repo path, not exe alone: a
-    hub-spawned python shim (``tts_server``) resolves its exe to the *base*
-    interpreter outside the repo (the venv redirector — one hub, two PIDs),
-    but its command line names ``<repo>\\.venv\\Scripts\\python(w).exe -m
-    src.tts_server``, so any repo-path mention marks it ours. Best-effort:
-    an unreadable process (access denied, racing exit) reads as not-foreign
-    rather than guessing.
+    ``True`` when its exe, command line or cwd is inside the repo, ``False`` when
+    none is, ``None`` when it cannot be read.
+
+    Checks all three, not exe alone: a hub-spawned python shim (``tts_server``)
+    resolves its exe to the *base* interpreter outside the repo (the venv
+    redirector — one hub, two PIDs), but its command line names
+    ``<repo>\\.venv\\Scripts\\python(w).exe -m src.tts_server``. The repo path
+    must end at a separator, so a sibling worktree (``<repo>-wt-1``) is not ours.
     """
-    state = _state_for(model_id)
-    if not (state.proc is None and _inherited_alive(state)):
-        return False
     try:
         import psutil
 
-        proc = psutil.Process(state.inherited_pid)
+        proc = psutil.Process(pid_)
         probes = [proc.exe() or ""]
         for getter in (proc.cmdline, proc.cwd):
             try:
@@ -222,12 +215,26 @@ def inherited_foreign(model_id: str) -> bool:
                 probes.extend(value if isinstance(value, list) else [value or ""])
             except Exception:  # noqa: BLE001 — per-probe best-effort
                 pass
-        root = str(PROJECT_ROOT).lower().replace("/", "\\")
-        return not any(
-            root in str(p).lower().replace("/", "\\") for p in probes
-        )
-    except Exception:  # noqa: BLE001 — display-only hint, never block
+    except Exception:  # noqa: BLE001 — gone or refused
+        return None
+    root = str(PROJECT_ROOT).lower().replace("/", "\\")
+    normalised = (str(p).lower().replace("/", "\\") for p in probes)
+    return any(p == root or root + "\\" in p for p in normalised)
+
+
+def inherited_foreign(model_id: str) -> bool:
+    """True iff this model is alive via an inherited PID whose process has
+    **no tie to this repo** (:func:`repo_tie`) — an external sibling's server on
+    a mutex-shared port, adopted for control but never spawned by the hub. The
+    canonical case: voice-transcriber's own ``whisper-server`` holding :8090
+    on the tower — the hub can route to it, but the fleet summary must not
+    claim the hub runs it. Best-effort: an unreadable process (access denied,
+    racing exit) reads as not-foreign rather than guessing.
+    """
+    state = _state_for(model_id)
+    if not (state.proc is None and _inherited_alive(state)):
         return False
+    return repo_tie(state.inherited_pid) is False
 
 
 def pid(model_id: str) -> Optional[int]:

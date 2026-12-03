@@ -65,6 +65,15 @@ ever crashes, a single-shot `tray-crash.log` is written at the repo
 root with the traceback (delete it any time — it's only recreated on
 the next crash).
 
+**Quit.** The tray menu's Quit stops the hub and then every model server of
+this checkout: the ones this hub started, one still loading, the ones left
+running across a restart and any started from `launchers/`. The tray does it
+itself (`src/process/quit_backends.py`), because it force-ends the hub and the
+hub's own shutdown step never runs. Quit leaves running another app's server on
+a shared port (voice-transcriber's `whisper-server`), AgentsView and Docker
+Desktop. If the hub is one the tray did not start, Quit leaves it and its model
+servers running and says so.
+
 **Safe restart.** `tray.bat --restart` stops the tray and the hub, reclaims
 the hub port **:8000** by PID (scoped to this repo's `.venv`) and starts
 fresh. What the hub started to outlive it keeps its PID and port:
@@ -74,8 +83,7 @@ backends. The list is `SPARE_MATCH` in `tray.bat`, handed to the shared
 fleet-config tray helper, which walks the tray's process tree and leaves each
 match and its children running. So a change to a running backend's row,
 arguments, server binary or shim code applies only after you Stop and Start it
-on the Models tab. Quit on the tray does not stop a backend left running across
-a restart: stop it there too. See [CLAUDE.md](../CLAUDE.md#internal-architecture) for the reclaim
+on the Models tab. See [CLAUDE.md](../CLAUDE.md#internal-architecture) for the reclaim
 mechanics. One-line restart matrix:
 
 | Touched | Restart |

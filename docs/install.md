@@ -48,7 +48,7 @@ The rest is optional until you want the feature:
 ### Uninstall
 
 1. Remove the tray's shortcut from the Startup folder (`shell:startup`).
-2. Stop each running model on the Models tab, then quit the tray from its menu. A backend server left running across a restart is not stopped by Quit.
+2. Quit the tray from its menu. Quit stops the hub and its model servers.
 3. Remove what the hub started outside its folder, if you used it: the Langfuse and SearXNG containers (`stop_langfuse.bat`, `stop_searxng.bat`, which keep their volumes) and the Cloudflare tunnel's credentials in `%USERPROFILE%\.cloudflared`.
 4. Delete the folder. Keep a copy of the files listed under "Migrate" first if you may want them back. The runtime-data folder `C:\sqlite\local-llm-hub` is outside it: delete it too only if you do not want the usage history.
 

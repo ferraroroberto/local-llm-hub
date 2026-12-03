@@ -136,6 +136,7 @@ local-llm-hub/
 │   │   ├── process_identity.py       #   this process's one build_identity() capture, shared by /admin/api/version, the index ETag and peer_health
 │   │   ├── hub_process_control.py    #   self stop/restart: SIGINT/SIGTERM, launchd bootout/kickstart,
 │   │   │                             #   systemctl, respawn-watchdog spawn
+│   │   ├── quit_backends.py          #   tray Quit: stops this checkout's model servers after the hub
 │   │   └── win_job.py                #   Windows Job Object containment — kills a subprocess tree when the last handle closes (#468)
 │   ├── usage/                # Code-tab usage parsers, pricing, history
 │   │   ├── agentsview_service.py     #   optional AgentsView process lifecycle: probe/launch/stop

@@ -695,6 +695,7 @@ probes    = [
   "src/health/sampler.py",
   "src/process/backend_process.py",
   "src/process/process_identity.py",
+  "src/process/quit_backends.py",
   "src/process/server_process.py",
 ]
 
