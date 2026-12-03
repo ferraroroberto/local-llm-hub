@@ -65,10 +65,17 @@ ever crashes, a single-shot `tray-crash.log` is written at the repo
 root with the traceback (delete it any time — it's only recreated on
 the next crash).
 
-**Safe restart.** `tray.bat --restart` reclaims the hub port **:8000** by
-PID (scoped to this repo's `.venv`) and starts fresh; it deliberately
-leaves `:8090` (whisper-server) and the llama-server model ports alone —
-see [CLAUDE.md](../CLAUDE.md#internal-architecture) for the full reclaim
+**Safe restart.** `tray.bat --restart` stops the tray and the hub, reclaims
+the hub port **:8000** by PID (scoped to this repo's `.venv`) and starts
+fresh. What the hub started to outlive it keeps its PID and port:
+`llama-server`, `whisper-server`, the TTS and Parakeet servers, ComfyUI,
+AgentsView and Docker Desktop (with its containers). The new hub inherits the
+backends. The list is `SPARE_MATCH` in `tray.bat`, handed to the shared
+fleet-config tray helper, which walks the tray's process tree and leaves each
+match and its children running. So a change to a running backend's row,
+arguments, server binary or shim code applies only after you Stop and Start it
+on the Models tab. Quit on the tray does not stop a backend left running across
+a restart: stop it there too. See [CLAUDE.md](../CLAUDE.md#internal-architecture) for the reclaim
 mechanics. One-line restart matrix:
 
 | Touched | Restart |

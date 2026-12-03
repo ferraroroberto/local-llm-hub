@@ -189,9 +189,10 @@ On macOS / Linux use `./run_hub.sh` and `./launchers/run_all.sh`. Open
 Code / Machines tabs). Launcher details, the tray, the Cloudflare tunnel and
 LAN access: [docs/running.md](docs/running.md).
 
-**Restart.** `tray.bat --restart` reclaims the hub port `:8000` by PID
-(scoped to this repo's `.venv`) and starts fresh; it leaves `:8090`
-(whisper-server) and the llama-server model ports alone.
+**Restart.** `tray.bat --restart` stops the tray and the hub, reclaims the hub
+port `:8000` by PID (scoped to this repo's `.venv`) and starts fresh. The
+backend servers keep running and the new hub inherits them
+([what stays up](docs/running.md#tray-launcher-windows)).
 
 | Touched | Restart |
 | --- | --- |

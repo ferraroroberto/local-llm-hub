@@ -48,7 +48,7 @@ The rest is optional until you want the feature:
 ### Uninstall
 
 1. Remove the tray's shortcut from the Startup folder (`shell:startup`).
-2. Quit the tray from its menu. The hub and its model backends stop with it.
+2. Stop each running model on the Models tab, then quit the tray from its menu. A backend server left running across a restart is not stopped by Quit.
 3. Remove what the hub started outside its folder, if you used it: the Langfuse and SearXNG containers (`stop_langfuse.bat`, `stop_searxng.bat`, which keep their volumes) and the Cloudflare tunnel's credentials in `%USERPROFILE%\.cloudflared`.
 4. Delete the folder. Keep a copy of the files listed under "Migrate" first if you may want them back. The runtime-data folder `C:\sqlite\local-llm-hub` is outside it: delete it too only if you do not want the usage history.
 
@@ -66,7 +66,7 @@ git pull --ff-only
 - Every other config is yours: the installer neither creates nor rewrites it.
 - A second run reports `unchanged` and writes nothing.
 
-`tray.bat --restart` stops only the hub on `:8000` and starts a fresh one. It leaves whisper on `:8090` and the llama-server ports alone. Confirm the new build at `http://127.0.0.1:8000/admin/api/version`: its `git_sha` is the one you pulled.
+`tray.bat --restart` stops the tray and the hub and starts fresh ones. Running backend servers stay up ([what stays up](running.md#tray-launcher-windows)), so Stop and Start a model on the Models tab when the update changed its row, its server binary or its shim code. The restart needs a fleet-config checkout whose tray helper knows `-SpareMatch`; an older one fails with that parameter's name. Confirm the new build at `http://127.0.0.1:8000/admin/api/version`: its `git_sha` is the one you pulled.
 
 The pull is a fast-forward only while the tracked tree is clean. The one tracked file the hub writes itself is `config/models.yaml`, which the admin's placement cards commit and push from the one host named by `hub.config_write_host`, so the tree stays clean.
 

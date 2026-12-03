@@ -286,8 +286,8 @@ def _purge_vendor() -> None:
     except (PermissionError, OSError) as exc:
         raise InstallError(
             f"could not remove {VENDOR_DIR} ({exc}). ComfyUI is likely still "
-            "running and holding files in its venv. Stop it first (the admin "
-            "Models tab, or `tray.bat --restart`), then re-run with --force."
+            "running and holding files in its venv. Stop it first on the "
+            "admin Models tab, then re-run with --force."
         )
 
 
