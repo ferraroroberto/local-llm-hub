@@ -27,6 +27,7 @@ from src.no_window import NO_WINDOW
 from src.process import backend_process as bp
 
 _REPO = Path(__file__).resolve().parents[2]
+# host-identity-exempt: the live check runs the installed shared helper that tray.bat calls
 _HELPER = Path.home() / ".claude" / "tray" / "tray_lifecycle.ps1"
 _POWERSHELL = Path(os.environ.get("SystemRoot", "")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
 
@@ -75,11 +76,11 @@ def spare(tmp_path_factory: pytest.TempPathFactory) -> str:
     [
         [str(bp.llama_server_binary()), "-m", "model.gguf", "--port", "1"],
         [str(bp.whisper_server_binary()), "--port", "1"],
-        [r"C:\a folder\vendor\llama.cpp\llama-server.exe", "-m", "model.gguf"],
-        [r"C:\repo\.venv\Scripts\pythonw.exe", "-m", "src.tts_server", "--model-id", "piper"],
-        [r"C:\repo\.venv\Scripts\python.exe", "-m", "src.parakeet_server", "--model-id", "parakeet"],
+        [r"<root>\a folder\vendor\llama.cpp\llama-server.exe", "-m", "model.gguf"],
+        [r"<root>\.venv\Scripts\pythonw.exe", "-m", "src.tts_server", "--model-id", "piper"],
+        [r"<root>\.venv\Scripts\python.exe", "-m", "src.parakeet_server", "--model-id", "parakeet"],
         [str(bp.comfyui_python()), str(bp.VENDOR_COMFYUI / "main.py"), "--port", "1"],
-        [r"C:\repo\.venv-agentsview\Scripts\agentsview.exe", "serve"],
+        [r"<root>\.venv-agentsview\Scripts\agentsview.exe", "serve"],
         [r"C:\Program Files\Docker\Docker\Docker Desktop.exe"],
     ],
 )
@@ -90,11 +91,11 @@ def test_restart_spares_every_backend_command(spare: str, argv: list[str]) -> No
 @pytest.mark.parametrize(
     "command",
     [
-        r"C:\repo\.venv\Scripts\pythonw.exe -m tray",
-        r"C:\repo\.venv\Scripts\pythonw.exe -m src.server",
-        r"C:\repo\.venv\Scripts\pythonw.exe -m src.run_backend hub",
-        r"C:\repo\.venv\Scripts\python.exe -m scripts.install_llama_cpp",
-        r"C:\repo\.venv\Scripts\python.exe tool.py C:\repo\vendor\llama.cpp\llama-server.exe",
+        r"<root>\.venv\Scripts\pythonw.exe -m tray",
+        r"<root>\.venv\Scripts\pythonw.exe -m src.server",
+        r"<root>\.venv\Scripts\pythonw.exe -m src.run_backend hub",
+        r"<root>\.venv\Scripts\python.exe -m scripts.install_llama_cpp",
+        r"<root>\.venv\Scripts\python.exe tool.py <root>\vendor\llama.cpp\llama-server.exe",
     ],
 )
 def test_restart_does_not_spare_the_hub_or_its_helpers(spare: str, command: str) -> None:
