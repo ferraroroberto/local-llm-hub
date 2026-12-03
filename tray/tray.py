@@ -14,7 +14,7 @@ Menu (mirrors app-launcher's tray):
     🧠 Models ▸                            — toggle per-enabled-local-model
     🔄 Restart hub                         — stop + start so a new pull is picked up
     ℹ Status                               — popup with hub state
-    Quit
+    Quit                                   — stop the hub and its model servers
 
 Logs live in the admin's Hub tab because the hub is the process serving its
 own admin; the tray has no log window of its own.
@@ -42,6 +42,7 @@ import yaml
 from src.host_profile import CONFIG_PATH, hub_port
 from src.model_registry import SPAWNABLE_BACKENDS, Model, local_models
 from src.no_window import NO_WINDOW
+from src.process import quit_backends
 from src.process.process_supervisor import (
     OutcomeKind,
     ProcessOutcome,
@@ -131,6 +132,12 @@ class HubProcess:
     def is_running(self) -> bool:
         with self._lock:
             return self.proc is not None and self.proc.poll() is None
+
+    def pid(self) -> Optional[int]:
+        """PID of the hub this tray spawned, ``None`` when it has none running."""
+        with self._lock:
+            p = self.proc
+        return p.pid if p is not None and p.poll() is None else None
 
     def is_reachable(self, timeout: float = 0.5) -> bool:
         return _tcp_reachable("127.0.0.1", hub_port(), timeout)
@@ -222,6 +229,9 @@ class TrayApp:
         self.hub = HubProcess()
         self._icon: Optional[pystray.Icon] = None
         self._stop_event = threading.Event()
+        # Set only by the Quit menu item: the one exit that also stops the
+        # model servers. A loop that ends any other way leaves them serving.
+        self._quit_requested = False
         # Remote-owned rows (m.host set to a *different* host, e.g. a
         # Mac-hosted model cross-enabled here for hub routing) are excluded
         # from the tray menu — the tray only launches/stops processes on
@@ -268,19 +278,33 @@ class TrayApp:
         return 0
 
     def _shutdown(self) -> None:
-        # Hub owns the model children — stopping the hub cascades to
-        # them via its shutdown handler (src/server.py).
-        if self.hub.is_running():
-            try:
+        try:
+            if self._quit_requested:
+                self._stop_hub_and_model_servers()
+            elif self.hub.is_running():
                 self.hub.stop()
-            except Exception as exc:
-                logger.debug("hub stop failed: %s", exc)
+        except Exception as exc:  # noqa: BLE001 — the tray must still exit
+            logger.warning("⚠️ shutdown failed: %s", exc)
+            self._notify("Hub", f"⚠️ shutdown failed: {exc}")
         if self._icon is not None:
             try:
                 self._icon.stop()
             except Exception:
                 pass
         os._exit(0)
+
+    def _stop_hub_and_model_servers(self) -> None:
+        # Stopping the hub force-ends it, so its shutdown handler never runs:
+        # the tray stops the model servers itself, after the hub, so nothing can
+        # start one again behind it.
+        loading = quit_backends.hub_model_servers(self.hub.pid())
+        outcome = self.hub.stop()
+        if outcome.kind not in (OutcomeKind.STOPPED, OutcomeKind.NOT_RUNNING):
+            # An adopted hub, or one that survived the stop, is still serving.
+            self._notify("Hub", f"⚠️ hub still running ({outcome.detail}) — model servers left running")
+            return
+        for problem in quit_backends.stop_model_servers(loading).problems:
+            self._notify("Hub", f"⚠️ {problem}")
 
     # ----------------------------------------------------------------- menu
 
@@ -404,6 +428,7 @@ class TrayApp:
                 f"{self.hub.base_url()}",
             )
         elif kind == EVT_QUIT:
+            self._quit_requested = True
             self._stop_event.set()
             if self._icon is not None:
                 self._icon.stop()
