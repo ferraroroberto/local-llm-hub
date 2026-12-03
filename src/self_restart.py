@@ -47,11 +47,13 @@ clean checkout that is only behind, and refuses when the range would delete a
 live file it stops tracking. The same check also runs once on a background
 thread when the app starts (a startup handler on the router, so never at
 import and never blocking boot), and ``GET /api/restart/startup-check`` serves
-its cached result. When the app's "Update automatically" setting
+its cached result. A mounted sub-app or a disabled lifespan never runs that
+handler, so the first read of that route starts the check instead. When the app's "Update automatically" setting
 (``GET``/``POST /api/restart/auto-update``, off by default) is on and that
 check finds the checkout ``behind``, it runs the same guarded pull and records
 ``pulled``, ``refused`` or ``failed``. It never restarts: the page offers the
-restart and the owner taps it. Nothing fetches on a timer or on a ``GET``.
+restart and the owner taps it. Nothing fetches on a timer, and the only
+``GET`` that can fetch is that first startup-check read.
 Every git call runs with ``GIT_OPTIONAL_LOCKS=0``, no prompt, no console and
 a timeout; a held index lock is reported, never removed.
 
@@ -513,10 +515,10 @@ class StartupCheck:
     """The one update check per process start, and its cached answer.
 
     :meth:`start` is idempotent: the router registers it as a startup handler
-    and the app may hold more than one copy of that handler. Until the thread
-    records an answer, :meth:`snapshot` reads ``checking``; a router whose
-    startup handlers never ran reads ``not-started``. Both are their own state,
-    never ``up-to-date``.
+    (the app may hold more than one copy) and the startup-check route calls it
+    too, for a host that never runs the handler. Until the thread records an
+    answer, :meth:`snapshot` reads ``checking``; before any :meth:`start` it
+    reads ``not-started``. Both are their own state, never ``up-to-date``.
     """
 
     def __init__(
@@ -531,12 +533,14 @@ class StartupCheck:
         self._result: Optional[dict[str, Any]] = None
         self._guard = threading.Lock()
 
-    def start(self) -> None:
+    def start(self) -> bool:
+        """Start the check unless it already started; true when this call did."""
         with self._guard:
             if self._started:
-                return
+                return False
             self._started = True
         threading.Thread(target=self._run, name="startup-update-check", daemon=True).start()
+        return True
 
     def snapshot(self) -> dict[str, Any]:
         with self._guard:
@@ -700,7 +704,7 @@ def restart_router(
 
 
 def _mount_startup_routes(router: "APIRouter", startup: StartupCheck) -> None:
-    """The startup check (run from a startup handler), its answer and the setting."""
+    """The startup check (from a startup handler, else its first read), its answer and the setting."""
     from fastapi import Request
     from fastapi.responses import JSONResponse
 
@@ -709,6 +713,8 @@ def _mount_startup_routes(router: "APIRouter", startup: StartupCheck) -> None:
 
     @router.get("/api/restart/startup-check")
     def startup_check() -> dict[str, Any]:
+        if startup.start():
+            logger.info("ℹ️ startup update check started by its first read: the router's startup handler never ran")
         return startup.snapshot()
 
     @router.get("/api/restart/auto-update")

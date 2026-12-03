@@ -216,8 +216,10 @@ def run_esbuild(static_dir: Path, out_dir: Path, entry: str) -> None:
     cmd = [npx, "--yes", "--prefer-offline", f"esbuild@{ESBUILD_VERSION}", entry,
            *ESBUILD_FLAGS, f"--outdir={out_dir}", f"--metafile={out_dir / _METAFILE}"]
     try:
-        done = subprocess.run(cmd, cwd=static_dir, capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", timeout=BUILD_TIMEOUT_S, creationflags=_NO_WINDOW)
+        # DEVNULL stdin: an inherited open-but-empty pipe leaves npx waiting until the timeout.
+        done = subprocess.run(cmd, cwd=static_dir, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=BUILD_TIMEOUT_S,
+                              creationflags=_NO_WINDOW)
     except subprocess.TimeoutExpired as exc:
         raise BundleError(f"esbuild did not finish within {BUILD_TIMEOUT_S} s") from exc
     except OSError as exc:
