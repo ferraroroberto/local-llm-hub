@@ -4,6 +4,8 @@ The hub installs, updates and migrates the way any app in the toolbox does: clon
 
 ## Install
 
+For a first install, follow [start-here.md](start-here.md), which takes a new PC step by step to a first request. This section states what the installer does.
+
 You need:
 
 - Windows 10 or 11, `git`, and Python 3.11 or newer (the `py` launcher, or `python` on `PATH`).
@@ -40,7 +42,7 @@ The rest is optional until you want the feature:
 - **Sign-in password:** `.\.venv\Scripts\python.exe -m src.password set` stores a hash in `config/app_password.json`.
 - **Private addressing for other machines:** copy `config/machines.local.example.yaml` to `config/machines.local.yaml` and fill in your own values. Without it the hub boots normally and every peer-dependent feature stays inert. `setup.bat` never creates it, because a copy of the sample would name placeholder peers.
 - **Cloudflare tunnel:** copy `config/cloudflared.sample.yml` to `config/cloudflared.yml` and fill it in. `setup.bat` never creates it, because the tray would start a tunnel from the placeholder values.
-- **Environment overrides:** copy `.env.example` to `.env` for the host override, Langfuse keys and the like.
+- **Environment overrides:** copy `.env.example` to `.env` for Langfuse keys and the like. Set the host override `LOCAL_LLM_HUB_HOST` as an environment variable instead: the hub process reads `.env`, the installer and the tray do not.
 - **Start at log on:** put a shortcut to `tray.bat` in the Windows Startup folder (`shell:startup`). `setup.bat -Startup` does nothing for this app: it declares no log-on registration.
 
 `.\setup.bat -WhatIf` lists every change it would make and makes none.

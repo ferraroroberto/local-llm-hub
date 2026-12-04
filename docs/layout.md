@@ -362,6 +362,8 @@ local-llm-hub/
 │                             #   ggml-medium.bin (whisper medium, translate),
 │                             #   plus any demoted candidates if brought up ad-hoc
 └── docs/
+    ├── start-here.md             # install and first run as numbered steps
+    ├── quick-reference.md        # one page: processes, ports, state, restart matrix
     ├── project-structure.md
     ├── models-and-roles.md       # active rotation, roles, latest-only policy
     ├── multi-host.md             # cross-host proxying, placement, failover chains
