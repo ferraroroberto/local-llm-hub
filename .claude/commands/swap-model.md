@@ -175,8 +175,6 @@ ex-incumbent.
      role table under "Roles & bi-weekly refresh"
    - `docs/architecture-overview.md`: the ASCII architecture diagram
    - `docs/layout.md`: the launcher list
-   - `README.md` "Setup": the install description (model file sizes /
-     what gets downloaded)
    - `docs/running.md`: the launcher commands (Active rotation block; add
      a "Fallback / ad-hoc" block if the previous holder is kept enabled),
      the tray autostart default and the `python -m src.run_backend …`

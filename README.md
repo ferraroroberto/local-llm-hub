@@ -20,6 +20,8 @@ never leave the machine.
 host owns which model and which roles point where; the docs describe the
 mechanisms.
 
+- **Start here** — install and first run as numbered steps, for a person or a coding agent: [docs/start-here.md](docs/start-here.md).
+- **Quick reference** — one page on processes, ports, where state lives and the restart matrix: [docs/quick-reference.md](docs/quick-reference.md).
 - **Models and roles** — subscription routes, self-hosted rotation, the role table, the refresh workflow and the latest-only policy: [docs/models-and-roles.md](docs/models-and-roles.md). Side-by-side specs: [docs/model-comparison.md](docs/model-comparison.md).
 - **Architecture** — request flow at a glance: [docs/architecture-overview.md](docs/architecture-overview.md); component map: [docs/architecture.mmd](docs/architecture.mmd); per-backend request lifecycles: [docs/project-structure.md](docs/project-structure.md).
 - **Multi-host fleet** — cross-host proxying, the Mac Mini, registry-derived placement, ordered failover chains: [docs/multi-host.md](docs/multi-host.md).
@@ -85,95 +87,8 @@ use.
 
 ## Setup
 
-On a new Windows PC, `git clone` then `setup.bat`; updating and moving an
-existing install are in [docs/install.md](docs/install.md). `setup.bat` creates
-the venv and the missing config; the models and backends come from one more
-command — deps, llama.cpp binary, GGUF downloads for the models enabled for
-this host:
-
-```bat
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m src.install --fix
-```
-
-The installer reads [config/models.yaml](config/models.yaml), figures
-out which host row you are (by `LOCAL_LLM_HUB_HOST` env var, else
-hostname match, else `default: true`), and only downloads what that
-host's `enabled` list asks for — see that file for which models (and
-which candidates, like `glm-4.5-air` or `qwen3.5-9b`) are currently
-placed on which host; it also carries the llama.cpp + whisper.cpp CUDA
-binaries under `vendor/`. A candidate absent from every host's
-`enabled:` list is in the registry but not downloaded or started; add
-it to a host's `enabled:` and re-run `--fix`, or download it manually
-and launch via `launchers/run_model.bat <id>`.
-
-On a host with a TTS role enabled, `--fix` also pip-installs
-[requirements-tts.txt](requirements-tts.txt) (`chatterbox-tts`, `snac`,
-`kokoro-onnx`, `soundfile` — the full set pulls torch, ~2 GB, which is why
-it's kept out of the base `requirements.txt` so non-TTS hosts like the Mac
-mini stay lean), installs CUDA torch / ONNX Runtime GPU on NVIDIA hosts,
-downloads Piper's binary/voices and Kokoro's ONNX assets, and pre-warms the
-Chatterbox / SNAC / Piper / Kokoro weights so the first
-`/v1/audio/speech` request isn't a cold download. To do it by hand:
-
-```bat
-.venv\Scripts\python -m pip install -r requirements-tts.txt
-```
-
-Plain check (no changes):
-
-```bat
-.venv\Scripts\python -m src.install
-```
-
-Or open **Settings › Health & install** (the gear) on the admin webapp's
-**🛰 Hub** tab (`http://127.0.0.1:8000/admin/`) — same checks, same
-fixes, one button per row plus a **Fix-all**.
-
-Requires the `claude` CLI on `PATH` (Claude Code) if any `claude-*`
-model is enabled for your host.
-
-Requires `ffmpeg` on `PATH` of the host that receives audio uploads, to
-accept browser `MediaRecorder` recordings (WebM/Opus, Ogg/Opus) on
-`/v1/audio/transcriptions`; the hub decodes them to 16 kHz mono wav before
-any ASR backend sees them. wav and mp4 uploads never need it.
-
-Requires the **Antigravity CLI** (`agy`) on `PATH` if you want to use
-any `gemini-*` model — install it from
-[antigravity.google](https://antigravity.google) and sign in once with
-your Google account. `agy` replaces the standalone `gemini` CLI, which
-Google deprecates for AI Pro / Ultra subscribers on 2026-06-18. On
-Windows the Gemini path also needs `pywinpty` (in `requirements.txt`):
-`agy`'s print mode renders to a console, so the hub drives it under a
-ConPTY. Without `agy`, requests targeting `gemini-*` return 502 with a
-clear "CLI not found" message — the rest of the hub keeps working.
-
-### Machine specs (optional)
-
-[config/machine_specs_example.yaml](config/machine_specs_example.yaml)
-documents the hardware schema this hub uses to reason about local
-model fit (VRAM, system RAM, GPU compute capability). To populate the
-real file for your host, run the detection script:
-
-```bat
-.venv\Scripts\python scripts\detect_machine_specs.py
-```
-
-```bash
-./.venv/bin/python scripts/detect_machine_specs.py
-```
-
-Or copy the example manually and edit it:
-
-```bat
-copy config\machine_specs_example.yaml config\machine_specs.yaml
-```
-
-`config/machine_specs.yaml` is gitignored. AI coding agents working in
-this repo will read it (when present) to recommend model sizes and
-quantizations that actually fit your hardware. Optional — the hub
-itself runs fine without it.
-
+Install and first run, from a fresh clone to a first request, are numbered steps
+in [docs/start-here.md](docs/start-here.md).
 
 ## Run
 
