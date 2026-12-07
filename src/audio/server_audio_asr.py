@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import logging
 import re
+import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, HTTPException, Request
@@ -649,6 +651,17 @@ async def audio_translations(request: Request) -> Response:
     )
 
 
+def _no_listener(model: Model, listening: Optional[Dict[int, list]]) -> bool:
+    """True when nothing can be answering for ``model``: the port snapshot
+    succeeded, the hub holds no process of its own for the row, and no process
+    listens on its (loopback) port."""
+    from ..process.backend_process import is_running
+
+    if listening is None:
+        return False
+    return not is_running(model.id) and not listening.get(model.port)
+
+
 @router.get("/v1/audio/health")
 def audio_health() -> Response:
     """Probe-only liveness of the audio backends — lets a consumer preflight
@@ -691,9 +704,25 @@ def audio_health() -> Response:
         if m.backend in ("whisper", "tts") and m.port
         and effective_owner(m) in (None, active_id)
     ]
+    started = time.monotonic()
     listening = snapshot_listening_pids() if audio else None
+    # One probe timeout bounds the answer, not their sum: a consumer preflights
+    # with a short timeout, and every unreachable row costs the full timeout.
+    # A row with nothing listening is unreachable without a probe (a closed
+    # loopback port still costs the whole timeout on Windows), so only the rest
+    # are probed.
+    reachable_by_id: Dict[str, bool] = {
+        m.id: False for m in audio if _no_listener(m, listening)
+    }
+    to_probe = [m for m in audio if m.id not in reachable_by_id]
+    if to_probe:
+        with ThreadPoolExecutor(
+            max_workers=len(to_probe), thread_name_prefix="audio-health"
+        ) as pool:
+            probes = pool.map(lambda m: is_reachable(m, timeout=1.0), to_probe)
+            reachable_by_id.update({m.id: ok for m, ok in zip(to_probe, probes)})
     for m in audio:
-        reachable = is_reachable(m, timeout=1.0)
+        reachable = reachable_by_id[m.id]
         derived = serving(m, reachable, listening)
         entry = {
             "id": m.id,
@@ -714,6 +743,10 @@ def audio_health() -> Response:
     else:
         status, code = "degraded", 503
 
+    logger.info(
+        "ℹ️ /v1/audio/health: %s (%d backends probed in %.2fs)",
+        status, len(backends), time.monotonic() - started,
+    )
     return Response(
         content=_json.dumps({"status": status, "backends": backends}),
         status_code=code,

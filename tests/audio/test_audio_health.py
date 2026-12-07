@@ -97,8 +97,22 @@ def test_transient_httperror_stays_502(monkeypatch):
 # 2. Preflight health endpoint
 # ---------------------------------------------------------------------------
 
+def _fake_listeners(monkeypatch, ports=None) -> None:
+    """Make the port snapshot say a process listens on ``ports`` (every port
+    when ``None``): a row with nothing listening is reported down without a probe."""
+
+    class _Listeners(dict):
+        def get(self, port, default=None):
+            return [4242] if ports is None or port in ports else default
+
+    monkeypatch.setattr(
+        "src.process.server_process.snapshot_listening_pids", lambda: _Listeners()
+    )
+
+
 def test_audio_health_ok_when_reachable(monkeypatch):
     """All audio backends reachable → 200 + status=ok."""
+    _fake_listeners(monkeypatch)
     monkeypatch.setattr(
         "src.process.backend_process.is_reachable", lambda m, timeout=1.0: True
     )
@@ -178,3 +192,80 @@ def test_audio_health_stays_degraded_when_an_eager_row_is_down(monkeypatch):
     assert resp.status_code == 503, resp.text
     body = resp.json()
     assert body["status"] == "degraded"
+
+
+def test_audio_health_probes_backends_concurrently_not_one_after_another(monkeypatch):
+    """Several unreachable rows must cost one probe timeout, not their sum: a
+    consumer preflights with a short timeout and gives up on a slow answer."""
+    import time
+
+    from src.model_registry import STARTUP_EAGER, Model
+
+    rows = [
+        Model(
+            id=f"whisper_slow_{i}", display_name=f"whisper_slow_{i}",
+            backend="whisper", port=9900 + i, startup=STARTUP_EAGER,
+        )
+        for i in range(6)
+    ]
+    probe_seconds = 0.4
+    _fake_listeners(monkeypatch)
+
+    def slow_down(m, timeout=1.0):
+        time.sleep(probe_seconds)
+        return False
+
+    monkeypatch.setattr("src.model_registry.local_models", lambda: rows)
+    monkeypatch.setattr("src.process.backend_process.is_reachable", slow_down)
+
+    client = TestClient(server_mod.app)
+    started = time.monotonic()
+    resp = client.get("/v1/audio/health")
+    elapsed = time.monotonic() - started
+
+    assert resp.status_code == 503, resp.text
+    body = resp.json()
+    assert [b["id"] for b in body["backends"]] == [r.id for r in rows]
+    assert elapsed < probe_seconds * 2, (
+        f"{len(rows)} probes of {probe_seconds}s took {elapsed:.2f}s: serial, not concurrent"
+    )
+
+
+def test_audio_health_skips_the_probe_for_a_row_nothing_listens_on(monkeypatch):
+    """A closed loopback port costs a whole probe timeout, so a row with no
+    listener is reported down from the port snapshot alone; the row that does
+    listen is still probed."""
+    from src.model_registry import STARTUP_EAGER, Model
+
+    listening_row = Model(
+        id="whisper_up", display_name="whisper_up", backend="whisper",
+        engine="whisper-server", port=9801,
+        startup=STARTUP_EAGER,
+    )
+    closed_row = Model(
+        id="whisper_closed", display_name="whisper_closed", backend="whisper",
+        engine="whisper-server", port=9802,
+        startup=STARTUP_EAGER,
+    )
+    probed: list = []
+
+    def record(m, timeout=1.0):
+        probed.append(m.id)
+        return True
+
+    _fake_listeners(monkeypatch, ports={9801})
+    monkeypatch.setattr(
+        "src.model_registry.local_models", lambda: [listening_row, closed_row]
+    )
+    monkeypatch.setattr("src.process.backend_process.is_reachable", record)
+
+    client = TestClient(server_mod.app)
+    resp = client.get("/v1/audio/health")
+
+    assert probed == ["whisper_up"]
+    assert resp.status_code == 503, resp.text
+    body = resp.json()
+    assert body["status"] == "degraded"
+    assert [(b["id"], b["reachable"]) for b in body["backends"]] == [
+        ("whisper_up", True), ("whisper_closed", False),
+    ]
