@@ -234,6 +234,9 @@ async def _remote_owned_rows(
 ) -> List[Dict[str, Any]]:
     """Rows for models another host serves: one fetch per distinct owning host.
 
+    The fetches run concurrently: an inline rebuild of the listing then waits
+    on the slowest peer, not on every peer's round trip added up.
+
     Trust the owner's own reachable/ownership/pid values: this hub has no
     local visibility into another machine's ports.
     """
@@ -241,10 +244,14 @@ async def _remote_owned_rows(
     for m in remote_owned:
         owners.setdefault(owner_by_id[m.id], []).append(m)
 
-    rows: List[Dict[str, Any]] = []
-    for host_id, models_for_host in owners.items():
+    async def _fetch(host_id: str) -> Optional[List[Dict[str, Any]]]:
         owner_profile = get_host(host_id)
-        fetched = await remote_stats.remote_models(owner_profile) if owner_profile else None
+        return await remote_stats.remote_models(owner_profile) if owner_profile else None
+
+    fetched_by_host = await asyncio.gather(*(_fetch(host_id) for host_id in owners))
+
+    rows: List[Dict[str, Any]] = []
+    for (host_id, models_for_host), fetched in zip(owners.items(), fetched_by_host):
         by_id = {r.get("id"): r for r in fetched if isinstance(r, dict)} if fetched is not None else None
         for m in models_for_host:
             remote_row = by_id.get(m.id) if by_id is not None else None
@@ -264,8 +271,8 @@ async def list_models_for_admin(local_only: bool = False) -> Dict[str, Any]:
     """The Models listing, answered from an in-memory snapshot.
 
     The Models tab polls every 5 s and a peer hub fetches ``local_only`` to
-    build its own merge; building the listing costs port and HTTP probes plus a
-    peer round trip (~200 ms). The snapshot answers from memory and refreshes
+    build its own merge; building the listing costs port and HTTP probes plus
+    the peer round trips, fetched concurrently (~200 ms). The snapshot answers from memory and refreshes
     behind the answer (``src/concurrency/hot_snapshot.py``); a start, stop or
     placement write here drops it, so a control never shows the old state.
     ``snapshot_age_s`` is how old the answer's data is.

@@ -365,3 +365,28 @@ def test_a_repeat_read_is_served_from_memory_and_a_stop_drops_it(monkeypatch):
     assert client.post("/api/models/piper/stop").status_code == 200
     client.get("/api/models", params={"local_only": "true"})
     assert len(builds) == 2
+
+
+def test_owning_peers_are_fetched_concurrently(monkeypatch):
+    """An inline rebuild waits on the slowest peer, not on every peer in turn."""
+    import asyncio
+
+    monkeypatch.setattr(models_router, "snapshot_listening_pids", lambda: {})
+    in_flight = 0
+    peak = 0
+    hosts = []
+
+    async def _slow_peer(profile, **kwargs):
+        nonlocal in_flight, peak
+        hosts.append(profile.id)
+        in_flight += 1
+        peak = max(peak, in_flight)
+        await asyncio.sleep(0.05)
+        in_flight -= 1
+        return None
+
+    monkeypatch.setattr(models_router.remote_stats, "remote_models", _slow_peer)
+
+    asyncio.run(models_router._build_listing(local_only=False))
+    assert len(set(hosts)) >= 2
+    assert peak == len(hosts)
