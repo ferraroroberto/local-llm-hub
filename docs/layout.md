@@ -188,6 +188,7 @@ local-llm-hub/
 │   ├── health_routes.py      # vendored scaffold router: GET /healthz + GET /api/version
 │   ├── restart_check.py      # vendored scaffold helper: one-command tray restart (`python -m src.restart_check restart --port N --version-path P`) that fails unless a new process serves HEAD
 │   ├── request_timing.py     # vendored scaffold middleware: Server-Timing + slow/in-flight logging, TimedExecutor named pools (mounted on the admin sub-app)
+│   ├── notify/               # vendored Telegram sender (stdlib only); the alert fallback when fleet-config's notify_send.py is absent
 │   ├── concurrency/          # bounded thread pools for blocking work, and hot reads served from memory
 │   │   ├── pools.py              #   one named pool per class (hot-poll, heavy-read, action, fan-out, background, media) + run_on; nothing uses the shared default pool
 │   │   ├── pool_sizes.py         #   the six default sizes, bounds, and config/worker_pools.json load/validate/save
@@ -221,7 +222,7 @@ local-llm-hub/
 │   │   ├── resource_probe.py     #   one cheap sample: RAM, free GB per fixed drive, per-disk latency per window + credibility check
 │   │   ├── resource_rules.py     #   pure thresholds (sustained breach), stall episodes, weekly per-drive summary
 │   │   ├── resource_store.py     #   14-day sample history + alert debounce state (SQLite under the runtime-data root)
-│   │   ├── resource_alert.py     #   Telegram delivery via the fleet notify_send.py + one-per-6h debounce
+│   │   ├── resource_alert.py     #   Telegram delivery via the fleet notify_send.py, else the vendored src/notify sender, + one-per-6h debounce
 │   │   ├── resource_watch.py     #   the one-minute loop that ties them together
 │   │   ├── port_probe.py         #   one port sample (TCP + UDP endpoints per process in each dynamic range) + Tcpip exhaustion events from the System log
 │   │   ├── port_window.py        #   rolling 60 s window of per-second per-process endpoint counts; peak holders stored with a 4231/4266 event

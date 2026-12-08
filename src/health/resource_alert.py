@@ -1,11 +1,16 @@
 """Telegram alerts for the resource watch: delivery and the per-condition debounce.
 
-The hub has no Telegram client of its own and must not grow one: the fleet's
-one transport is ``notify_send`` (in ``~/.claude/hooks``), which resolves the
-bot token and the destination chat from fleet config. The hub runs it as a
-subprocess with its own interpreter, so no new recipient, chat or credential
-exists in this repo. The message goes in on stdin, which the transport decodes
-as UTF-8, instead of through a command line.
+The hub's first transport is the fleet's ``notify_send`` (in ``~/.claude/hooks``),
+which resolves the bot token and the destination chat from fleet config. The hub
+runs it as a subprocess with its own interpreter, so no recipient, chat or
+credential lives in this repo. The message goes in on stdin, which the transport
+decodes as UTF-8, instead of through a command line.
+
+A machine without that script (no fleet-config install) sends through the vendored
+``src.notify`` Telegram sender instead, configured from the hub's own ``.env``
+(``LOCAL_LLM_HUB_TELEGRAM_BOT_TOKEN`` and ``LOCAL_LLM_HUB_TELEGRAM_CHAT_ID``). With
+neither, the alert is not sent: the delivery is ``(False, why)``, which the caller
+records, logs and shows as failed, so an alert is never dropped silently.
 
 Debounce is one alert per condition per ``cooldown_hours`` (6 h), counted from
 the last *successful* send and persisted, so neither a restart nor a long
@@ -16,28 +21,51 @@ retried after ``retry_after_s`` and recorded as a failure, never as sent.
 from __future__ import annotations
 
 import logging
+import os
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from ..no_window import NO_WINDOW
+from ..notify import NotifierError, TelegramConfig, build_notifier
 from .resource_store import ResourceStore
 
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_SCRIPT = Path.home() / ".claude" / "hooks" / "notify_send.py"
+TOKEN_ENV = "LOCAL_LLM_HUB_TELEGRAM_BOT_TOKEN"
+CHAT_ENV = "LOCAL_LLM_HUB_TELEGRAM_CHAT_ID"
 
 # send(text) -> (delivered, error). Injectable so tests never reach Telegram.
 Sender = Callable[[str, Dict[str, Any]], Tuple[bool, Optional[str]]]
 
 
+def fallback_configured() -> bool:
+    """Whether the hub's own ``.env`` holds the Telegram token and chat id the vendored sender needs."""
+    return bool(os.environ.get(TOKEN_ENV, "").strip() and os.environ.get(CHAT_ENV, "").strip())
+
+
+def _send_via_vendored(text: str, missing_script: Path) -> Tuple[bool, Optional[str]]:
+    """Deliver ``text`` through the vendored Telegram sender; ``(False, why)`` when it is not configured or fails."""
+    if not fallback_configured():
+        return False, (f"not sent, no alert channel: notify script not found: {missing_script}, "
+                       f"and {TOKEN_ENV} / {CHAT_ENV} are not set in .env")
+    config = TelegramConfig(os.environ[TOKEN_ENV].strip(), os.environ[CHAT_ENV].strip())
+    notifier = build_notifier("telegram", config)
+    try:
+        notifier.send_text(text)  # type: ignore[union-attr]  # "telegram" always builds a notifier
+    except NotifierError as exc:
+        return False, f"vendored Telegram sender failed: {exc}"
+    return True, None
+
+
 def send_via_notify_script(text: str, cfg: Dict[str, Any]) -> Tuple[bool, Optional[str]]:
-    """Deliver ``text`` through the fleet transport (``notify_send``); ``(False, why)`` on any failure."""
+    """Deliver ``text`` through the fleet transport (``notify_send``), else the vendored sender; ``(False, why)`` on any failure."""
     script = Path(cfg["script"]) if cfg.get("script") else DEFAULT_SCRIPT
     if not script.is_file():
-        return False, f"notify script not found: {script}"
+        return _send_via_vendored(text, script)
     try:
         # Run from the repo root: the transport picks the chat from its working project.
         done = subprocess.run(

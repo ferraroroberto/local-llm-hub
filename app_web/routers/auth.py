@@ -17,7 +17,11 @@ from fastapi import APIRouter, HTTPException, Request
 
 from src import password
 from src.fsio.runtime_files import file_handler, make_dirs
-from src.health.resource_alert import DEFAULT_SCRIPT, send_via_notify_script
+from src.health.resource_alert import (
+    DEFAULT_SCRIPT,
+    fallback_configured,
+    send_via_notify_script,
+)
 from src.login_alert import build_login_alert
 from src.login_lockout import LoginLockout, retry_after_header
 from src.runtime_data import runtime_data_dir
@@ -84,12 +88,13 @@ def build_lockout(
 ) -> LoginLockout:
     """The one lock-out for the login route; ``kwargs`` tune the policy in tests.
 
-    A machine without the fleet transport has no alert channel, which the
-    vendored alert reports as ``unconfigured``.
+    A machine with neither the fleet transport nor the hub's own Telegram
+    settings has no alert channel, which the vendored alert reports as
+    ``unconfigured``.
     """
 
     def notifier() -> Optional[_NotifyTransport]:
-        return _NotifyTransport(send) if transport_script.is_file() else None
+        return _NotifyTransport(send) if transport_script.is_file() or fallback_configured() else None
 
     return LoginLockout(on_alert=build_login_alert(APP_NAME, notifier), **kwargs)
 
