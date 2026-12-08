@@ -5,12 +5,15 @@
 
 .DESCRIPTION
     The owner runs -Arm once in an elevated PowerShell. It starts a circular ETW
-    session (Winsock AFD socket create, bind and close; TCPIP binds and port
-    reservations; each event with its process id), capped at -MaxMB, and
+    session (Winsock AFD socket create, bind and close for user-mode sockets; the
+    TCPIP transport's own port acquire, release and failure events for every
+    caller, kernel included; WinNAT port bindings and HNS NAT errors; each event
+    with its process id), capped at -MaxMB, and
     registers a scheduled task that runs as SYSTEM on each Tcpip 4231/4266 and at
     startup. The task (-Save) stops the session, moves its file into the trace
-    folder as trace-<UTC stamp>.etl, keeps the newest -Keep saved files, and
-    starts the session again. The hub only reads those saved files
+    folder as trace-<UTC stamp>.etl with a trace-<UTC stamp>.json beside it (what
+    the session captured and the excluded port ranges at save time), keeps the
+    newest -Keep saved files, and starts the session again. The hub only reads those saved files
     (src/health/port_trace.py); it never starts or stops the session.
 
     -Disarm stops the session, removes the task and the armed marker, and leaves
@@ -60,15 +63,38 @@ function Stop-Session {
     & $Logman stop $Session -ets *> $null
 }
 
+# The hub reads this from the saved sidecar: a file captured before the kernel providers were added can
+# only speak for user-mode sockets, so it never reads as "no burst".
+$Capture = 'kernel'
+
 function Start-Session([string]$dir) {
     $live = Join-Path $dir 'live.etl'
     & $Logman start $Session -ets -o $live -mode Circular -max $MaxMB -bs 1024 -nb 32 128 `
         -p 'Microsoft-Windows-Winsock-AFD' 0x4 4
     if ($LASTEXITCODE -ne 0) { throw "logman start exited $LASTEXITCODE" }
-    # AFD sees TCP and UDP socket binds and closes; TCPIP keywords 0x8 (bind) and 0x80 (diagnosis) add
-    # the port reservations AFD cannot see.
-    & $Logman update trace $Session -ets -p 'Microsoft-Windows-TCPIP' 0x88 4
-    if ($LASTEXITCODE -ne 0) { throw "logman update exited $LASTEXITCODE" }
+    # AFD sees only user-mode sockets. TCPIP keywords 0x1 (endpoint), 0x8 (bind), 0x80 (diagnosis) and
+    # 0x400000000 (connect path) log the transport's own port acquire, release and failure events for
+    # every caller, kernel and WSK clients included. WinNAT keywords 0x2 (binding), 0x8 (configuration),
+    # 0x80 (errors) and its Operational channel log the NAT's port bindings and pool exhaustion; HNS
+    # logs its NAT port errors on its channels.
+    $providers = @(
+        @('Microsoft-Windows-TCPIP', '0x400000089'),
+        @('Microsoft-Windows-WinNat', '0x400000000000008A'),
+        @('Microsoft-Windows-Host-Network-Service', '0xE000000000000000')
+    )
+    foreach ($p in $providers) {
+        & $Logman update trace $Session -ets -p $p[0] $p[1] 4
+        if ($LASTEXITCODE -ne 0) { throw "logman update ($($p[0])) exited $LASTEXITCODE" }
+    }
+    @{ capture = $Capture; started_at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000.0 } |
+        ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir 'live.json') -Encoding UTF8
+}
+
+function Get-ExcludedRanges([string]$protocol) {
+    # Read-only: the ranges the save sees, so the hub can tell an exhausted range from a shrunken one.
+    $ErrorActionPreference = 'Continue'
+    return (& "$env:SystemRoot\System32\netsh.exe" int ipv4 show excludedportrange "protocol=$protocol" 2>&1 |
+        Out-String).Trim()
 }
 
 function Save-Trace([string]$dir) {
@@ -77,12 +103,26 @@ function Save-Trace([string]$dir) {
     if (Test-Path $live) {
         $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
         Move-Item -LiteralPath $live -Destination (Join-Path $dir "trace-$stamp.etl") -Force
+        # The sidecar says what the saved session captured: none from a session started before the
+        # capture marker existed.
+        $sidecar = @{ capture = $null; excluded = @{ tcp = (Get-ExcludedRanges 'tcp'); udp = (Get-ExcludedRanges 'udp') } }
+        $liveJson = Join-Path $dir 'live.json'
+        if (Test-Path $liveJson) {
+            try { $sidecar.capture = (Get-Content -LiteralPath $liveJson -Raw | ConvertFrom-Json).capture } catch { }
+            Remove-Item -LiteralPath $liveJson -Force -ErrorAction SilentlyContinue
+        }
+        $sidecar | ConvertTo-Json -Depth 3 |
+            Set-Content -LiteralPath (Join-Path $dir "trace-$stamp.json") -Encoding UTF8
     }
     # Restart first, so the next burst is covered even if pruning fails.
     if (Test-Path (Join-Path $dir 'armed.json')) { Start-Session $dir }
     # A file the hub is reading right now cannot be removed; the next save prunes it.
     Get-ChildItem -LiteralPath $dir -Filter 'trace-*.etl' | Sort-Object Name -Descending |
-        Select-Object -Skip $Keep | Remove-Item -Force -ErrorAction SilentlyContinue
+        Select-Object -Skip $Keep | ForEach-Object {
+            Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath ([IO.Path]::ChangeExtension($_.FullName, '.json')) -Force `
+                -ErrorAction SilentlyContinue
+        }
 }
 
 function Register-SaveTask([string]$dir) {

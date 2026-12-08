@@ -17,7 +17,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .classifier import fmt_count, restart_fix
 from .port_probe import SNAPSHOT_EVENTS
-from .port_trace import TraceState
+from .port_trace import KERNEL_CAPTURE, TraceState
+from .port_trace import Finding as TraceFinding
 
 LABELS = {"tcp": "TCP", "udp": "UDP"}
 RUNBOOK_FIX = ("No reboot: ports drain in minutes once the burst stops; find the client opening "
@@ -198,14 +199,47 @@ def trace_text(event: Dict[str, Any]) -> str:
                 "(the circular trace may have wrapped past it)")
     rows = []
     for h in holders[:3]:
-        counts = ", ".join(f"{fmt_count(h[k])} {label}" for k, label in
-                           (("bind", "binds"), ("close", "closes"), ("create", "creates"),
-                            ("reserve", "reservations"), ("reserve_failed", "failed reservations")) if h.get(k))
+        counts = ", ".join(f"{fmt_count(h[k])} {label}" for k, label in _TRACE_COUNTS if h.get(k))
         rows.append(f"{who(h)} ({counts})")
     text = f"trace, {span}: " + "; ".join(rows)
     if trace.get("truncated"):
         text += f" (first {fmt_count(trace['events'])} events only)"
-    return text
+    finding = _trace_finding(trace, holders)
+    return f"{text}; {finding}" if finding else text
+
+
+_TRACE_COUNTS = (("bind", "binds"), ("close", "closes"), ("create", "creates"),
+                 ("reserve", "reservations"), ("reserve_failed", "failed reservations"),
+                 ("acquire", "port acquires"), ("release", "port releases"),
+                 ("acquire_failed", "failed acquires"), ("nat_bind", "NAT bindings"),
+                 ("nat_failed", "NAT port failures"))
+
+
+def _excluded_text(trace: Dict[str, Any]) -> str:
+    excluded = trace.get("excluded") or {}
+    return "".join(f", {fmt_count(excluded[p])} {p.upper()} ports excluded" for p in ("tcp", "udp") if p in excluded)
+
+
+def _trace_finding(trace: Dict[str, Any], holders: Sequence[Dict[str, Any]]) -> str:
+    """The verdict on the burst; a trace stored before findings existed has none to give."""
+    finding = trace.get("finding")
+    if finding is None:
+        return ""
+    burst = fmt_count(trace["burst_ports"])
+    readings = (f"{fmt_count(trace['allocations'])} port allocations and {fmt_count(trace['failures'])} "
+                f"failures in all{_excluded_text(trace)}")
+    if finding == TraceFinding.HOLDER:
+        top = max(holders, key=lambda h: h["allocations"])
+        return f"burst holder: {who(top)}, {fmt_count(top['allocations'])} port allocations"
+    if finding == TraceFinding.NO_BURST:
+        return f"no port allocation burst: {readings}, under the {burst} a burst needs"
+    if trace.get("capture") != KERNEL_CAPTURE:
+        why = "this save captured user-mode sockets only"
+    elif trace.get("truncated"):
+        why = "the read was capped"
+    else:
+        why = f"no single holder reached {burst} allocations"
+    return f"burst holder not confirmed: {why} ({readings})"
 
 
 def _event_findings(events: Sequence[Dict[str, Any]], history: Sequence[Dict[str, Any]],

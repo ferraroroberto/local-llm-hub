@@ -15,7 +15,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 import psutil
 import pytest
@@ -588,6 +588,19 @@ def test_a_time_wait_finding_names_the_waves_port_and_listener(rig):
 
 AFD_GUID = "{E53C6823-7BB8-44BB-90DC-3F86090D48A6}"
 TCPIP_GUID = "{2F07E2EE-15DB-40F1-90EF-9D7BA282188A}"
+WINNAT_GUID = "{66C07ECD-6667-43FC-93F8-05CF07F446EC}"
+HNS_GUID = "{0C885E0D-6EB6-476C-A048-2457EED3A5C1}"
+# What ``netsh int ipv4 show excludedportrange`` prints: 100 + 100 + 60 = 260 ports, the * row too.
+NETSH_EXCLUDED = """Protocol tcp Port Exclusion Ranges
+
+Start Port    End Port
+----------    --------
+     49152       49251
+     49252       49351
+     50000       50059     *
+
+* - Administered port exclusions.
+"""
 
 
 def _etw(provider: str, guid: str, event_id: int, pid: int) -> str:
@@ -623,8 +636,12 @@ class FakeTrace:
     def arm(self, at: float) -> None:
         (self.dir / port_trace.MARKER).write_text(json.dumps({"armed_at": at}), encoding="utf-8")
 
-    def save(self, at: float) -> None:
+    def save(self, at: float, capture: Optional[str] = None) -> None:
+        """A saved file; ``capture`` writes the sidecar the kernel-capture save task leaves beside it."""
         (self.dir / f"trace-{_stamp(at)}.etl").write_bytes(b"")
+        if capture is not None:
+            (self.dir / f"trace-{_stamp(at)}.json").write_text(json.dumps(
+                {"capture": capture, "excluded": {"tcp": NETSH_EXCLUDED, "udp": ""}}), encoding="utf-8-sig")
 
     def query(self, path, start, end, max_events):
         self.queries.append((path.name, start, end))
@@ -811,3 +828,73 @@ def test_nothing_in_the_hub_arms_the_trace_or_changes_a_machine_port_setting():
             for path in (root / folder).rglob("*.py")
             for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1) if forbidden.search(line)]
     assert hits == []
+
+
+def _kernel_trace(rig, tmp_path, xml: str, capture: Optional[str] = "kernel", **cfg) -> Dict:
+    fake = FakeTrace(tmp_path, xml=xml)
+    fake.arm(T0 - 3600)
+    fake.save(T0, capture=capture)
+    pw = _traced(rig, fake)
+    rig.events.append(_event(70, T0 - 4, 4231))
+    pw.tick(_cfg(**{"trace_burst_ports": 50, **cfg}), now=T0 + 30)
+    return {"trace": rig.store.events_since(T0 - 60)[0]["trace"], "reason": _finding(pw, T0 + 30)["reason"]}
+
+
+def test_a_kernel_burst_with_no_user_mode_socket_is_attributed_to_the_nat_component(rig, tmp_path):
+    xml = "".join([_etw("Microsoft-Windows-WinNat", WINNAT_GUID, 1006, 0)] * 60
+                  + [_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1195, 0)] * 3
+                  + [_etw("Microsoft-Windows-Winsock-AFD", AFD_GUID, 1029, 101)] * 5)
+    seen = _kernel_trace(rig, tmp_path, xml)
+    trace = seen["trace"]
+    assert trace["finding"] == "holder" and trace["capture"] == "kernel"
+    assert trace["holders"][0] == {**trace["holders"][0], "pid": None, "name": "WinNAT", "component": True,
+                                   "nat_bind": 60, "allocations": 60}
+    kernel = next(h for h in trace["holders"] if h["name"] == "kernel")
+    assert kernel["pid"] == 0 and kernel["acquire_failed"] == 3
+    assert "burst holder: WinNAT, 60 port allocations" in seen["reason"]
+
+
+def test_a_user_mode_bind_seen_by_afd_and_by_the_transport_counts_once(rig, tmp_path):
+    xml = "".join([_etw("Microsoft-Windows-Winsock-AFD", AFD_GUID, 1029, 101)] * 30
+                  + [_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1396, 101)] * 30
+                  + [_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1191, 4)] * 10)
+    trace = _kernel_trace(rig, tmp_path, xml)["trace"]
+    burst = next(h for h in trace["holders"] if h["pid"] == 101)
+    assert (burst["bind"], burst["acquire"], burst["allocations"]) == (30, 30, 30)
+    assert trace["allocations"] == 40 and trace["finding"] == "no_burst"
+
+
+def test_a_kernel_capture_with_no_burst_says_so_with_its_readings(rig, tmp_path):
+    xml = "".join([_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1191, 4)] * 12
+                  + [_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1050, 4)] * 2
+                  + [_etw("Microsoft-Windows-Host-Network-Service", HNS_GUID, 1026, 3280)])
+    seen = _kernel_trace(rig, tmp_path, xml)
+    assert seen["trace"]["finding"] == "no_burst" and seen["trace"]["excluded"] == {"tcp": 260, "udp": 0}
+    assert ("no port allocation burst: 12 port allocations and 3 failures in all, 260 TCP ports excluded, "
+            "0 UDP ports excluded, under the 50 a burst needs") in seen["reason"]
+    assert next(h for h in seen["trace"]["holders"] if h["name"] == "HNS")["nat_failed"] == 1
+
+
+@pytest.mark.parametrize("capture,cfg,why", [
+    (None, {}, "this save captured user-mode sockets only"),
+    ("kernel", {"trace_max_events": 3}, "the read was capped"),
+])
+def test_a_quiet_trace_that_cannot_speak_for_the_kernel_is_unknown_never_no_burst(rig, tmp_path, capture, cfg, why):
+    xml = "".join([_etw("Microsoft-Windows-Winsock-AFD", AFD_GUID, 1029, 101)] * 3)
+    seen = _kernel_trace(rig, tmp_path, xml, capture=capture, **cfg)
+    assert seen["trace"]["finding"] == "unknown"
+    assert f"burst holder not confirmed: {why} (3 port allocations and 0 failures in all" in seen["reason"]
+    if capture is None:
+        assert "excluded" not in seen["trace"] and seen["trace"]["capture"] is None
+
+
+def test_allocations_spread_with_no_single_holder_are_unknown(rig, tmp_path):
+    xml = "".join(_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1191, pid) * 30 for pid in (101, 202, 303))
+    seen = _kernel_trace(rig, tmp_path, xml)
+    assert seen["trace"]["finding"] == "unknown"
+    assert "burst holder not confirmed: no single holder reached 50 allocations (90 port allocations" in seen["reason"]
+
+
+def test_excluded_port_ranges_are_summed_from_netsh_output():
+    assert port_trace.excluded_ports(NETSH_EXCLUDED) == 260
+    assert port_trace.excluded_ports("The system cannot find the file specified.") == 0
