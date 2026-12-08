@@ -500,9 +500,9 @@ def test_without_the_fleet_script_the_vendored_sender_delivers(tmp_path, monkeyp
     requests = []
     monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout: requests.append(req) or _TelegramReply())
     cfg = dict(settings.DEFAULTS["resource"]["alert"], script=str(tmp_path / "nope.py"))
-    assert real_send("tower: E: stalled", cfg) == (True, None)
+    assert real_send("host-a: E: stalled", cfg) == (True, None)
     assert len(requests) == 1 and "bottok123/sendMessage" in requests[0].full_url
-    assert b"tower: E: stalled" in requests[0].data and b"chat456" in requests[0].data
+    assert b"host-a: E: stalled" in requests[0].data and b"chat456" in requests[0].data
 
 
 def test_a_vendored_sender_failure_is_reported_not_raised(tmp_path, monkeypatch):
@@ -532,7 +532,7 @@ def test_a_gate_records_the_unsent_alert_as_failed_with_the_reason(tmp_path, mon
     store = ResourceStore(tmp_path / "r.sqlite3")
     cfg = dict(settings.DEFAULTS["resource"]["alert"], script=str(tmp_path / "nope.py"))
     gate = resource_alert.AlertGate(store, send=real_send)
-    events = gate.process([{"key": "ram", "state": "alert", "reason": "RAM low"}], cfg, now=T0, host_label="tower")
+    events = gate.process([{"key": "ram", "state": "alert", "reason": "RAM low"}], cfg, now=T0, host_label="host-a")
     assert [(e["delivery"], "no alert channel" in e["error"]) for e in events] == [("failed", True)]
     assert store.alert_state("ram")["last_sent"] is None
 
