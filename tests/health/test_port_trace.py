@@ -1,0 +1,336 @@
+"""The owner-armed socket trace, read for the seconds before a 4231 / 4266.
+
+Each test fakes the trace folder the SYSTEM save task fills and the wevtutil
+query over a saved file, so no ETW session is ever started.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import time
+from pathlib import Path
+from typing import Dict, List, Optional
+
+import pytest
+
+from src.health import port_probe, port_trace, port_watch
+from tests.health import test_port_watch as watch_tests
+from tests.health.test_port_watch import NAMES, RANGES, T0, _cfg, _event
+
+# The port watch's own rig: a fake endpoint table, a temp store and the event list a test fills.
+rig = watch_tests.rig
+
+AFD_GUID = "{E53C6823-7BB8-44BB-90DC-3F86090D48A6}"
+TCPIP_GUID = "{2F07E2EE-15DB-40F1-90EF-9D7BA282188A}"
+WINNAT_GUID = "{66C07ECD-6667-43FC-93F8-05CF07F446EC}"
+HNS_GUID = "{0C885E0D-6EB6-476C-A048-2457EED3A5C1}"
+# What ``netsh int ipv4 show excludedportrange`` prints: 100 + 100 + 60 = 260 ports, the * row too.
+NETSH_EXCLUDED = """Protocol tcp Port Exclusion Ranges
+
+Start Port    End Port
+----------    --------
+     49152       49251
+     49252       49351
+     50000       50059     *
+
+* - Administered port exclusions.
+"""
+
+
+def _etw(provider: str, guid: str, event_id: int, pid: int) -> str:
+    """One event as ``wevtutil qe <file>.etl /lf:true /f:xml`` prints it."""
+    return (f"<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System>"
+            f"<Provider Name='{provider}' Guid='{guid}'/><EventID>{event_id}</EventID><Version>0</Version>"
+            f"<Level>4</Level><TimeCreated SystemTime='2027-01-15T08:00:00.0000000Z'/><EventRecordID>0</EventRecordID>"
+            f"<Execution ProcessID='{pid}' ThreadID='1'/><Channel/><Computer>box</Computer></System></Event>")
+
+
+BURST_XML = "".join(
+    [_etw("Microsoft-Windows-Winsock-AFD", AFD_GUID, 1029, 101)] * 40
+    + [_etw("Microsoft-Windows-Winsock-AFD", AFD_GUID, 1001, 101)] * 38
+    + [_etw("Microsoft-Windows-Winsock-AFD", AFD_GUID, 1000, 202)] * 2
+    + [_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1052, 303)]
+    + [_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1001, 202)] * 5  # TCPIP endpoint create: not counted
+)
+
+
+def _stamp(ts: float) -> str:
+    return time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(ts))
+
+
+class FakeTrace:
+    """The trace folder the owner's SYSTEM task fills, and the wevtutil query over a saved file."""
+
+    def __init__(self, tmp_path, xml=BURST_XML) -> None:
+        self.dir = tmp_path / "port_trace"
+        self.dir.mkdir()
+        self.xml = xml
+        self.queries: List[tuple] = []
+
+    def arm(self, at: float) -> None:
+        (self.dir / port_trace.MARKER).write_text(json.dumps({"armed_at": at}), encoding="utf-8")
+
+    def save(self, at: float, capture: Optional[str] = None) -> None:
+        """A saved file; ``capture`` writes the sidecar the kernel-capture save task leaves beside it."""
+        (self.dir / f"trace-{_stamp(at)}.etl").write_bytes(b"")
+        if capture is not None:
+            (self.dir / f"trace-{_stamp(at)}.json").write_text(json.dumps(
+                {"capture": capture, "excluded": {"tcp": NETSH_EXCLUDED, "udp": ""}}), encoding="utf-8-sig")
+
+    def query(self, path, start, end, max_events):
+        self.queries.append((path.name, start, end))
+        return self.xml
+
+
+def _traced(rig, fake: FakeTrace) -> port_watch.PortWatch:
+    return port_watch.PortWatch(port_probe.PortProbe(rig.table, NAMES.get, RANGES), rig.store,
+                                read_events=lambda lookback: list(rig.events),
+                                trace=port_trace.PortTrace(fake.dir, query=fake.query))
+
+
+def _finding(pw, now: float, event_id: int = 4231) -> Dict:
+    (found,) = [f for f in pw.current(now=now)["findings"] if f["metric"] == f"tcpip_{event_id}"]
+    return found
+
+
+def test_with_no_trace_armed_the_event_says_trace_not_armed_never_no_holder(rig, tmp_path):
+    fake = FakeTrace(tmp_path)
+    pw = _traced(rig, fake)
+    rig.events.append(_event(60, T0 - 5, 4266))
+    pw.tick(_cfg(), now=T0)
+    (stored,) = rig.store.events_since(T0 - 60)
+    assert stored["trace"]["state"] == "not_armed"
+    reason = _finding(pw, T0, 4266)["reason"]
+    assert "trace not armed, so the sub-second holder is not confirmed" in reason
+    assert "holders" not in stored["trace"]  # an empty holder list would read as "nobody"
+    assert fake.queries == []
+
+
+def test_a_trace_armed_only_after_the_event_does_not_cover_it(rig, tmp_path):
+    fake = FakeTrace(tmp_path)
+    fake.arm(T0 - 1)
+    fake.save(T0)
+    pw = _traced(rig, fake)
+    rig.events.append(_event(61, T0 - 5, 4231))
+    pw.tick(_cfg(), now=T0 + 10)
+    assert rig.store.events_since(T0 - 60)[0]["trace"]["state"] == "not_armed"
+
+
+def test_an_armed_trace_names_the_process_that_bound_and_closed_in_the_5s_before_the_event(rig, tmp_path):
+    fake = FakeTrace(tmp_path)
+    fake.arm(T0 - 3600)
+    fake.save(T0 - 7200)  # an older save does not cover the event
+    fake.save(T0 - 2)  # the save the event triggered
+    fake.save(T0 + 600)  # a later save is not the first one after the event
+    pw = _traced(rig, fake)
+    rig.events.append(_event(62, T0 - 4, 4231))
+    pw.tick(_cfg(), now=T0 + 30)
+    assert fake.queries == [(f"trace-{_stamp(T0 - 2)}.etl", T0 - 9, T0 - 4)]
+    (stored,) = rig.store.events_since(T0 - 60)
+    trace = stored["trace"]
+    assert trace["state"] == "ok" and trace["events"] == 81 and not trace["truncated"]
+    top = trace["holders"][0]
+    assert (top["name"], top["bind"], top["close"], top["create"]) == ("burst.exe", 40, 38, 0)
+    assert {h["name"]: h["total"] for h in trace["holders"]} == {"burst.exe": 78, "steady.exe": 2, "dns.exe": 1}
+    found = _finding(pw, T0 + 30)
+    assert "trace, 5 s before the event: burst.exe (40 binds, 38 closes)" in found["reason"]
+    assert "dns.exe (1 reservations)" in found["reason"]
+    assert found["trace"]["state"] == "ok"
+    assert "burst.exe" in pw.current(now=T0 + 30)["block"]["last_event"]["trace_summary"]
+
+
+def test_a_save_that_lands_after_the_first_read_is_read_on_the_next_and_survives_a_restart(rig, tmp_path):
+    fake = FakeTrace(tmp_path)
+    fake.arm(T0 - 3600)
+    pw = _traced(rig, fake)
+    cfg = _cfg()
+    rig.events.append(_event(63, T0 - 4, 4231))
+    pw.tick(cfg, now=T0)
+    assert rig.store.events_since(T0 - 60)[0]["trace"]["state"] == "pending"
+    assert "save after the event not read yet" in _finding(pw, T0)["reason"]
+    fake.save(T0 - 1)
+    pw.tick(cfg, now=T0 + 60)
+    assert rig.store.events_since(T0 - 60)[0]["trace"]["state"] == "ok"
+    assert "burst.exe (40 binds" in _finding(pw, T0 + 60)["reason"]
+
+    reborn = _traced(rig, fake)
+    reborn.load(cfg, now=T0 + 120)
+    reborn.tick(cfg, now=T0 + 120)
+    assert reborn.current(now=T0 + 120)["block"]["last_event"]["trace"]["state"] == "ok"
+    assert len(fake.queries) == 1  # a trace already read is not read again
+
+
+def test_a_save_that_never_lands_reads_not_saved_after_the_wait(rig, tmp_path):
+    fake = FakeTrace(tmp_path)
+    fake.arm(T0 - 3600)
+    pw = _traced(rig, fake)
+    cfg = _cfg(trace_wait_s=120)
+    rig.events.append(_event(64, T0 - 4, 4231))
+    pw.tick(cfg, now=T0)
+    pw.tick(cfg, now=T0 + 60)
+    assert rig.store.events_since(T0 - 60)[0]["trace"]["state"] == "pending"
+    pw.tick(cfg, now=T0 + 120)
+    assert rig.store.events_since(T0 - 60)[0]["trace"]["state"] == "not_saved"
+    assert ("no saved trace covers the event, so the sub-second holder is not confirmed"
+            in _finding(pw, T0 + 120)["reason"])
+
+
+@pytest.mark.parametrize("xml,state,text", [
+    (None, "failed", "could not be read, so the sub-second holder is not confirmed"),
+    ("<Event", "failed", "could not be read, so the sub-second holder is not confirmed"),
+    ("", "ok", "trace held no socket events in the 5 s before the event: not confirmed"),
+])
+def test_an_unreadable_or_empty_trace_is_not_confirmed(rig, tmp_path, xml, state, text):
+    fake = FakeTrace(tmp_path, xml=xml)
+    fake.arm(T0 - 3600)
+    fake.save(T0)
+    pw = _traced(rig, fake)
+    rig.events.append(_event(65, T0 - 4, 4231))
+    pw.tick(_cfg(), now=T0 + 30)
+    assert rig.store.events_since(T0 - 60)[0]["trace"]["state"] == state
+    assert text in _finding(pw, T0 + 30)["reason"]
+
+
+def test_a_read_that_runs_out_of_time_is_timed_out_not_failed(rig, tmp_path):
+    fake = FakeTrace(tmp_path)
+    fake.arm(T0 - 3600)
+    fake.save(T0)
+
+    def slow(path, start, end, max_events):
+        raise port_trace.TraceReadTimeout(512)
+
+    fake.query = slow
+    pw = _traced(rig, fake)
+    rig.events.append(_event(67, T0 - 4, 4231))
+    pw.tick(_cfg(), now=T0 + 30)
+    (stored,) = rig.store.events_since(T0 - 60)
+    assert stored["trace"]["state"] == "timed_out" and stored["trace"]["timeout_s"] == 512
+    assert "holders" not in stored["trace"]
+    assert "reading the saved trace timed out after 512 s, so the sub-second holder is not confirmed" \
+        in _finding(pw, T0 + 30)["reason"]
+
+
+def test_the_read_budget_follows_the_file_size_within_its_floor_and_ceiling(tmp_path):
+    def budget(size_mb: int) -> float:
+        path = tmp_path / f"trace-{size_mb}.etl"
+        with path.open("wb") as fh:
+            fh.truncate(size_mb * 1024 * 1024)
+        return port_trace.read_budget_s(path)
+
+    assert budget(1) == 300
+    assert budget(512) == 512
+    assert budget(4096) == 900
+    assert port_trace.read_budget_s(tmp_path / "gone.etl") == 300
+
+
+def test_wevtutil_running_past_the_budget_raises_a_timeout_carrying_the_budget(tmp_path, monkeypatch):
+    saved = tmp_path / "trace-20270115T080000Z.etl"
+    saved.write_bytes(b"")
+
+    def hang(cmd, **kwargs):
+        assert kwargs["timeout"] == 300
+        raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+
+    monkeypatch.setattr(port_trace.subprocess, "run", hang)
+    with pytest.raises(port_trace.TraceReadTimeout) as caught:
+        port_trace.query_etl(saved, T0 - 9, T0 - 4, 10)
+    assert caught.value.seconds == 300
+
+
+def test_a_trace_read_capped_at_max_events_says_so(rig, tmp_path):
+    fake = FakeTrace(tmp_path)
+    fake.arm(T0 - 3600)
+    fake.save(T0)
+    pw = _traced(rig, fake)
+    rig.events.append(_event(66, T0 - 4, 4231))
+    pw.tick(_cfg(trace_max_events=81), now=T0 + 30)
+    assert "(first 81 events only)" in _finding(pw, T0 + 30)["reason"]
+
+
+def test_trace_events_are_told_apart_by_provider_name_or_guid():
+    nameless = _etw("", AFD_GUID.lower(), 1029, 7) + _etw("", TCPIP_GUID, 1001, 7)
+    per_pid, total = port_trace.parse_counts(nameless)
+    assert total == 1 and per_pid[7]["bind"] == 1 and per_pid[7]["close"] == 0
+
+
+def test_nothing_in_the_hub_arms_the_trace_or_changes_a_machine_port_setting():
+    """Arming the trace and the port settings are the owner's machine-level calls: the hub only reads."""
+    forbidden = re.compile(r"logman|schtasks|ScheduledTask|\bwpr\b|xperf|tracelog|TcpTimedWaitDelay"
+                           r"|set\s+dynamicport", re.IGNORECASE)
+    root = Path(port_trace.__file__).resolve().parents[2]
+    hits = [f"{path.relative_to(root)}:{n}" for folder in ("src/health", "app_web", "tray")
+            for path in (root / folder).rglob("*.py")
+            for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1) if forbidden.search(line)]
+    assert hits == []
+
+
+def _kernel_trace(rig, tmp_path, xml: str, capture: Optional[str] = "kernel", **cfg) -> Dict:
+    fake = FakeTrace(tmp_path, xml=xml)
+    fake.arm(T0 - 3600)
+    fake.save(T0, capture=capture)
+    pw = _traced(rig, fake)
+    rig.events.append(_event(70, T0 - 4, 4231))
+    pw.tick(_cfg(**{"trace_burst_ports": 50, **cfg}), now=T0 + 30)
+    return {"trace": rig.store.events_since(T0 - 60)[0]["trace"], "reason": _finding(pw, T0 + 30)["reason"]}
+
+
+def test_a_kernel_burst_with_no_user_mode_socket_is_attributed_to_the_nat_component(rig, tmp_path):
+    xml = "".join([_etw("Microsoft-Windows-WinNat", WINNAT_GUID, 1006, 0)] * 60
+                  + [_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1195, 0)] * 3
+                  + [_etw("Microsoft-Windows-Winsock-AFD", AFD_GUID, 1029, 101)] * 5)
+    seen = _kernel_trace(rig, tmp_path, xml)
+    trace = seen["trace"]
+    assert trace["finding"] == "holder" and trace["capture"] == "kernel"
+    assert trace["holders"][0] == {**trace["holders"][0], "pid": None, "name": "WinNAT", "component": True,
+                                   "nat_bind": 60, "allocations": 60}
+    kernel = next(h for h in trace["holders"] if h["name"] == "kernel")
+    assert kernel["pid"] == 0 and kernel["acquire_failed"] == 3
+    assert "burst holder: WinNAT, 60 port allocations" in seen["reason"]
+
+
+def test_a_user_mode_bind_seen_by_afd_and_by_the_transport_counts_once(rig, tmp_path):
+    xml = "".join([_etw("Microsoft-Windows-Winsock-AFD", AFD_GUID, 1029, 101)] * 30
+                  + [_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1396, 101)] * 30
+                  + [_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1191, 4)] * 10)
+    trace = _kernel_trace(rig, tmp_path, xml)["trace"]
+    burst = next(h for h in trace["holders"] if h["pid"] == 101)
+    assert (burst["bind"], burst["acquire"], burst["allocations"]) == (30, 30, 30)
+    assert trace["allocations"] == 40 and trace["finding"] == "no_burst"
+
+
+def test_a_kernel_capture_with_no_burst_says_so_with_its_readings(rig, tmp_path):
+    xml = "".join([_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1191, 4)] * 12
+                  + [_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1050, 4)] * 2
+                  + [_etw("Microsoft-Windows-Host-Network-Service", HNS_GUID, 1026, 3280)])
+    seen = _kernel_trace(rig, tmp_path, xml)
+    assert seen["trace"]["finding"] == "no_burst" and seen["trace"]["excluded"] == {"tcp": 260, "udp": 0}
+    assert ("no port allocation burst: 12 port allocations and 3 failures in all, 260 TCP ports excluded, "
+            "0 UDP ports excluded, under the 50 a burst needs") in seen["reason"]
+    assert next(h for h in seen["trace"]["holders"] if h["name"] == "HNS")["nat_failed"] == 1
+
+
+@pytest.mark.parametrize("capture,cfg,why", [
+    (None, {}, "this save captured user-mode sockets only"),
+    ("kernel", {"trace_max_events": 3}, "the read was capped"),
+])
+def test_a_quiet_trace_that_cannot_speak_for_the_kernel_is_unknown_never_no_burst(rig, tmp_path, capture, cfg, why):
+    xml = "".join([_etw("Microsoft-Windows-Winsock-AFD", AFD_GUID, 1029, 101)] * 3)
+    seen = _kernel_trace(rig, tmp_path, xml, capture=capture, **cfg)
+    assert seen["trace"]["finding"] == "unknown"
+    assert f"burst holder not confirmed: {why} (3 port allocations and 0 failures in all" in seen["reason"]
+    if capture is None:
+        assert "excluded" not in seen["trace"] and seen["trace"]["capture"] is None
+
+
+def test_allocations_spread_with_no_single_holder_are_unknown(rig, tmp_path):
+    xml = "".join(_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1191, pid) * 30 for pid in (101, 202, 303))
+    seen = _kernel_trace(rig, tmp_path, xml)
+    assert seen["trace"]["finding"] == "unknown"
+    assert "burst holder not confirmed: no single holder reached 50 allocations (90 port allocations" in seen["reason"]
+
+
+def test_excluded_port_ranges_are_summed_from_netsh_output():
+    assert port_trace.excluded_ports(NETSH_EXCLUDED) == 260
+    assert port_trace.excluded_ports("The system cannot find the file specified.") == 0
