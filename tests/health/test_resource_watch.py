@@ -483,6 +483,60 @@ def test_delivery_failures_are_reported_with_a_reason(tmp_path):
     assert failed[0] is False and "exited 3" in failed[1]
 
 
+class _TelegramReply:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self):
+        return b'{"ok": true}'
+
+
+def test_without_the_fleet_script_the_vendored_sender_delivers(tmp_path, monkeypatch):
+    monkeypatch.setenv(resource_alert.TOKEN_ENV, "tok123")
+    monkeypatch.setenv(resource_alert.CHAT_ENV, "chat456")
+    requests = []
+    monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout: requests.append(req) or _TelegramReply())
+    cfg = dict(settings.DEFAULTS["resource"]["alert"], script=str(tmp_path / "nope.py"))
+    assert real_send("tower: E: stalled", cfg) == (True, None)
+    assert len(requests) == 1 and "bottok123/sendMessage" in requests[0].full_url
+    assert b"tower: E: stalled" in requests[0].data and b"chat456" in requests[0].data
+
+
+def test_a_vendored_sender_failure_is_reported_not_raised(tmp_path, monkeypatch):
+    monkeypatch.setenv(resource_alert.TOKEN_ENV, "tok123")
+    monkeypatch.setenv(resource_alert.CHAT_ENV, "chat456")
+
+    def refuse(req, timeout):
+        raise OSError("network down")
+
+    monkeypatch.setattr("urllib.request.urlopen", refuse)
+    delivered, error = real_send("x", dict(settings.DEFAULTS["resource"]["alert"], script=str(tmp_path / "nope.py")))
+    assert delivered is False and "network down" in error and "tok123" not in error
+
+
+def test_with_no_channel_at_all_the_alert_is_not_sent_and_says_why(tmp_path, monkeypatch):
+    monkeypatch.delenv(resource_alert.TOKEN_ENV, raising=False)
+    monkeypatch.delenv(resource_alert.CHAT_ENV, raising=False)
+    monkeypatch.setattr("urllib.request.urlopen", lambda *a, **k: pytest.fail("nothing may be sent"))
+    delivered, error = real_send("x", dict(settings.DEFAULTS["resource"]["alert"], script=str(tmp_path / "nope.py")))
+    assert delivered is False
+    assert "not sent" in error and resource_alert.TOKEN_ENV in error and "notify script not found" in error
+
+
+def test_a_gate_records_the_unsent_alert_as_failed_with_the_reason(tmp_path, monkeypatch):
+    monkeypatch.delenv(resource_alert.TOKEN_ENV, raising=False)
+    monkeypatch.delenv(resource_alert.CHAT_ENV, raising=False)
+    store = ResourceStore(tmp_path / "r.sqlite3")
+    cfg = dict(settings.DEFAULTS["resource"]["alert"], script=str(tmp_path / "nope.py"))
+    gate = resource_alert.AlertGate(store, send=real_send)
+    events = gate.process([{"key": "ram", "state": "alert", "reason": "RAM low"}], cfg, now=T0, host_label="tower")
+    assert [(e["delivery"], "no alert channel" in e["error"]) for e in events] == [("failed", True)]
+    assert store.alert_state("ram")["last_sent"] is None
+
+
 def test_the_committed_config_documents_the_resource_defaults():
     assert settings.load()["resource"] == settings.DEFAULTS["resource"]
 

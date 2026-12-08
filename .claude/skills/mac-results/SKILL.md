@@ -37,7 +37,7 @@ background it.
    you say.
 3. Finish with one line: `MAC-RESULTS: exit <code>`, using the CLI's own exit
    code (0 delivered, filed or waiting, 1 unreadable, refused, not confirmed, audit unknown or a night's CI result unknown,
-   2 not configured).
+   2 not configured; 0 with an `off - mac_results needs fleet-config` line when fleet-config is absent).
 
 ## Rules
 

@@ -534,6 +534,11 @@ def cli_env(monkeypatch, tmp_path):
     monkeypatch.setenv("MAC_RESULTS_DB_PATH", str(tmp_path / "mac_results.sqlite3"))
     # The delivery tests never reach gh; the nightly-CI stage has its own tests (test_nightly_ci.py).
     monkeypatch.setattr(mr.nightly_ci_issues, "make_gh", lambda: None)
+    # The default send_file.py is the fleet-config checkout beside the repo, which a clean box lacks.
+    default_sender = tmp_path / "default" / "send_file.py"
+    default_sender.parent.mkdir()
+    default_sender.write_text("", encoding="utf-8")
+    monkeypatch.setattr(mr, "_default_send_file", lambda: default_sender)
     return tmp_path / "out" / "status.txt"
 
 
@@ -547,6 +552,22 @@ def test_host_comes_from_the_env_when_not_passed(cli_env, monkeypatch, tmp_path,
     assert seen == ["the-mac"]
     assert "nothing new to deliver" in capsys.readouterr().out
     assert cli_env.read_text() == "0\n"
+
+
+def test_without_fleet_config_the_feature_is_off_not_failed(cli_env, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(mr, "_default_send_file", lambda: tmp_path / "no-fleet-config" / "send_file.py")
+    monkeypatch.setattr(mr, "_ssh_for", lambda host: pytest.fail("the Mac must not be reached when the feature is off"))
+    assert mr.main(["--host", "x"]) == 0
+    out = capsys.readouterr().out
+    assert "off - mac_results needs fleet-config" in out and "setup missing" not in out
+    assert cli_env.read_text() == "0\n"
+
+
+def test_an_explicit_send_file_that_is_missing_is_still_an_error(cli_env, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(mr, "_ssh_for", lambda host: (FakeMac({}), ""))
+    assert mr.main(["--host", "x", "--send-file", str(tmp_path / "nope.py")]) == 2
+    assert "send_file.py not found" in capsys.readouterr().out
+    assert cli_env.read_text() == "2\n"
 
 
 def test_no_host_is_not_configured_and_the_status_file_says_so(cli_env, capsys):

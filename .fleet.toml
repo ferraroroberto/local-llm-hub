@@ -301,6 +301,7 @@ windows_only_ratchet = { src = "scripts/windows_only_ratchet.py", sha = "48db213
 probe_fake_ratchet = { src = "scripts/probe_fake_ratchet.py", sha = "660fa8273ada93f4f4d2c17a2d89deb1031f3c0d", dest = "scripts/probe_fake_ratchet.py" }
 request_timing = { src = "src/request_timing.py", sha = "4952ab7d1b1528548ebedaff72e2222fb0c27447", dest = "src/request_timing.py" }
 poll = { src = "app/webapp/static/_vendored/poll", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/poll" }
+notify      = { src = "src/notify", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/notify" }
 build_info  = { src = "src/build_info.py", sha = "db08b78dabcd817616ca4fc2954035466d2435d7", dest = "src/build_info.py" }
 health_routes = { src = "src/health_routes.py", sha = "732c304a4735d4e654f5acb3b6f53b7db67d47ef", dest = "src/health_routes.py" }
 restart_check = { src = "src/restart_check.py", sha = "f8c2f66eae7a69f3c834386579702ed5b747d7af", dest = "src/restart_check.py" }

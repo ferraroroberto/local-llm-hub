@@ -127,7 +127,7 @@ the socket is loopback. Three wrong passwords in a row from one client send one
 message, built by the vendored `src/login_alert.py`, to the fleet's `attention`
 Telegram chat through `notify_send`, the same transport as the resource watch,
 so this repo holds no bot token or chat id. The message names the app, the
-address and the count, never a password or token. Without the transport script
+address and the count, never a password or token. Without the transport script the vendored `src/notify` sender is used when `.env` sets `LOCAL_LLM_HUB_TELEGRAM_BOT_TOKEN` and `LOCAL_LLM_HUB_TELEGRAM_CHAT_ID`; with neither
 the alert is logged as `unconfigured` at warning level, never dropped silently. State is in memory and a restart clears it.
 
 A missing `config/webapp_config.json` means "nothing configured yet"

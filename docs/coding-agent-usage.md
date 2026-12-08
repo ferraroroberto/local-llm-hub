@@ -170,7 +170,9 @@ The hub sends a weekly per-agent summary and an optional per-agent budget
 alert to Telegram, read from the cached token history above
 (`src/usage/digest.py`, an in-hub loop that ticks every 15 minutes). Delivery
 goes through the fleet `notify_send.py` transport, so the hub holds no bot token
-or chat id. Settings live in `config/usage_digest.json` and are re-read each
+or chat id; a machine without that script falls back to the vendored sender
+and the `LOCAL_LLM_HUB_TELEGRAM_*` settings in `.env` (see `docs/health-watch.md`),
+and with neither the message is not sent and the failure is logged. Settings live in `config/usage_digest.json` and are re-read each
 tick, so a retune needs no restart; state (what was sent, when) is in
 `data/usage_digest_state.json`.
 

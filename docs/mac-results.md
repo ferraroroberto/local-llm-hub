@@ -4,7 +4,7 @@ The nightly Mac platform pass (the `nightly-mac` workflow in `project-scaffoldin
 
 ## What one pass does
 
-`python -m src.fleet.mac_results --host <machine id>` runs one pass and exits:
+`python -m src.fleet.mac_results --host <machine id>` runs one pass and exits. This is a fleet-only feature: it needs the fleet-config checkout beside this repo for `send_file.py`. Without it the pass prints `off - mac_results needs fleet-config ...`, exits 0 and reads neither the Mac nor the host settings; it is off, not failed. An explicit `--send-file` that does not exist is still a configuration error (exit 2).
 
 1. `list` over the read-only key: every run folder under `~/mac-nightly-results/<repo>/<run id>/` with its age and whether `READY` exists. `READY` is the Mac's complete-run marker (`key=value` lines: `run`, `repo`, `sha`, `result`, the legs `unit`, `e2e`, `smoke`, `flaky`, `audit`).
 2. Runs older than the pull window (`--window-days`, default 4, well under the Mac's 14-day prune), runs already recorded as delivered and runs without `READY` are set aside. A run without `READY` is reported as `pending`, never delivered.
@@ -16,7 +16,7 @@ The nightly Mac platform pass (the `nightly-mac` workflow in `project-scaffoldin
 
 The delivered record is the hub's own SQLite file (`mac_results.sqlite3`, in the fleet runtime-data directory for `local-llm-hub`; `MAC_RESULTS_DB_PATH` overrides the file). Nothing is written to the Mac.
 
-`--dry-run` lists and reports what would be delivered, copying, sending and recording nothing. The exit code is 0 when every run met is delivered or legitimately waiting, 1 when the Mac could not be read or a run is `refused`, `not_confirmed`, `audit_unknown`, `ci_unknown`, `ci_refused` or `digest_not_confirmed`, and 2 when the host, key or `send_file.py` is not configured.
+`--dry-run` lists and reports what would be delivered, copying, sending and recording nothing. The exit code is 0 when every run met is delivered or legitimately waiting, 1 when the Mac could not be read or a run is `refused`, `not_confirmed`, `audit_unknown`, `ci_unknown`, `ci_refused` or `digest_not_confirmed`, and 2 when the host, key or an explicit `--send-file` is not configured.
 
 ## The nightly gate: issues, flake ledger, digest
 
@@ -121,7 +121,7 @@ A Job whose outbox accepts the images exits 0 and prints no such line.
 
 Configuration, all in the gitignored `.env`: `MAC_RESULTS_HOST` (the machine id the pass uses when `--host` is not given, so no host name lives in a committed file) and `LOCAL_LLM_HUB_RESULTS_SSH_KEY`.
 
-**Exit code.** A headless `claude -p` exits 0 whatever its pass reported, so the CLI also writes its own exit code to the file named by `MAC_RESULTS_STATUS_FILE` (the `.bat` sets it and deletes any stale copy first) and the `.bat` exits with that code: 0 delivered, waiting or nothing new; 1 Mac unreadable, a run refused or not confirmed; 2 host, key or `send_file.py` not configured. A missing or non-numeric status file is exit 3, "not confirmed", never a pass; if `claude` itself fails, its code is returned. The Jobs tab therefore shows a failed pass as failed, with the CLI's reason in the job log.
+**Exit code.** A headless `claude -p` exits 0 whatever its pass reported, so the CLI also writes its own exit code to the file named by `MAC_RESULTS_STATUS_FILE` (the `.bat` sets it and deletes any stale copy first) and the `.bat` exits with that code: 0 delivered, waiting or nothing new; 1 Mac unreadable, a run refused or not confirmed; 2 host, key or an explicit `--send-file` not configured; a missing default `send_file.py` (no fleet-config beside this repo) is the `off` line, exit 0. A missing or non-numeric status file is exit 3, "not confirmed", never a pass; if `claude` itself fails, its code is returned. The Jobs tab therefore shows a failed pass as failed, with the CLI's reason in the job log.
 
 **Schedule.** The nightly workflow's cron is 02:00 UTC and the Mac is busy until about 05:00 local, so the job runs once after that window and once more later as the retry (a retry resends only what never landed, and prints `nothing new to deliver` when there is nothing). The entry belongs in the owner's `jobs.json`, in the shape of app-launcher's `jobs.sample.json`; the repo does not edit that file:
 

@@ -51,6 +51,8 @@ STATUS_ENV = "MAC_RESULTS_STATUS_FILE"
 # session, so any APP_LAUNCHER_SESSION_ID it carries was inherited from whatever
 # started the launcher and may name an unrelated live chat.
 JOB_ARTIFACT_ENV = "JOB_ARTIFACT_DIR"
+# Printed, with exit 0, when the fleet-config checkout beside this repo is absent: the feature reports fleet results, so it is off there.
+OFF_LINE = "ℹ️ off - mac_results needs fleet-config (send_file.py not found beside this repo); nothing was pulled or sent"
 SESSION_ENV = "APP_LAUNCHER_SESSION_ID"
 
 # The Mac prunes at 14 days; a window well inside that means a run is never
@@ -717,6 +719,11 @@ def _main(argv: Optional[List[str]]) -> int:
         load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
     except ImportError:
         pass
+    send_file = Path(args.send_file) if args.send_file else _default_send_file()
+    if not args.send_file and not send_file.is_file():
+        # A fleet-only feature: without fleet-config beside this repo it is off, which is not a failure.
+        print(OFF_LINE)
+        return 0
     host_id = (args.host or os.environ.get(HOST_ENV, "")).strip()
     if not host_id:
         print(f"❌ setup missing - no host: pass --host or set {HOST_ENV} in .env")
@@ -725,7 +732,6 @@ def _main(argv: Optional[List[str]]) -> int:
     if ssh is None:
         print(f"❌ setup missing - {problem}")
         return 2
-    send_file = Path(args.send_file) if args.send_file else _default_send_file()
     if not send_file.is_file():
         print("❌ setup missing - send_file.py not found; pass --send-file")
         return 2
