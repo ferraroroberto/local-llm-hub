@@ -132,6 +132,7 @@
     "trace_window_s": 5,
     "trace_wait_s": 600,
     "trace_max_events": 200000,
+    "trace_burst_ports": 4096,
     "tcp_percent": {
       "watch": 50,
       "act": 80
