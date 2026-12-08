@@ -186,6 +186,9 @@ def trace_text(event: Dict[str, Any]) -> str:
     trace = event.get("trace")
     if not trace:
         return "no trace reading, so the sub-second holder is not confirmed"
+    if trace["state"] == TraceState.TIMED_OUT:
+        return (f"reading the saved trace timed out after {fmt_count(round(trace.get('timeout_s') or 0))} s, "
+                "so the sub-second holder is not confirmed")
     if trace["state"] != TraceState.OK:
         return _TRACE_STATES.get(trace["state"], f"trace {trace['state']}, so the sub-second holder is not confirmed")
     span = f"{fmt_count(round(trace['to'] - trace['from']))} s before the event"

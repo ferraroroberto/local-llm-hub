@@ -10,6 +10,7 @@ import asyncio
 import copy
 import json
 import re
+import subprocess
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -737,6 +738,52 @@ def test_an_unreadable_or_empty_trace_is_not_confirmed(rig, tmp_path, xml, state
     pw.tick(_cfg(), now=T0 + 30)
     assert rig.store.events_since(T0 - 60)[0]["trace"]["state"] == state
     assert text in _finding(pw, T0 + 30)["reason"]
+
+
+def test_a_read_that_runs_out_of_time_is_timed_out_not_failed(rig, tmp_path):
+    fake = FakeTrace(tmp_path)
+    fake.arm(T0 - 3600)
+    fake.save(T0)
+
+    def slow(path, start, end, max_events):
+        raise port_trace.TraceReadTimeout(512)
+
+    fake.query = slow
+    pw = _traced(rig, fake)
+    rig.events.append(_event(67, T0 - 4, 4231))
+    pw.tick(_cfg(), now=T0 + 30)
+    (stored,) = rig.store.events_since(T0 - 60)
+    assert stored["trace"]["state"] == "timed_out" and stored["trace"]["timeout_s"] == 512
+    assert "holders" not in stored["trace"]
+    assert "reading the saved trace timed out after 512 s, so the sub-second holder is not confirmed" \
+        in _finding(pw, T0 + 30)["reason"]
+
+
+def test_the_read_budget_follows_the_file_size_within_its_floor_and_ceiling(tmp_path):
+    def budget(size_mb: int) -> float:
+        path = tmp_path / f"trace-{size_mb}.etl"
+        with path.open("wb") as fh:
+            fh.truncate(size_mb * 1024 * 1024)
+        return port_trace.read_budget_s(path)
+
+    assert budget(1) == 300
+    assert budget(512) == 512
+    assert budget(4096) == 900
+    assert port_trace.read_budget_s(tmp_path / "gone.etl") == 300
+
+
+def test_wevtutil_running_past_the_budget_raises_a_timeout_carrying_the_budget(tmp_path, monkeypatch):
+    saved = tmp_path / "trace-20270115T080000Z.etl"
+    saved.write_bytes(b"")
+
+    def hang(cmd, **kwargs):
+        assert kwargs["timeout"] == 300
+        raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+
+    monkeypatch.setattr(port_trace.subprocess, "run", hang)
+    with pytest.raises(port_trace.TraceReadTimeout) as caught:
+        port_trace.query_etl(saved, T0 - 9, T0 - 4, 10)
+    assert caught.value.seconds == 300
 
 
 def test_a_trace_read_capped_at_max_events_says_so(rig, tmp_path):
