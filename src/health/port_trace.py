@@ -14,7 +14,8 @@ flushes a trace session, and the hub cannot: the session belongs to an
 administrator. For a new event it finds the first saved file stamped at or
 after the event and counts each process's socket creates, binds, closes and
 port reservations in the ``trace_window_s`` before it, with one ``wevtutil``
-query that reads only those events. Every state other than ``ok`` says the
+query that returns only those events (it still scans the whole file, so its time budget follows the
+file's size). Every state other than ``ok`` says the
 holder is not confirmed; none of them is an all-clear.
 """
 
@@ -40,7 +41,12 @@ logger = logging.getLogger(__name__)
 MARKER = "armed.json"
 SAVED_GLOB = "trace-*.etl"
 _STAMP_FORMAT = "%Y%m%dT%H%M%SZ"
-_QUERY_TIMEOUT_S = 120
+# wevtutil scans a whole saved file whatever the time filter says, so the read's cost follows the
+# file's size, not the 5 s window. A 512 MB file took 117-139 s on a quiet box (about 0.25 s per MB)
+# and runs past 120 s with several gates running; 1 s per MB leaves four times that headroom.
+_SCAN_S_PER_MB = 1.0
+_SCAN_FLOOR_S = 300
+_SCAN_CEILING_S = 900
 
 _AFD = "microsoft-windows-winsock-afd"
 _TCPIP = "microsoft-windows-tcpip"
@@ -64,7 +70,7 @@ COUNTS = ("create", "bind", "close", "reserve", "reserve_failed")
 class TraceState(str, Enum):
     """What the trace could tell about one event; the value is what the stored event keeps.
     Only ``PENDING`` moves on: each event-log read re-reads it until the save lands (``OK``,
-    ``FAILED``) or ``trace_wait_s`` passes (``NOT_SAVED``). The rest are final."""
+    ``FAILED``, ``TIMED_OUT``) or ``trace_wait_s`` passes (``NOT_SAVED``). The rest are final."""
 
     OK = "ok"
     NOT_ARMED = "not_armed"
@@ -72,9 +78,19 @@ class TraceState(str, Enum):
     PENDING = "pending"
     NOT_SAVED = "not_saved"
     FAILED = "failed"
+    TIMED_OUT = "timed_out"
 
 
-# What a query returns: the XML wevtutil printed, or None when the read failed.
+class TraceReadTimeout(Exception):
+    """The read of a saved trace outlasted its budget; ``seconds`` is that budget."""
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__(f"read timed out after {seconds:g} s")
+        self.seconds = seconds
+
+
+# What a query returns: the XML wevtutil printed, or None when the read failed. A read that ran out of
+# its budget raises ``TraceReadTimeout``, so the stored state tells "too slow" from "broken".
 Query = Callable[[Path, float, float, int], Optional[str]]
 NameOf = Callable[[int], str]
 LabelOf = Callable[[int], Optional[str]]
@@ -83,6 +99,15 @@ LabelOf = Callable[[int], Optional[str]]
 def default_dir(store: Optional[PortStore] = None) -> Path:
     """Beside the port watch's own database, so a test's temp store gets a temp trace folder."""
     return (store or PortStore()).path.parent / "port_trace"
+
+
+def read_budget_s(path: Path) -> float:
+    """Seconds one ``wevtutil`` read of ``path`` may take: its size at ``_SCAN_S_PER_MB``, clamped."""
+    try:
+        size_mb = path.stat().st_size / (1024 * 1024)
+    except OSError:
+        size_mb = 0.0
+    return float(min(_SCAN_CEILING_S, max(_SCAN_FLOOR_S, size_mb * _SCAN_S_PER_MB)))
 
 
 def _iso(ts: float) -> str:
@@ -94,15 +119,16 @@ def query_etl(path: Path, start: float, end: float, max_events: int) -> Optional
     The provider is checked by the parser, so the query filters on event id and time only."""
     ids = " or ".join(f"EventID={i}" for i in sorted({event_id for _, event_id in KINDS}))
     query = f"*[System[({ids}) and TimeCreated[@SystemTime>='{_iso(start)}' and @SystemTime<='{_iso(end)}']]]"
+    budget = read_budget_s(path)
     try:
         result = subprocess.run(
             ["wevtutil", "qe", str(path), "/lf:true", f"/q:{query}", "/f:xml", f"/c:{max_events}"],
             capture_output=True, text=True, encoding="oem", errors="replace",
-            timeout=_QUERY_TIMEOUT_S, creationflags=NO_WINDOW,
+            timeout=budget, creationflags=NO_WINDOW,
         )
     except subprocess.TimeoutExpired:
-        logger.info("ℹ️ port trace: reading %s timed out after %s s", path.name, _QUERY_TIMEOUT_S)
-        return None
+        logger.info("ℹ️ port trace: reading %s timed out after %g s", path.name, budget)
+        raise TraceReadTimeout(budget) from None
     except OSError as exc:
         logger.info("ℹ️ port trace: reading %s failed to start: %s", path.name, exc)
         return None
@@ -187,7 +213,10 @@ class PortTrace:
             waited = now - event["ts"]
             state = TraceState.PENDING if waited < float(ports["trace_wait_s"]) else TraceState.NOT_SAVED
             return {**out, "state": state.value}
-        xml_text = self._query(path, out["from"], out["to"], int(ports["trace_max_events"]))
+        try:
+            xml_text = self._query(path, out["from"], out["to"], int(ports["trace_max_events"]))
+        except TraceReadTimeout as exc:
+            return {**out, "state": TraceState.TIMED_OUT.value, "file": path.name, "timeout_s": exc.seconds}
         if xml_text is None:
             return {**out, "state": TraceState.FAILED.value, "file": path.name}
         try:

@@ -113,7 +113,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\port_trace.ps1 -Ar
 
 `scripts/port_trace.ps1 -Arm` starts the circular ETW session `LlmHubPortTrace`, capped at 512 MB (`-MaxMB`): the Winsock AFD provider (keyword `0x4`: socket create, bind and close, TCP and UDP alike, plus every send and receive, which is why the cap matters) and the TCPIP provider (keywords `0x8` bind and `0x80` diagnosis: port reservations). It registers the task `LlmHubPortTraceSave`, which runs as SYSTEM on every Tcpip 4231 or 4266 and at startup: it stops the session, moves its file into `port_trace/` beside the port watch's database as `trace-<UTC stamp>.etl`, starts the session again and keeps the newest five saves (`-Keep`). It writes `port_trace/armed.json`, the marker the hub reads, and prints the folder. Disarm with the same command and `-Disarm`: it stops the session, removes the task and the marker, and keeps the saved traces. Neither touches a port range, `TcpTimedWaitDelay` or any other machine setting.
 
-When a **new** `4231` or `4266` is read, the watch looks for the first saved trace stamped at or after the event and counts, per process, the AFD socket creates (event 1000), binds (1029, 1030) and closes (1001) and the TCPIP port reservations (1052, 1054; 1053 failed) in the `trace_window_s` (5 s) before it, with one `wevtutil qe <file> /lf:true` query filtered on event id and time, so only those events are read (`src/health/port_trace.py`). It stores the `trace` on the event, beside its snapshot and peak, and the event text ends with it: `trace, 5 s before the event: python.exe (local-llm-hub: -m pytest) (16,010 binds, 15,990 closes)`. The state says what the trace could tell:
+When a **new** `4231` or `4266` is read, the watch looks for the first saved trace stamped at or after the event and counts, per process, the AFD socket creates (event 1000), binds (1029, 1030) and closes (1001) and the TCPIP port reservations (1052, 1054; 1053 failed) in the `trace_window_s` (5 s) before it, with one `wevtutil qe <file> /lf:true` query filtered on event id and time, so only those events are returned (`src/health/port_trace.py`). It stores the `trace` on the event, beside its snapshot and peak, and the event text ends with it: `trace, 5 s before the event: python.exe (local-llm-hub: -m pytest) (16,010 binds, 15,990 closes)`. The state says what the trace could tell:
 
 | `trace.state` | Event text |
 | --- | --- |
@@ -122,6 +122,9 @@ When a **new** `4231` or `4266` is read, the watch looks for the first saved tra
 | `pending` | The save after the event has not landed yet; re-read on each event-log read for `trace_wait_s` (600 s) |
 | `not_saved` | Armed, but no saved trace covers the event after `trace_wait_s` |
 | `failed` | The saved trace could not be read |
+| `timed_out` | The read outlasted its budget (`timeout_s` on the trace): `reading the saved trace timed out after N s`; final, never folded into `failed` |
+
+`wevtutil` scans the whole saved file whatever the time filter, so the read's budget follows the file's size (1 s per MB, never under 300 s or over 900 s): a 512 MB save gets 512 s, about four times what a read took on a quiet box.
 
 Every state but an `ok` read that found events says the sub-second holder is **not confirmed**; none of them reads "no holder". A trace event's process id is the process that made the call, so a holder that has exited since reads `pid N`. `ports.last_event` carries the `trace` and a `trace_summary`.
 
