@@ -17,7 +17,11 @@ from fastapi import APIRouter, HTTPException, Request
 
 from src import password
 from src.fsio.runtime_files import file_handler, make_dirs
-from src.health.resource_alert import DEFAULT_SCRIPT, fallback_configured, send_via_notify_script
+from src.health.resource_alert import (
+    DEFAULT_SCRIPT,
+    fallback_configured,
+    send_via_notify_script,
+)
 from src.login_alert import build_login_alert
 from src.login_lockout import LoginLockout, retry_after_header
 from src.runtime_data import runtime_data_dir
