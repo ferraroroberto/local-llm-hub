@@ -801,6 +801,7 @@ async def config_drift_sync_loop() -> None:
                     if not address:
                         continue
                     try:
+                        # hub-client-id-exempt: a peer hub's build probe, not a feature call
                         r = await get_async_client().get(
                             f"http://{address}:{hub_port()}/admin/api/version",
                             timeout=5.0,

@@ -661,6 +661,7 @@ async def peer_health(
     base = f"http://{address}:{hub_port()}"
     try:
         # Shared pooled client — see services.langfuse_health().
+        # hub-client-id-exempt: a peer hub liveness probe
         r = await get_async_client().get(f"{base}/health", timeout=timeout_s)
         result: Dict[str, Any] = {
             "reachable": r.status_code < 500,
@@ -682,6 +683,7 @@ async def peer_health(
     result["git_sha_match"] = None
     if result["reachable"]:
         try:
+            # hub-client-id-exempt: a peer hub build probe, not a feature call
             v = await get_async_client().get(f"{base}/admin/api/version", timeout=timeout_s)
             remote_sha = v.json().get("git_sha") if v.status_code < 500 else None
             result["remote_git_sha"] = remote_sha

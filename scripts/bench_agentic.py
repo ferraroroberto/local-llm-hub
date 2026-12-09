@@ -198,6 +198,7 @@ def _measure_ttft(base: str, model: str, body: Dict[str, Any],
     t0 = time.perf_counter()
     try:
         with httpx.Client(timeout=timeout) as client:
+            # hub-client-id-exempt: a benchmark that measures the hub, not a feature of any app
             with client.stream("POST", f"{base}/v1/chat/completions",
                                json=stream_body) as r:
                 r.raise_for_status()
@@ -253,6 +254,7 @@ def call_once(base: str, model: str, item: Dict[str, Any], max_tokens: int,
     t0 = time.perf_counter()
     try:
         with httpx.Client(timeout=timeout) as client:
+            # hub-client-id-exempt: a benchmark that measures the hub, not a feature of any app
             r = client.post(f"{base}/v1/chat/completions", json=body)
             r.raise_for_status()
             data = r.json()

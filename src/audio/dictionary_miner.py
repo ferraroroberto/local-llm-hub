@@ -45,6 +45,9 @@ _DEFAULTS: Dict[str, Any] = {
     "llm_model": "claude-haiku-5-5",
 }
 
+# Names this feature on the hub's request rows (the hub reads X-Client-Id for attribution).
+_CLIENT_ID_HEADERS = {"X-Client-Id": "local-llm-hub/dictionary-miner"}
+
 # None of these four were measured: they predate their names and are kept as
 # they were, so treat each as a guess rather than a derived budget.
 # Seconds to wait on the session-API bulk transcript export (loopback, one
@@ -249,7 +252,9 @@ async def llm_cluster_replacements(
     base = hub_base_url.rstrip("/")
     try:
         async with httpx.AsyncClient(timeout=_LLM_CLUSTER_TIMEOUT_S) as client:
-            resp = await client.post(f"{base}/v1/messages", json=payload)
+            resp = await client.post(
+                f"{base}/v1/messages", json=payload, headers=_CLIENT_ID_HEADERS
+            )
             resp.raise_for_status()
             data = resp.json()
     except httpx.HTTPError as exc:
