@@ -73,6 +73,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 # the first ingress hostname.
 TUNNEL_CONFIG_PATH = PROJECT_ROOT / "config" / "cloudflared.yml"
 
+# Names the tray on the hub's request rows (the hub reads X-Client-Id for attribution).
+_CLIENT_ID_HEADERS = {"X-Client-Id": "local-llm-hub/tray"}
+
 # How long a tray-started model gets to open its port before the toast gives up
 # on it, seconds: room for a large GGUF to load from disk (not measured; the
 # value predates this name and is kept as is).
@@ -540,7 +543,7 @@ class TrayApp:
         """
         url = self.hub.base_url() + path
         try:
-            r = httpx.request(method, url, timeout=15.0)
+            r = httpx.request(method, url, headers=_CLIENT_ID_HEADERS, timeout=15.0)
         except httpx.HTTPError as exc:
             return False, f"hub unreachable: {exc}", None
         try:

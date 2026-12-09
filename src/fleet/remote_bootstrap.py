@@ -114,6 +114,7 @@ async def _poll_health(host_id: str) -> Dict[str, Any]:
     client = get_async_client()
     while time.monotonic() < deadline:
         try:
+            # hub-client-id-exempt: a peer hub liveness probe
             r = await client.get(f"{base}/health", timeout=3.0)
             if r.status_code < 500:
                 return {"reachable": True, "address": base}

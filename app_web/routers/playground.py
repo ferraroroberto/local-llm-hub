@@ -29,6 +29,9 @@ from ._helpers import IDENTITY_ENCODING
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
+# Names this feature on the hub's request rows (the hub reads X-Client-Id for attribution).
+_CLIENT_ID_HEADERS = {"X-Client-Id": "local-llm-hub/playground-speech"}
+
 # Per-request ceilings (seconds) on the loopback calls into the hub itself. They
 # are deliberately generous upper bounds, not measured latencies: the hub (not
 # this proxy) owns the real per-backend limits, so the proxy only has to avoid
@@ -263,7 +266,9 @@ async def playground_speak(
 
     if stream:
         client = get_async_client()
-        stream_cm = client.stream("POST", url, json=payload, timeout=_SPEECH_TIMEOUT_S)
+        stream_cm = client.stream(
+            "POST", url, json=payload, headers=_CLIENT_ID_HEADERS, timeout=_SPEECH_TIMEOUT_S
+        )
         try:
             upstream = await stream_cm.__aenter__()
         except httpx.HTTPError as exc:

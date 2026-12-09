@@ -50,6 +50,7 @@ _FLEURS = "https://huggingface.co/datasets/google/fleurs/resolve/main/data/{lang
 _SRC_LANG, _REF_LANG = "es_419", "en_us"
 _WINDOW_S = 15.0  # Canary's fixed decode window; longer clips take the VAD path
 _SAMPLE_RATE = 16000
+_CLIENT_ID_HEADERS = {"X-Client-Id": "local-llm-hub/canary-preflight"}  # names this caller on the hub's request rows
 _SEED = 920  # fixed so a re-run picks the same clips
 _HUB_TIMEOUT_S = 600.0  # the first whisper_translate call loads the model on demand
 _POLISH_PROMPT = (
@@ -154,7 +155,9 @@ def _polish(base: str, model: str, es_text: str, think: bool) -> str:
         # A translate+polish call needs no reasoning; with it on, one clip took 140 s
         # and a capped reply came back as the model's reasoning instead of a translation.
         body["chat_template_kwargs"] = {"enable_thinking": False}
-    resp = httpx.post(f"{base}/v1/chat/completions", json=body, timeout=_HUB_TIMEOUT_S)
+    resp = httpx.post(
+        f"{base}/v1/chat/completions", json=body, headers=_CLIENT_ID_HEADERS, timeout=_HUB_TIMEOUT_S
+    )
     resp.raise_for_status()
     return str(resp.json()["choices"][0]["message"]["content"]).strip()
 
