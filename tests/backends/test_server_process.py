@@ -105,3 +105,19 @@ def test_port_and_base_url_default_unchanged(write_config, monkeypatch):
         monkeypatch.setattr(host_profile, "CONFIG_PATH", original_config_path)
         host_profile._CONFIG_CACHE.clear()
         importlib.reload(server_process)
+
+
+def test_is_reachable_is_true_only_for_a_200_health_answer(monkeypatch):
+    class _Client:
+        def __init__(self, outcome):
+            self.outcome = outcome
+
+        def get(self, url, **_kwargs):
+            assert url.endswith("/health")
+            if isinstance(self.outcome, Exception):
+                raise self.outcome
+            return SimpleNamespace(status_code=self.outcome)
+
+    for outcome, expected in ((200, True), (503, False), (ConnectionError("down"), False)):
+        monkeypatch.setattr(server_process, "get_sync_client", lambda o=outcome: _Client(o))
+        assert server_process.is_reachable() is expected
