@@ -471,13 +471,15 @@ baseline = ".ratchets/dead-code.json"
 # gate. Rules: no-window (the hub runs windowless under pythonw on Windows),
 # logging-not-print (the hub, app_web and tray are library code), no-drive-path
 # (a drive-letter literal breaks the Linux and macOS satellites), password-input-vendored
-# (a password input outside _vendored/sign-in/ is a bespoke sign-in). secret-compare and
-# git-wrapper stay off: the hub has no shared constant-time-compare or git-run helper.
+# (a password input outside _vendored/sign-in/ is a bespoke sign-in), hub-client-id (a
+# feature's hub call sends X-Client-Id; liveness probes and benchmarks carry the
+# `# hub-client-id-exempt: <reason>` marker). secret-compare and git-wrapper stay off:
+# the hub has no shared constant-time-compare or git-run helper.
 # Procedure + limits: project-scaffolding docs/conventions-ratchet.md.
 [conventions_ratchet]
 enabled     = true
 baseline    = ".ratchets/conventions.json"
-rules       = ["no-window", "logging-not-print", "no-drive-path", "password-input-vendored", "nav-standalone-head", "login-lockout", "subprocess-timeout", "browser-per-iteration", "state-literal", "state-set-repeat", "state-write", "host-identity", "path-sep", "launcher-tmp-ignored"]
+rules       = ["no-window", "logging-not-print", "no-drive-path", "password-input-vendored", "nav-standalone-head", "login-lockout", "subprocess-timeout", "browser-per-iteration", "state-literal", "state-set-repeat", "state-write", "host-identity", "path-sep", "launcher-tmp-ignored", "hub-client-id"]
 exclude     = ["vendor/**", "data/**", "models/**"]
 print_paths = ["src/", "app_web/", "tray/"]
 
