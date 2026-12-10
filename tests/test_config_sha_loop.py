@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import subprocess
+import threading
 import time
 from types import SimpleNamespace
 from typing import List
@@ -18,6 +19,7 @@ import pytest
 
 from app_web.routers import version as version_router
 from src import config_write as cw
+from src.concurrency.pools import HOT_POLL
 from tests._worker_loop import run_on_worker_thread as _run
 
 _SLOW_GIT_S = 0.4
@@ -25,8 +27,19 @@ _SLOW_GIT_S = 0.4
 _MAX_LOOP_GAP_S = 0.2
 
 
+def _drain_hot_poll() -> None:
+    """Wait for every call already on the pool: all its workers meet at one barrier."""
+    size = HOT_POLL._max_workers
+    barrier = threading.Barrier(size)
+    for done in [HOT_POLL.submit(barrier.wait, 10) for _ in range(size)]:
+        done.result(timeout=15)
+
+
 @pytest.fixture
 def slow_git(monkeypatch: pytest.MonkeyPatch) -> List[tuple]:
+    # A background refresh an earlier test left running would otherwise write
+    # the real sha over the empty cache set below.
+    _drain_hot_poll()
     calls: List[tuple] = []
 
     def fake_git(*args: str, **_kw: object) -> subprocess.CompletedProcess:
@@ -37,6 +50,18 @@ def slow_git(monkeypatch: pytest.MonkeyPatch) -> List[tuple]:
     monkeypatch.setattr(cw, "_git", fake_git)
     monkeypatch.setattr(cw, "_sha_cache", (0.0, ""))
     return calls
+
+
+@pytest.fixture
+def late_refresh(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A refresh an earlier test started, still running when this one begins."""
+    monkeypatch.setattr(cw, "_sha_cache", cw._sha_cache)
+
+    def write() -> None:
+        time.sleep(_SLOW_GIT_S / 4)
+        cw._sha_cache = (time.monotonic(), "late000")
+
+    HOT_POLL.submit(write)
 
 
 async def _longest_loop_gap(work) -> float:
@@ -67,6 +92,16 @@ def test_a_cache_miss_does_not_block_the_loop(slow_git: List[tuple]) -> None:
         return await _longest_loop_gap(cw.config_sha_async)
 
     assert _run(scenario(), timeout=10) < _MAX_LOOP_GAP_S
+    assert len(slow_git) == 1
+
+
+def test_a_refresh_left_running_by_an_earlier_test_is_not_read(
+        late_refresh: None, slow_git: List[tuple]) -> None:
+    async def scenario() -> str:
+        await asyncio.sleep(_SLOW_GIT_S / 2)
+        return await cw.config_sha_async()
+
+    assert _run(scenario(), timeout=10) == "abc1234"
     assert len(slow_git) == 1
 
 
