@@ -9,7 +9,7 @@ Two image backends exist, and ``/v1/images/generations`` dispatches on
 * ``gemini`` — Google's Imagen, driven through the Antigravity CLI's agentic
   tool harness (there is no Nano Banana picker model). A
   subscription path with no local process.
-* ``comfyui`` — FLUX.1 [dev] on this host's own GPU. An ordinary
+* ``comfyui`` — a local FLUX model on this host's own GPU. An ordinary
   ``models.yaml`` backend process, so it goes through the on-demand lifecycle:
   the first request spawns ComfyUI and waits for it, and the idle
   watchdog unloads it again.
