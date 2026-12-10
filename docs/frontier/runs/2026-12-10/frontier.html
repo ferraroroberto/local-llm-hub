@@ -396,7 +396,7 @@
       "license": "Gemma",
       "fits_vram": true,
       "frontier": true,
-      "primary_use": "Incumbent workhorse — transcripts, documents, deep agentic, EN↔ES↔CA",
+      "primary_use": "Incumbent workhorse — transcripts, documents, deep agentic, EN/ES/CA",
       "note": "Still the standout 16 GB-class model as of late November 2026. Tie with Qwen 3.6 35B-A3B persists through twelve consecutive runs. Mistral Large 4's 'Ecosystem Open-Weight License' reseller/MaaS-hosting carve-out is now independently confirmed (secondary coverage, exact clause wording still unread) — doesn't change the hardware verdict, still 1.8-3.9x over the ~144 GB combined budget. Nemotron 3.5 Bolt still has zero Spanish/Catalan benchmark data anywhere, including NVIDIA's own technical report for the related E4B checkpoint. Two new entrants sourced and dropped this window: Hermes 4.3 36B (English-only per its own HF model card — disqualified outright by the 25%-weighted multilingual axis) and Tencent Hy4 Flash (220B/12B active, Q4_K_M ~157 GB — oversized). Qwen4-Max launched closed-weight 2026-11-16, not eligible. GLM-5.3-Flash, Nemotron 3 Super, Qwen3.8-Flash-Next, Nemotron 3.5 Lightning, GLM-5.2/5.3, Kimi K3 (and K3.1 Pro), DeepSeek V4 Pro, DeepSeek V4.1 Flash, Nemotron 3 Ultra, Muse Spark Open, Ripple-65B Preview stay confirmed NO-GOs."
     },
     {
@@ -415,7 +415,7 @@
       "fits_vram": true,
       "frontier": true,
       "primary_use": "Tied with Gemma 4 26B MoE — agentic, long-doc, 201-language multilingual",
-      "note": "Released 2026-04-16; still the newest locally-runnable Apache-2.0 MoE at this VRAM class as of late November 2026. Composite within ~1% of Gemma 4 26B → tie stands."
+      "note": "Released 2026-04-16; still the newest locally-runnable Apache-2.0 MoE at this VRAM class as of late November 2026. Composite within ~1% of Gemma 4 26B to tie stands."
     },
     {
       "id": "hermes43-36b",
@@ -505,7 +505,7 @@
       "fits_vram": false,
       "frontier": false,
       "primary_use": "—",
-      "note": "New this window (early Nov 2026) — a Qwen3.8-27B fine-tune targeting reduced political-topic refusal rate (22%→0.9% on Nous's own eval); general capability (Hermes Bench) unchanged within noise (65.77→65.60). No quality-axis improvement over the already-dominated base Qwen3.8-27B (dense, loses the decode-speed race to the tier-B MoE leaders by ~3-4x). Not actionable."
+      "note": "New this window (early Nov 2026) — a Qwen3.8-27B fine-tune targeting reduced political-topic refusal rate (22% to 0.9% on Nous's own eval); general capability (Hermes Bench) unchanged within noise (65.77 to 65.60). No quality-axis improvement over the already-dominated base Qwen3.8-27B (dense, loses the decode-speed race to the tier-B MoE leaders by ~3-4x). Not actionable."
     },
     {
       "id": "muse-spark-open",
@@ -721,7 +721,7 @@
       "fits_vram": false,
       "frontier": false,
       "primary_use": "—",
-      "note": "Dominated by Gemma 4 26B MoE: same family, higher quality, ~6× faster decode thanks to MoE."
+      "note": "Dominated by Gemma 4 26B MoE: same family, higher quality, ~6x faster decode thanks to MoE."
     },
     {
       "id": "qwen35-35b-moe",
@@ -910,7 +910,7 @@
       "name": "Parakeet Ultra (Mac ANE)",
       "params": "0.6B",
       "vram_gb": 2,
-      "rtfx": "126.7× measured (M-series ANE, test-clean) — parity with v3",
+      "rtfx": "126.7x measured (M-series ANE, test-clean) — parity with v3",
       "languages": "25 incl. EN/ES (same as v3)",
       "translate": false,
       "license": "NVIDIA-derivative (exact terms unverified) / MIT (FluidAudio runtime)",
@@ -924,7 +924,7 @@
       "params": "1B (FastConformer encoder + Transformer decoder)",
       "vram_gb": 2.2,
       "rtfx": "8.3 median measured locally (Mac Mini M4 ANE, #920/PR #990, 2026-11-07)",
-      "languages": "25 European incl. EN/ES (transcribe); EN ↔ 24 European incl. ES (translate)",
+      "languages": "25 European incl. EN/ES (transcribe); EN / 24 European incl. ES (translate)",
       "translate": true,
       "license": "CC-BY-4.0",
       "role": "tested-no-swap",
@@ -949,7 +949,7 @@
       "name": "NVIDIA Nemotron 3.5 Transcribe Lite",
       "params": "0.6B-class (ASR encoder + CTC timestamp head, no LLM decoder)",
       "vram_gb": 1.5,
-      "rtfx": "~540× est. (FluidAudio's own benchmark: a 49.5-min meeting in ~5.5s on an M5 Pro)",
+      "rtfx": "~540x est. (FluidAudio's own benchmark: a 49.5-min meeting in ~5.5s on an M5 Pro)",
       "languages": "unclear — inherits from Nemotron 3.5 Transcribe's lineage but Spanish coverage is not independently confirmed for this lite variant",
       "translate": false,
       "license": "OpenMDW-1.1 (tentative)",
@@ -962,13 +962,13 @@
       "name": "NVIDIA Nemotron 3.5 ASR Streaming 0.6B (StreamingNemotronMultilingualAsrManager)",
       "params": "0.6B",
       "vram_gb": 2,
-      "rtfx": "TBD (domain) — LibriSpeech WER 19.77%→18.68% with biasing enabled per FluidAudio's own PR benchmark",
+      "rtfx": "TBD (domain) — LibriSpeech WER 19.77% to 18.68% with biasing enabled per FluidAudio's own PR benchmark",
       "languages": "40 locales incl. EN/ES (19 'transcription-ready')",
       "translate": false,
       "license": "OpenMDW-1.1",
       "role": "watch",
       "tagline": "PRIORITY WATCH — decode-time, insertion-capable vocabulary biasing confirmed shipped 2026-09-10, untested locally",
-      "note": "UPGRADED PRIORITY this window following direct verification against github.com/FluidInference/FluidAudio: PR #866 ('feat(asr/nemotron): decode-time custom vocabulary biasing, no CTC head required') merged 2026-08-19, shipped in release v0.15.7 (2026-09-10). This is genuine decode-time shallow-fusion biasing for this exact model's streaming ASR path — distinct from, and more capable than, Parakeet TDT's post-hoc CTC rescorer (#401), because it can INSERT a vocabulary term the decoder would otherwise drop, not just swap an emitted word for one. The PR's own reviewer notes confirm Parakeet's sliding-window CTC path is untouched by this change. Measured generically (Earnings22-kws keyword recall 39.3%→59.7%, LibriSpeech WER 19.77%→18.68%) but NEVER tested against this project's own 'Claude Code'/'YOLO' jargon corpus. Per local-findings.md's re-open-trigger contract, this satisfies the clause for 'an alternative Parakeet checkpoint/architecture exposing such a hook' — but the contract also requires re-measurement on the same corpus before any verdict upgrade, which has not happened. Verdict stays `watch`, not `upgrade`; the concrete next step is a local pre-flight test, the same pattern #920/PR #990 followed for Canary-1b-v2."
+      "note": "UPGRADED PRIORITY this window following direct verification against github.com/FluidInference/FluidAudio: PR #866 ('feat(asr/nemotron): decode-time custom vocabulary biasing, no CTC head required') merged 2026-08-19, shipped in release v0.15.7 (2026-09-10). This is genuine decode-time shallow-fusion biasing for this exact model's streaming ASR path — distinct from, and more capable than, Parakeet TDT's post-hoc CTC rescorer (#401), because it can INSERT a vocabulary term the decoder would otherwise drop, not just swap an emitted word for one. The PR's own reviewer notes confirm Parakeet's sliding-window CTC path is untouched by this change. Measured generically (Earnings22-kws keyword recall 39.3% to 59.7%, LibriSpeech WER 19.77% to 18.68%) but NEVER tested against this project's own 'Claude Code'/'YOLO' jargon corpus. Per local-findings.md's re-open-trigger contract, this satisfies the clause for 'an alternative Parakeet checkpoint/architecture exposing such a hook' — but the contract also requires re-measurement on the same corpus before any verdict upgrade, which has not happened. Verdict stays `watch`, not `upgrade`; the concrete next step is a local pre-flight test, the same pattern #920/PR #990 followed for Canary-1b-v2."
     },
     {
       "id": "cohere-transcribe",
@@ -1027,13 +1027,13 @@
       "name": "Parakeet TDT v3 (Mac ANE)",
       "params": "0.6B",
       "vram_gb": 2,
-      "rtfx": "128.6× measured (ANE, fleet benchmark #343)",
+      "rtfx": "128.6x measured (ANE, fleet benchmark #343)",
       "languages": "25 incl. EN/ES",
       "translate": false,
       "license": "NVIDIA (weights) / MIT (FluidAudio runtime)",
       "role": "dropped",
       "tagline": "Superseded 2026-10-02 (#640) — Ultra is now the incumbent",
-      "note": "Was the incumbent 2026-07-22 through 2026-10-02 (#350 → #640). Dominated on generic accuracy by its own Ultra successor and formally replaced in config/models.yaml. Retained here for historical completeness."
+      "note": "Was the incumbent 2026-07-22 through 2026-10-02 (#350 to #640). Dominated on generic accuracy by its own Ultra successor and formally replaced in config/models.yaml. Retained here for historical completeness."
     },
     {
       "id": "granite-speech-5-turbo-ctc",
@@ -1110,7 +1110,7 @@
       "translate": true,
       "license": "MIT",
       "role": "alt",
-      "tagline": "Use for ES → EN single-pass translation",
+      "tagline": "Use for ES to EN single-pass translation",
       "note": "Higher accuracy than Turbo and supports task=translate. Fallback for workload G when the LLM slot is busy. Canary-1b-v2 is a purpose-built alternative to this architecture — a comparison is one of the open items in §7.2/§9."
     },
     {
@@ -1145,7 +1145,7 @@
       "id": "single",
       "label": "Architecture (i) — Single-model (repurposed ASR decoder)",
       "headline": "faster-whisper Large v3 with task=translate",
-      "pros": "Simplest pipeline, ~2 GB VRAM, ~30× realtime, single pass",
+      "pros": "Simplest pipeline, ~2 GB VRAM, ~30x realtime, single pass",
       "cons": "Literal English output. No style polish, no summarization, occasional idiom loss.",
       "verdict": "Fallback when LLM slot is occupied",
       "primary": false
@@ -1153,7 +1153,7 @@
     {
       "id": "two-stage",
       "label": "Architecture (ii) — Two-stage",
-      "headline": "faster-whisper Turbo (ES) → Gemma 4 26B MoE (translate + polish + disfluency)",
+      "headline": "faster-whisper Turbo (ES) to Gemma 4 26B MoE (translate + polish + disfluency)",
       "pros": "Higher quality, context-aware translation, polishing + filler removal in same LLM call. Catalan extension comes free.",
       "cons": "~15 GB VRAM total — fast-lane model drops out for batches.",
       "verdict": "Default for batch audio translation",
@@ -1162,8 +1162,8 @@
     {
       "id": "canary-single",
       "label": "Architecture (iii) — Canary-1b-v2 native speech translation",
-      "headline": "NVIDIA Canary-1b-v2 via FluidAudio ANE: direct ES audio → EN text, one model, one pass",
-      "pros": "Purpose-built speech translator (not a repurposed ASR decoder) with pause-aligned long-form decoding; runs on the exact Mac Mini ANE infrastructure already serving the transcribe role; CC-BY-4.0; EN ↔ 24 languages incl. ES; locally measured 7x faster than whisper_translate with higher reliability (#920/PR #990).",
+      "headline": "NVIDIA Canary-1b-v2 via FluidAudio ANE: direct ES audio to EN text, one model, one pass",
+      "pros": "Purpose-built speech translator (not a repurposed ASR decoder) with pause-aligned long-form decoding; runs on the exact Mac Mini ANE infrastructure already serving the transcribe role; CC-BY-4.0; EN / 24 languages incl. ES; locally measured 7x faster than whisper_translate with higher reliability (#920/PR #990).",
       "cons": "Loses to the two-stage default on BLEU (25.4 vs 32.6, measured on 16 FLEURS clips); no hub-side server exists yet; not tested on spontaneous dictation (only read FLEURS speech so far — still true as of this run).",
       "verdict": "Tested locally 2026-11-07 (#920/PR #990) — beats whisper_translate but not the two-stage default; no swap planned. See docs/frontier/local-findings.md",
       "primary": false
@@ -1412,8 +1412,8 @@ function App() {
         <h1 style={styles.h1}>The Efficient Frontier of Local AI</h1>
         <p style={styles.sub}>
           A hardware- and workload-specific Pareto frontier for the {DATA.hardware.gpu} + {DATA.hardware.ram_gb} GB DDR5 workstation.
-          Optimized for OpenClaw agentic work, transcript polishing, document processing, EN↔ES↔CA translation,
-          and audio (transcription EN/ES + audio translation ES → EN).
+          Optimized for OpenClaw agentic work, transcript polishing, document processing, EN/ES/CA translation,
+          and audio (transcription EN/ES + audio translation ES to EN).
           <em> Coding workloads excluded by design.</em>
         </p>
 
@@ -1485,13 +1485,13 @@ function App() {
                 type="number" dataKey="tps" name="tokens/sec" domain={[0, 130]}
                 tick={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fill: '#1A2332' }}
                 stroke="#1A2332"
-                label={{ value: '→ tokens / second (single-stream, RTX 5060 Ti)', position: 'bottom', offset: 20, style: { fontSize: 13, fill: '#1A2332', fontStyle: 'italic' } }}
+                label={{ value: ' to  tokens / second (single-stream, RTX 5060 Ti)', position: 'bottom', offset: 20, style: { fontSize: 13, fill: '#1A2332', fontStyle: 'italic' } }}
               />
               <YAxis
                 type="number" dataKey="quality" name="quality" domain={[40, 95]}
                 tick={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fill: '#1A2332' }}
                 stroke="#1A2332"
-                label={{ value: '↑ composite quality (non-coding)', angle: -90, position: 'insideLeft', offset: 0, style: { fontSize: 13, fill: '#1A2332', fontStyle: 'italic', textAnchor: 'middle' } }}
+                label={{ value: 'up  composite quality (non-coding)', angle: -90, position: 'insideLeft', offset: 0, style: { fontSize: 13, fill: '#1A2332', fontStyle: 'italic', textAnchor: 'middle' } }}
               />
               <ZAxis type="number" dataKey="vram_gb" range={[80, 600]} name="VRAM" />
               <Tooltip content={<CustomTooltip />} cursor={{ strokeDasharray: '3 3' }} />
@@ -1565,7 +1565,7 @@ function App() {
           FluidAudio shipped <strong>v0.18.0</strong> on 2026-10-28 — one day before this run — folding{' '}
           <strong>NVIDIA Canary-1b-v2</strong> speech translation into the exact Swift ANE worker already
           serving <strong>Parakeet Ultra</strong> on the Mac Mini. That is this run's headline finding: the
-          first concrete, deployable native single-model ES→EN translate candidate this report has found,
+          first concrete, deployable native single-model ES to EN translate candidate this report has found,
           breaking a nine-run <code>watch</code> streak for <strong>audio_translate</strong> with an{' '}
           <code>upgrade</code> verdict, pending a local pre-flight test (see the card below and §7.2 of the
           report). The same release also shipped two new transcribe-adjacent models —{' '}
@@ -1606,7 +1606,7 @@ function App() {
         </div>
 
         <h3 style={{ fontSize: '17px', fontWeight: 700, margin: '24px 0 12px', letterSpacing: '-0.01em' }}>
-          Workload G — ES audio → English: which architecture?
+          Workload G — ES audio to English: which architecture?
         </h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
           {ASR_TRANSLATION_PATHS.map(p => {

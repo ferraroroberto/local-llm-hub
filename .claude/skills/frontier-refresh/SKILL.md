@@ -209,7 +209,8 @@ field shapes for everything else.
 ### `frontier.html` — standalone interactive chart
 
 React 18 + Recharts via CDN with `@babel/standalone@7` pinned (the unpinned
-build renders a blank page), single `<script type="text/babel">` block, all
+build renders a blank page) and no arrow or multiplication-sign characters
+(the gate's design lint counts them), single `<script type="text/babel">` block, all
 data inlined via `<script id="frontier-data" type="application/json">`, no
 external API calls, works offline. Match the previous run's design (scatter:
 x = tok/s, y = composite quality, bubble = VRAM, color = tier; VRAM-fit
