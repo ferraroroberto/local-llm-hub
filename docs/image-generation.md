@@ -337,7 +337,7 @@ this one.
 
 ### Measured comparison: the three local models
 
-Measured on tower on 2026-12-10, ComfyUI v0.48.0, one image model loaded at a
+Measured on 2026-12-10, ComfyUI v0.48.0, one image model loaded at a
 time, with ~10 GB of the card already held by the resident LLM and voice
 models. Same prompts, seeds and client code for all three; scored by eye by one
 reader.

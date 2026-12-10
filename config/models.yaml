@@ -435,13 +435,13 @@ models:
     engine: comfyui-server
     workflow: flux3
     image_steps: 16
-    host: tower
+    host: tower  # term-domain-exempt: fleet host id, not a domain
     image_gen: true
     aliases: ["flux3_klein", "klein3"]
     port: 8191
     startup: on_demand
     idle_unload_minutes: 15
-    # MEASURED on tower 2026-12-10: peak 5.2 GB above the ~10.4 GB the resident
+    # MEASURED 2026-12-10: peak 5.2 GB above the ~10.4 GB the resident
     # models already held; ComfyUI streams the rest from system RAM. Not measured
     # on an empty card.
     est_vram_mb: 5200

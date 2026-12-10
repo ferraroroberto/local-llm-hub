@@ -43,7 +43,7 @@ WHISPER_FIXTURE_CHAIN: List[Any] = ["gaming", "mac-mini-m4", {"id": "tower", "cp
 PLACEMENT_FIXTURE_ROWS: Dict[str, Dict[str, Any]] = {
     "flux1_local": {"host": "tower", "startup": "on_demand", "idle_unload_minutes": 15},
     "flux2_klein": {"host": "tower", "startup": "on_demand", "idle_unload_minutes": 15},
-    "flux3_klein": {"host": "tower", "startup": "on_demand", "idle_unload_minutes": 15},
+    "flux3_klein": {"host": "tower", "startup": "on_demand", "idle_unload_minutes": 15},  # term-domain-exempt: fleet host id, not a domain
     "qwen": {"host": "mac-mini-m4"},
     "glm": {"startup": "on_demand"},
     "qwen35_4b": {"host": "tower"},
