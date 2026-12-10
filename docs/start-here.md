@@ -59,7 +59,7 @@ agy models
 ```
 
 - **Check:** the `Host profile resolves` line names the row you want and lists its models. The command takes about half a minute and exits `1` while downloads are still `missing`, which step 7 fixes.
-- **If it fails:** to pick another row, run `setx LOCAL_LLM_HUB_HOST <row id>`, open a new terminal and run the check again. Set it as an environment variable, not only in `.env`: the hub process reads `.env`, the installer and the tray do not. To change what a row downloads, edit its `enabled:` list; that file is tracked, so commit your change before the next update ([install.md](install.md#update)).
+- **If it fails:** to pick another row, set `LOCAL_LLM_HUB_HOST=<row id>` in `.env` (copy `.env.example` if you have none) and run the check again. An environment variable of the same name wins over `.env`. To change what a row downloads, edit its `enabled:` list; that file is tracked, so commit your change before the next update ([install.md](install.md#update)).
 
 ## 6. Optional: secrets in `.env` (human)
 

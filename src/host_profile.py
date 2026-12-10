@@ -3,7 +3,8 @@
 The registry keeps per-host settings (which models are enabled, etc.)
 keyed by a short id. At runtime we pick the matching row based on
 `sys.platform` and hostname, with `default: true` as a tiebreaker and
-the `LOCAL_LLM_HUB_HOST` env var as an explicit override.
+`LOCAL_LLM_HUB_HOST` as an explicit override, set in the environment or in
+`.env`.
 
 ``_load_config()`` below is also the single cached YAML loader for
 ``config/models.yaml`` — ``src/model_registry.py`` imports it directly
@@ -41,6 +42,7 @@ logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = PROJECT_ROOT / "config" / "models.yaml"
+ENV_PATH = PROJECT_ROOT / ".env"
 ENV_OVERRIDE = "LOCAL_LLM_HUB_HOST"
 
 
@@ -204,11 +206,40 @@ def _row_to_profile(host_id: str, row: Dict[str, Any], *, source: str) -> HostPr
     )
 
 
+# Keyed by path like ``_CONFIG_CACHE``: a running process keeps the row it
+# started with, and the next restart picks up an edited ``.env``.
+_ENV_FILE_CACHE: Dict[str, Optional[str]] = {}
+
+
+def _env_file_override() -> Optional[str]:
+    """The override as ``.env`` sets it, or ``None``.
+
+    Read here because only the hub process loads ``.env`` into its environment,
+    and the installer, tray and ``run_backend`` must pick the same row. Only
+    this key is read; nothing else from the file enters the process.
+    """
+    key = str(ENV_PATH)
+    if key not in _ENV_FILE_CACHE:
+        value: Optional[str] = None
+        if ENV_PATH.exists():
+            try:
+                from dotenv import dotenv_values
+
+                value = dotenv_values(ENV_PATH).get(ENV_OVERRIDE)
+            except ImportError:
+                logger.warning(
+                    "python-dotenv is not installed: %s in .env is ignored", ENV_OVERRIDE
+                )
+        _ENV_FILE_CACHE[key] = value
+    return _ENV_FILE_CACHE[key]
+
+
 def resolve() -> HostProfile:
     """Pick the host profile for this machine.
 
     Precedence:
-      1. `LOCAL_LLM_HUB_HOST` env var selects an exact id.
+      1. `LOCAL_LLM_HUB_HOST` selects an exact id: the env var when it is set,
+         else the value in `.env`.
       2. Any host row whose `hostname` equals `socket.gethostname()`.
       3. Any host row matching `sys.platform` with `default: true`.
       4. Any host row matching `sys.platform`.
@@ -218,14 +249,19 @@ def resolve() -> HostProfile:
     if not hosts:
         raise RuntimeError(f"no 'hosts' defined in {CONFIG_PATH}")
 
-    override = os.environ.get(ENV_OVERRIDE)
+    from_env = ENV_OVERRIDE in os.environ
+    override = os.environ[ENV_OVERRIDE] if from_env else _env_file_override()
     if override:
         if override not in hosts:
-            raise RuntimeError(
-                f"{ENV_OVERRIDE}={override!r} but {override!r} is not in "
-                f"config hosts: {sorted(hosts.keys())}"
+            # A value read from .env is not echoed: that file holds secrets.
+            named = (
+                f"{ENV_OVERRIDE}={override!r}" if from_env else f"{ENV_OVERRIDE} in .env"
             )
-        return _row_to_profile(override, hosts[override], source=f"env {ENV_OVERRIDE}")
+            raise RuntimeError(
+                f"{named} names no row in config hosts: {sorted(hosts.keys())}"
+            )
+        source = f"{'env' if from_env else '.env'} {ENV_OVERRIDE}"
+        return _row_to_profile(override, hosts[override], source=source)
 
     this_host = socket.gethostname().lower()
     this_platform = sys.platform

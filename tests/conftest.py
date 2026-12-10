@@ -68,6 +68,8 @@ def pytest_configure(config) -> None:
     )
     host_profile.CONFIG_PATH = pinned
     host_profile._CONFIG_CACHE.clear()
+    # No test resolves its row from this checkout's real .env.
+    host_profile.ENV_PATH = _PINNED_CONFIG_DIR / ".env"
     # The admin sub-app mounts the usage log on create_app(); keep its SQLite
     # file in the temp dir, never the real runtime-data store (#777).
     os.environ["LLM_HUB_USAGE_DB_PATH"] = str(_PINNED_CONFIG_DIR / "usage.sqlite3")
