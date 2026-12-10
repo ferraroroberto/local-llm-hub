@@ -1602,7 +1602,7 @@ function App() {
           ~5.77% to ~4.39% on public English sets — sourced this window, still untested on this project's own
           domain corpus. For <code>audio_translate</code>, <strong>Canary-1b-v2</strong> (tested 2026-11-07,
           #920/PR #990) still beats the configured <strong>whisper_translate</strong> role model on speed and
-          reliability but loses to the two-stage default (whisper → Gemma 4 26B) on quality, so it stays{' '}
+          reliability but loses to the two-stage default (whisper then Gemma 4 26B) on quality, so it stays{' '}
           <code>watch</code> with no swap planned — reinforced this window by a confirmed ≤15s decode-window
           limitation on longer audio. Workload H (disfluency removal) still folds into the LLM polishing pass;
           no dedicated Spanish/Catalan disfluency model exists.
