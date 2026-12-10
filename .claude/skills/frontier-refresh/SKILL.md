@@ -33,7 +33,7 @@ resumed; poll a long step to completion before moving on.
 ### Goal
 
 Produce the **efficient frontier (Pareto front)** of currently-available
-open-weights LLMs and ASR models for **local inference on the system below**,
+open-weights LLMs, ASR and image models for **local inference on the system below**,
 optimized for *these* workloads — explicitly **no coding**.
 
 ### System
@@ -76,6 +76,16 @@ incumbent transcribe model** exists for EN/ES.
 
 **Explicitly out of scope:** code generation/editing/reasoning. Do **not**
 weight coding benchmarks (HumanEval, MBPP, SWE-bench, LiveCodeBench, …).
+
+Image generation (role `image_generation`, incumbents: the `image_gen` rows in
+`config/models.yaml`): open-weight text-to-image on the ComfyUI path that fits
+16 GB at fp8, int8 or GGUF, under a licence allowing everyday personal use
+(research-only or territory-excluded is dropped, and said so). Compare on
+published preference scores (not the composite below), text rendering, counting
+and spatial prompts, 16:9 high resolution, seconds per image, download size and
+the ComfyUI version needed against `scripts/install_comfyui.py`'s pin. The
+verdict stays `watch` until a local benchmark confirms the challenger;
+downloading one needs the owner's OK first (name, source, size).
 
 ### Concurrency assumption
 
@@ -125,6 +135,10 @@ is out of scope for a run:
 
 ## Output contract (deterministic)
 
+A run may be scoped to some roles: keep every section, make an unresearched one
+a one-line pointer to the run that did it, prefix its §0 reason `Carried from
+<date>, not re-researched.`, and append §8 rows only for researched roles.
+
 Three artifacts under `docs/frontier/runs/<today>/`, plus the `LATEST`
 pointer and the ledger comment. Table shapes and section order are **fixed**
 so consecutive runs diff mechanically; keep prose to a short didactic
@@ -136,7 +150,7 @@ carry the facts.
 - `# Local LLM + ASR Efficient Frontier — Results` (title, run date, hardware one-liner)
 - `## 0. Verdict` — **the core artifact.** The per-role verdict table, exactly
   these columns, one row per role (`agentic_light`, `agentic_heavy`,
-  `audio_transcribe`, `audio_translate`):
+  `audio_transcribe`, `audio_translate`, `image_generation`):
 
   | role | incumbent | verdict | best alternative | gap | reason |
   |------|-----------|---------|-------------------|-----|--------|
@@ -157,7 +171,9 @@ carry the facts.
   | model | params | quant | VRAM | tok/s | quality | ctx | license | on frontier |
   |-------|--------|-------|------|-------|---------|-----|---------|-------------|
 
-  plus a "dominated models" list with one-line *why dropped* each.
+  plus a "dominated models" list with one-line *why dropped* each, then an
+  `### Image generation` table: `model | params | files (GB) | speed on a 16 GB
+  card | Elo | license | ComfyUI | outcome`.
 - `## 6. Concurrency plan` — 2-model and 3-model recipes.
 - `## 7. Audio (ASR) annex` — workloads F/G/H: candidate table (same shape
   as the previous run's §7.2: model, params, VRAM, RTFx, EN/ES, translate,
@@ -182,9 +198,9 @@ carry the facts.
 
 Machine-readable run data. Keys: `run_date`, `hardware`, `weights`,
 `tier_info`, `models[]`, `asr_models[]`, `asr_translation_paths[]`,
-`disfluency_verdict`, `concurrency_recipes[]`, `top_picks[]`, and
+`disfluency_verdict`, `concurrency_recipes[]`, `top_picks[]`, `image_models[]`, and
 `shortlist{}` keyed by role (`agentic_light`, `agentic_heavy`,
-`audio_transcribe`, `audio_translate`) with fields `current`, `current_id`,
+`audio_transcribe`, `audio_translate`, `image_generation`) with fields `current`, `current_id`,
 `recommended`, `recommended_id`, `recommended_action`,
 `recommended_runtime` (optional), `reason`. **`/swap-model` reads
 `shortlist{}` — never rename or restructure it.** Match the previous run's
@@ -192,7 +208,9 @@ field shapes for everything else.
 
 ### `frontier.html` — standalone interactive chart
 
-React 18 + Recharts via CDN, single `<script type="text/babel">` block, all
+React 18 + Recharts via CDN with `@babel/standalone@7` pinned (the unpinned
+build renders a blank page) and no arrow or multiplication-sign characters
+(the gate's design lint counts them), single `<script type="text/babel">` block, all
 data inlined via `<script id="frontier-data" type="application/json">`, no
 external API calls, works offline. Match the previous run's design (scatter:
 x = tok/s, y = composite quality, bubble = VRAM, color = tier; VRAM-fit
@@ -298,7 +316,7 @@ Single long lines, no hard wraps (rendered markdown).
    commit on the default branch unless the repo holds a marker covering every
    staged path (15 minutes, then it lapses). Grant exactly
    `docs/frontier/runs/`, never wider.
-10. **Stop.** Print a one-paragraph summary of the four role verdicts, the
+10. **Stop.** Print a one-paragraph summary of the role verdicts, the
     diff vs. last run, and any issues filed in step 8. Do **not** edit
     `config/models.yaml`, write launchers, download weights, or touch
     `models/`. When ready to act: `/swap-model`.
