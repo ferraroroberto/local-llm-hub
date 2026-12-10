@@ -64,8 +64,25 @@ def test_unreadable_create_time_at_adoption_falls_back_to_liveness(monkeypatch):
 
 
 def test_zombie_inherited_process_is_not_alive(monkeypatch):
+    monkeypatch.setattr(bp.sys, "platform", "darwin")
     _stub_psutil(monkeypatch, _FakeProc(1000.0, status=psutil.STATUS_ZOMBIE))
     state = _inherit(4242, 1000.0)
 
     assert bp._inherited_alive(state) is False
     assert state.inherited_pid is None
+
+
+
+def test_windows_liveness_never_reads_the_process_status(monkeypatch):
+    """Windows' status() walks the whole system process table and can't answer
+    zombie, so a liveness check there must not pay for it."""
+    class _NoStatus(_FakeProc):
+        def status(self) -> str:
+            raise AssertionError("status() read on Windows")
+
+    monkeypatch.setattr(bp.sys, "platform", "win32")
+    _stub_psutil(monkeypatch, _NoStatus(create_time=1000.0))
+    state = _inherit(4242, 1000.0)
+
+    assert bp._inherited_alive(state) is True
+    assert state.inherited_pid == 4242

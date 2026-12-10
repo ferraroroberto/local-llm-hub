@@ -269,7 +269,13 @@ def _inherited_alive(state: "_BackendState") -> bool:
             state.inherited_pid = None
             state.inherited_create_time = None
             return False
-        if proc.status() in (psutil.STATUS_ZOMBIE, psutil.STATUS_DEAD):
+        # Only POSIX keeps an exited process as a zombie. Windows' status() can
+        # answer running or stopped only, and walks the whole system process
+        # table to do it (tens of ms, on the event loop, per liveness check).
+        if sys.platform != "win32" and proc.status() in (
+            psutil.STATUS_ZOMBIE,
+            psutil.STATUS_DEAD,
+        ):
             state.inherited_pid = None
             return False
         return True
