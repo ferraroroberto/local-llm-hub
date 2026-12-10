@@ -59,7 +59,7 @@ COMFYUI_GIT_URL = "https://github.com/comfyanonymous/ComfyUI"
 # Pinned to a vetted release tag rather than floating `master`, same policy as
 # whisper.cpp's PINNED_TAG — ComfyUI's node schemas and API surface move fast
 # and src/images/comfyui_client.py's workflow graph is written against this one.
-PINNED_TAG = "v0.31.0"
+PINNED_TAG = "v0.48.0"
 
 # Blackwell (sm_120) needs a CUDA >= 12.8 build; cu130 is the current line and
 # the index the hub's own .venv already resolves against. No torch version is
@@ -198,17 +198,9 @@ UPSCALE_MODEL_FILE = "4x-UltraSharp.pth"
 
 # Dependencies ComfyUI under-constrains, pinned after its own requirements pass
 # so the resolved version is deterministic rather than "whatever was newest".
-#
-# transformers: ComfyUI asks for `transformers>=4.50.3` with no upper bound, so
-# pip installs 5.x. transformers 5 changed `MistralConverter.__init__` to take a
-# positional `vocab_file`, while ComfyUI v0.31.0 calls it as
-# `MistralConverter(vocab=..., additional_special_tokens=...)`. The mismatch is
-# invisible until a FLUX.2 generation actually loads its text encoder, where it
-# surfaces as `CLIPLoader raised TypeError: MistralConverter.__init__()
-# missing 1 required positional argument: 'vocab_file'`. 4.57.6 is the
-# newest release carrying the signature ComfyUI expects. Re-check on a ComfyUI
-# bump — upstream will move to the 5.x call shape eventually.
-PINNED_DEPS = ["transformers==4.57.6"]
+# Empty: the pinned tag needs none. Re-check against a real generation on every
+# model when PINNED_TAG moves, since a mismatch only surfaces at load time.
+PINNED_DEPS: List[str] = []
 
 
 def ensure_upscale_model() -> Path:

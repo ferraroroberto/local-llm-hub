@@ -396,13 +396,16 @@ log (`data/logs/backend-<model-id>.log`) holds the original traceback.
 
 ### Install
 
-`scripts/install_comfyui.py` **pins `transformers==4.57.6`** into ComfyUI's venv. ComfyUI asks
-for `transformers>=4.50.3` with no upper bound, so pip installs 5.x, which
-changed `MistralConverter.__init__` to take a positional `vocab_file` while
-ComfyUI v0.31.0 still calls it as `MistralConverter(vocab=…)`. The mismatch is
-invisible until a FLUX.2 generation actually loads the Mistral encoder, where it
-surfaces as `CLIPLoader raised TypeError: MistralConverter.__init__() missing 1
-required positional argument: 'vocab_file'`. Re-check this pin on a ComfyUI bump.
+`scripts/install_comfyui.py` clones ComfyUI at `PINNED_TAG` and pins no extra
+Python dependency. ComfyUI under-constrains several (`transformers>=4.50.3` has
+no upper bound), and a mismatch only surfaces when a model loads its text
+encoder, so a tag bump is proven by one real generation on every image model.
+`PINNED_DEPS` is where a pin goes if one of those fails.
+
+`--force` removes `vendor/comfyui` before reinstalling. Stop every image model
+first: on Windows a running ComfyUI holds its DLLs open, the removal fails part
+way and leaves a venv with packages missing, which shows up as a 503 (`did not
+become ready`) and a `ModuleNotFoundError` in the backend log.
 
 ## The contract
 
