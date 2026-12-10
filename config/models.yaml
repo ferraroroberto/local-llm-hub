@@ -3,7 +3,7 @@
 # - `hosts` lists each machine this repo runs on. `platform` matches
 #   sys.platform ("win32" or "darwin"); `default: true` lets the first
 #   matching row win when no hostname matches exactly. Override with
-#   the LOCAL_LLM_HUB_HOST env var.
+#   LOCAL_LLM_HUB_HOST, as an env var or in .env.
 # - `enabled` is the whitelist of model ids this host is willing to
 #   serve locally. The installer only downloads GGUFs for enabled ids.
 # - `models` defines every model the hub knows about, across all hosts.

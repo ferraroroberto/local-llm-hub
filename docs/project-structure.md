@@ -193,8 +193,8 @@ use this path; it stays on the gemini backend.
   every host. Each host has an `enabled` whitelist — the installer,
   the registry, the UI, and the smoke test all respect it, so nothing
   is downloaded, launched, or listed that this host hasn't opted into.
-  Host resolution: `LOCAL_LLM_HUB_HOST` env var, else hostname
-  match, else `default: true` row.
+  Host resolution: `LOCAL_LLM_HUB_HOST` (env var, else `.env`), else
+  hostname match, else `default: true` row.
 - **Entry points.**
   - `python -m src.run_backend hub` (or `run_hub.bat` / `.sh` at the
     repo root, or `tray.bat` on Windows) — starts FastAPI on
