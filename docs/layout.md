@@ -312,6 +312,7 @@ local-llm-hub/
 │   ├── doc_refs_ratchet.py       # vendored from project-scaffolding: fails on a NEW doc reference to a repo path, module, relative link or loopback port that does not exist
 │   ├── ux_surface_ratchet.py     # vendored from project-scaffolding: fails on a NEW surface root without a `data-surface` id, an id with no map entry, a stale or duplicate entry, a dangling link or a stale generated page
 │   ├── ux_surface_map.py         #   vendored: reads docs/ux-surfaces.yaml and generates docs/ux-surface-map.md
+│   ├── design_lint_ratchet.py    # vendored: fails on a new design contract finding or an in-app edit of a vendored UI file
 │   ├── request_budget_ratchet.py # vendored from project-scaffolding: fails on a NEW fixed-rate poll, sub-2 s poll, undeclared fast server loop, handler directory walk, default-pool submit or missing timing middleware
 │   ├── request_budget_scan.py    #   vendored: the JS and Python readers it loads
 │   ├── windows_only_ratchet.py   # vendored from project-scaffolding: fails on a NEW test that uses a Windows-only module, attribute, environment variable or planted .exe install lookup without the `windows_only` marker
