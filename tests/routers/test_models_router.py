@@ -10,6 +10,7 @@ the raw "auto" arg) or an unreachable row omits the key rather than guessing.
 
 from __future__ import annotations
 
+import asyncio
 import os
 
 os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
@@ -390,3 +391,15 @@ def test_owning_peers_are_fetched_concurrently(monkeypatch):
     asyncio.run(models_router._build_listing(local_only=False))
     assert len(set(hosts)) >= 2
     assert peak == len(hosts)
+
+
+def test_a_slow_rebuild_logs_where_the_time_went(monkeypatch, caplog):
+    _only_piper_listening(monkeypatch)
+    monkeypatch.setattr(models_router, "_SLOW_LISTING_MS", 0.0)
+
+    with caplog.at_level("INFO", logger=models_router.__name__):
+        asyncio.run(models_router._build_listing(local_only=True))
+
+    line = next(m for m in caplog.messages if "models listing (local only) rebuilt" in m)
+    for probe in ("ports", "reachability", "device", "process state", "config"):
+        assert f"{probe} " in line

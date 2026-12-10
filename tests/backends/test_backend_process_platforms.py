@@ -152,6 +152,7 @@ def test_a_sibling_repos_server_reads_foreign_and_our_shim_does_not(monkeypatch,
 ])
 def test_only_a_live_inherited_process_keeps_its_pid(monkeypatch, platform, status):
     """A POSIX zombie or dead entry still has a PID; a Windows process has no such state."""
+    monkeypatch.setattr(bp.sys, "platform", platform)
     state = bp._STATES["m_platform"]
     state.inherited_pid = PID
     _fake_process(monkeypatch, FakeProcess(status=status))

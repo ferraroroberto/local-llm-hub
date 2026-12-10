@@ -266,6 +266,34 @@ async def _remote_owned_rows(
     return rows
 
 
+# A rebuild at or past the endpoint's phone-load p95 budget names where the time
+# went at info level; a faster one only at debug, as the tab rebuilds every 5 s.
+_SLOW_LISTING_MS = 250.0
+
+
+class _ProbeTimes:
+    """Milliseconds spent in each probe of one listing rebuild, for the log."""
+
+    def __init__(self) -> None:
+        self._start = self._last = time.perf_counter()
+        self._parts: List[str] = []
+
+    def mark(self, name: str) -> None:
+        now = time.perf_counter()
+        self._parts.append(f"{name} {(now - self._last) * 1000:.0f}")
+        self._last = now
+
+    def log(self, local_only: bool) -> None:
+        total = (self._last - self._start) * 1000
+        logger.log(
+            logging.INFO if total >= _SLOW_LISTING_MS else logging.DEBUG,
+            "ℹ️ models listing%s rebuilt in %.0f ms: %s",
+            " (local only)" if local_only else "",
+            total,
+            ", ".join(self._parts),
+        )
+
+
 @router.get("/api/models")
 async def list_models_for_admin(local_only: bool = False) -> Dict[str, Any]:
     """The Models listing, answered from an in-memory snapshot.
@@ -304,6 +332,7 @@ async def _build_listing(local_only: bool) -> Dict[str, Any]:
     A reachable TTS row also gets a second, equally-fanned-out probe for
     its resolved ``device`` (cuda/cpu/mps) — see ``_probe_device`` below.
     """
+    times = _ProbeTimes()
     active = resolve_host()
     all_enabled = list(enabled_models())
     # Split by *effective* owner: a multi-host-chain model counts as
@@ -315,16 +344,20 @@ async def _build_listing(local_only: bool) -> Dict[str, Any]:
     local_models = [m for m in all_enabled if owner_by_id[m.id] in (None, active.id)]
     remote_owned = [m for m in all_enabled if owner_by_id[m.id] not in (None, active.id)]
 
+    times.mark("registry")
     # psutil gives us every listening port in ~2 ms — use it both for
     # ownership *and* as a cheap reachability gate so we never fire an
     # HTTP probe at a port that isn't bound.
     listening = await run_on(HOT_POLL, snapshot_listening_pids)
+    times.mark("ports")
 
     reach_results = await local_reachability(local_models, listening)
+    times.mark("reachability")
 
     device_results = await asyncio.gather(
         *(_probe_device(m, reachable) for m, reachable in zip(local_models, reach_results))
     )
+    times.mark("device")
 
     cpu_map = cpu_resident_map()  # effective per-(model, host) device
     rows: List[Dict[str, Any]] = [
@@ -332,17 +365,20 @@ async def _build_listing(local_only: bool) -> Dict[str, Any]:
         for m, reachable, device in zip(local_models, reach_results, device_results)
     ]
 
-    if local_only:
-        return {"models": rows, "config": await _config_block()}
+    times.mark("process state")
 
-    rows.extend(await _remote_owned_rows(remote_owned, owner_by_id, cpu_map))
+    if not local_only:
+        rows.extend(await _remote_owned_rows(remote_owned, owner_by_id, cpu_map))
+        times.mark("peers")
+        # TypeSafe Jev: a read-only tile for this hub's third-party egress.
+        # Not a registry model and never in the peer-merge (`local_only`) listing —
+        # each hub reports only its own key state.
+        rows.append(server_systemone.admin_model_row(active.id))
 
-    # TypeSafe Jev: a read-only tile for this hub's third-party egress.
-    # Not a registry model and never in the peer-merge (`local_only`) listing —
-    # each hub reports only its own key state.
-    rows.append(server_systemone.admin_model_row(active.id))
-
-    return {"models": rows, "config": await _config_block()}
+    config = await _config_block()
+    times.mark("config")
+    times.log(local_only)
+    return {"models": rows, "config": config}
 
 
 # Older than the refresh mark, a read starts one rebuild behind its answer; the
