@@ -932,7 +932,7 @@
       "license": "Apache 2.0",
       "role": "watch",
       "tagline": "New this window (2026-11-12) — sourced, untested, likely oversized at BF16",
-      "note": "New entrant, sourced 2026-11-12 via this run's sweep. ~53 GB BF16 — needs a memory-budget check against this project's hosts (Mac Mini ANE has no BF16 path; tower's 16 GB VRAM would need heavy CPU offload) before it is even a plausible candidate. No Spanish-only or jargon/wake-phrase data exists. Watch only."
+      "note": "New entrant, sourced 2026-11-12 via this run's sweep. ~53 GB BF16 — needs a memory-budget check against this project's hosts (Mac Mini ANE has no BF16 path; the Windows host's 16 GB VRAM would need heavy CPU offload) before it is even a plausible candidate. No Spanish-only or jargon/wake-phrase data exists. Watch only."
     },
     {
       "id": "reson8-rumble-2-flash",
@@ -991,7 +991,7 @@
       "name": "Whisper Large v3 Turbo (failover)",
       "params": "809M",
       "vram_gb": 1.6,
-      "rtfx": "40x tower / 19.3x gaming (measured, boosted)",
+      "rtfx": "40x Windows host / 19.3x gaming (measured, boosted)",
       "languages": "EN, ES + 97 others",
       "translate": false,
       "license": "MIT",
@@ -1117,7 +1117,7 @@
       "id": "two-lanes",
       "label": "Recipe 1 — Two lanes",
       "summary": "Qwen 3.5 4B (GPU ~3 GB) + Gemma 4 26B MoE (GPU ~14 GB).",
-      "note": "Both at full speed. Total ~17 GB — minor shared-memory spill, handled gracefully on Blackwell. Tower GPU is exclusively agentic since the 2026-07-22 audio placement move (#343)."
+      "note": "Both at full speed. Total ~17 GB — minor shared-memory spill, handled gracefully on Blackwell. The Windows host GPU is exclusively agentic since the 2026-07-22 audio placement move (#343)."
     },
     {
       "id": "qwen36-stack",
