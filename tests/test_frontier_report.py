@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from app_web import server as admin_server
@@ -61,3 +63,12 @@ def test_frontier_report_keeps_proxy_auth_enforcement(tmp_path, monkeypatch):
     assert denied.json()["detail"] == "missing or invalid bearer token"
     assert allowed.status_code == 200
     assert "frontier ok" in allowed.text
+
+
+def test_latest_frontier_page_pins_the_babel_major():
+    """The unpinned CDN build emits `import` statements and the page stays blank."""
+    runs = Path(__file__).resolve().parent.parent / "docs" / "frontier" / "runs"
+    latest = (runs / "LATEST").read_text(encoding="utf-8").strip()
+    html = (runs / latest / "frontier.html").read_text(encoding="utf-8")
+
+    assert "unpkg.com/@babel/standalone@7/" in html
