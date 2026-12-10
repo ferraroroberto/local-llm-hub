@@ -33,7 +33,7 @@ resumed; poll a long step to completion before moving on.
 ### Goal
 
 Produce the **efficient frontier (Pareto front)** of currently-available
-open-weights LLMs and ASR models for **local inference on the system below**,
+open-weights LLMs, ASR and image models for **local inference on the system below**,
 optimized for *these* workloads — explicitly **no coding**.
 
 ### System

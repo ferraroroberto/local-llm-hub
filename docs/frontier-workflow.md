@@ -38,7 +38,7 @@ the best alternative, am I missing something?".
 It is **read-only on `config/models.yaml`, `launchers/`, and `models/`**
 — no destructive work — and stops with a summary of the verdicts for the
 active local roles (`agentic_light`, `agentic_heavy`, `audio_transcribe`,
-`audio_translate`). Because it is read-only you can run it any time,
+`audio_translate`, `image_generation`). Because it is read-only you can run it any time,
 throw the result away, and run it again.
 
 **Scheduling:** the skill's `run-weekly.bat` is registered as a weekly
