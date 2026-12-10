@@ -460,6 +460,18 @@ def test_flux2_guider_carries_the_guidance_conditioning():
     assert wf[cc._F2_GUIDER]["inputs"]["model"] == [cc._F2_UNET, 0]
 
 
+def test_flux3_samples_unguided_with_its_own_clip_type():
+    """The distilled FLUX 3 graph is split-loader like FLUX.2 but samples through
+    a plain KSampler with no guidance, and its encoder type is not FLUX.2's."""
+    wf, h = cc.build_flux3_workflow("x", **_F2)
+    classes = _classes(wf)
+    assert "FluxGuidance" not in classes and "Flux2Scheduler" not in classes
+    assert wf[cc._F2_CLIP]["inputs"]["type"] == "flux3"
+    sampler = wf[cc._F2_SAMPLER]["inputs"]
+    assert (sampler["cfg"], sampler["steps"]) == (1.0, cc.DEFAULT_FLUX3_STEPS)
+    assert h.model == [cc._F2_UNET, 0] and h.vae == [cc._F2_VAE, 0]
+
+
 def test_flux2_upscale_tail_wires_against_flux2_nodes():
     """The shared tail must follow the graph's own handles — hardcoding
     FLUX.1's checkpoint node would reference a node that does not exist here."""

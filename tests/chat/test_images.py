@@ -459,6 +459,14 @@ def test_flux2_klein_row_maps_to_a_split_spec():
     assert spec.clip_name and spec.vae_name
 
 
+def test_flux3_klein_row_keeps_its_vae_apart_from_klein():
+    """Both repos name their VAE flux2-vae.safetensors but ship different files,
+    so the FLUX 3 row must load its own name or it would overwrite klein's."""
+    spec = images_mod.model_spec_for(_row("flux3_klein"))
+    assert spec.workflow == "flux3" and spec.steps == 16
+    assert spec.vae_name != images_mod.model_spec_for(_row("flux2_klein")).vae_name
+
+
 def test_klein_uses_the_qwen_encoder_not_mistral():
     """klein pairs with Qwen3-4B. The removed FLUX.2 [dev] row used
     Mistral-Small-24B, and the two are not interchangeable — swapping them does
@@ -512,7 +520,7 @@ def test_image_rows_have_their_own_ports():
     """One ComfyUI could serve every model, but this repo's process layer keys
     start/stop, inheritance and idle-unload by model id — a shared port would
     let one row's idle unload kill a server another row is mid-request on."""
-    ports = {mid: _row(mid).port for mid in ("flux1_local", "flux2_klein")}
+    ports = {mid: _row(mid).port for mid in ("flux1_local", "flux2_klein", "flux3_klein")}
     assert len(set(ports.values())) == len(ports), ports
 
 

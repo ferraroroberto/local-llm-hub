@@ -88,7 +88,7 @@ hosts:
     # spawning it locally. install.py's local_models() filter (only rows
     # this host actually owns) keeps this from triggering a download/port
     # check for a model tower will never run itself.
-    enabled: [qwen35_4b, qwen35_4b_nothink, gemma4_e4b, gemma4_26b, whisper, whisper_translate, whisper_vanilla, piper, chatterbox, orpheus, kokoro, qwen, parakeet, flux1_local, flux2_klein]
+    enabled: [qwen35_4b, qwen35_4b_nothink, gemma4_e4b, gemma4_26b, whisper, whisper_translate, whisper_vanilla, piper, chatterbox, orpheus, kokoro, qwen, parakeet, flux1_local, flux2_klein, flux3_klein]
 
   mac-mini-m4:
     platform: darwin
@@ -407,8 +407,8 @@ models:
     idle_unload_minutes: 15
     # MEASURED on tower 2026-08-11: ~9400 MB peak (10667 MB board total against
     # a 1310 MB baseline) — 3.8 GB fp8 transformer plus the Qwen3-4B encoder.
-    # ~14 s warm at 1024x1024, ~100 s cold — the fastest local image model and
-    # the Playground default. Weak at exact counts; see docs/image-generation.md.
+    # ~7 s warm at 1024x1024, ~19 s from cold — the fastest local image model and
+    # the Playground default. Weak at "three of X"; see docs/image-generation.md.
     est_vram_mb: 9400
     hf_repo: "black-forest-labs/FLUX.2-klein-4b-fp8"
     hf_pattern: "flux-2-klein-4b-fp8.safetensors"
@@ -422,6 +422,43 @@ models:
         path: "models/comfyui/vae/flux2-vae.safetensors"
         hf_repo: "Comfy-Org/flux2-dev"
         hf_pattern: "split_files/vae/flux2-vae.safetensors"
+
+  # --- Image generation (FLUX 3 Image Klein, split-loader) ---
+  # Distilled checkpoint at int8: 16 steps, no guidance (the model card's
+  # defaults). Not the default image model. Gated repo, so downloading it needs a
+  # Hugging Face login; FLUX Kommunity License (non-commercial use).
+  # The model card asks for a prompt upsampler (a separate 9B model, not
+  # installed): a short prompt is sent as typed here.
+  flux3_klein:
+    display_name: flux3-image-klein
+    backend: comfyui
+    engine: comfyui-server
+    workflow: flux3
+    image_steps: 16
+    host: tower
+    image_gen: true
+    aliases: ["flux3_klein", "klein3"]
+    port: 8191
+    startup: on_demand
+    idle_unload_minutes: 15
+    # MEASURED on tower 2026-12-10: peak 5.2 GB above the ~10.4 GB the resident
+    # models already held; ComfyUI streams the rest from system RAM. Not measured
+    # on an empty card.
+    est_vram_mb: 5200
+    hf_repo: "black-forest-labs/flux-3-image-klein-comfy"
+    hf_pattern: "diffusion_models/flux3-image-klein-int8-convrot.safetensors"
+    model_path: "models/comfyui/diffusion_models/flux3-image-klein-int8-convrot.safetensors"
+    extra_weights:
+      - role: text_encoder
+        path: "models/comfyui/text_encoders/qwen3vl_4b_int8_convrot.safetensors"
+        hf_repo: "black-forest-labs/flux-3-image-klein-comfy"
+        hf_pattern: "text_encoders/qwen3vl_4b_int8_convrot.safetensors"
+      # Saved under its own name: the repo calls it flux2-vae.safetensors, the
+      # name of klein's different VAE.
+      - role: vae
+        path: "models/comfyui/vae/flux3-image-klein-vae.safetensors"
+        hf_repo: "black-forest-labs/flux-3-image-klein-comfy"
+        hf_pattern: "vae/flux2-vae.safetensors"
 
   # --- Local Qwen3.5-9B via llama.cpp ---
   qwen:

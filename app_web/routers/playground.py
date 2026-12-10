@@ -146,15 +146,16 @@ _IMAGE_BACKEND_INFO = {
 
 # Per-model cost, measured on tower at 1024x1024. Keyed by id
 # because the local rows differ by ~3x in speed and in *which* prompts they
-# get right (klein miscounts, flux1 doesn't) — a single
+# get right (the counts they miss differ) — a single
 # backend-level note would be useless for choosing between them.
 _IMAGE_MODEL_NOTES = {
-    "flux1_local": "FLUX.1 [dev] — ~42 s warm. Slower than klein but better at "
-                   "exact counts and spatial relations, and the only model "
-                   "whose 4K upscale path is exercised end to end.",
-    "flux2_klein": "FLUX.2 [klein] 4B — ~14 s warm, ~100 s cold. Fastest local "
-                   "model and the default. Stronger on texture and typography; "
-                   "weaker when the prompt specifies how many of something.",
+    "flux1_local": "FLUX.1 [dev] — ~43 s warm. The slowest; the only model "
+                   "whose 4K refine pass is measured.",
+    "flux2_klein": "FLUX.2 [klein] 4B — ~7 s warm, ~19 s from cold. Fastest "
+                   "local model and the default; weakest when the prompt "
+                   "specifies how many of something.",
+    "flux3_klein": "FLUX 3 Image Klein — ~10 s warm. Best at exact counts and "
+                   "fine detail of the local models; non-commercial licence.",
 }
 
 
@@ -188,7 +189,7 @@ async def playground_image_models() -> Dict[str, Any]:
     # Local-first, then cheapest: the default selection should cost nothing,
     # honour the controls this card exposes, and be the quickest local model —
     # klein is ~3x faster than flux1 at 1024x1024.
-    _PREFERENCE = ["flux2_klein", "flux1_local"]
+    _PREFERENCE = ["flux2_klein", "flux3_klein", "flux1_local"]
 
     def _rank(row):
         try:

@@ -42,12 +42,13 @@ All rows speak the same OpenAI-compatible `POST /v1/audio/speech` shape through 
 
 ## Image-generation backends
 
-Both local rows serve `POST /v1/images/generations` (OpenAI Images shape) through the hub on `:8000`; `POST /v1/images/edits` is **gemini-only** — editing on the ComfyUI path needs a different workflow graph (img2img/inpaint) and is deliberately out of scope. The two local rows are `startup: on_demand` with a 15-minute idle unload, so neither holds VRAM between requests. Latencies are on this repo's reference GPU at 1024²; the full controlled comparison, the upscale/refine path, and the Imagen spike findings are in [image-generation.md](image-generation.md).
+All three local rows serve `POST /v1/images/generations` (OpenAI Images shape) through the hub on `:8000`; `POST /v1/images/edits` is **gemini-only** — editing on the ComfyUI path needs a different workflow graph (img2img/inpaint) and is deliberately out of scope. They are `startup: on_demand` with a 15-minute idle unload, so none holds VRAM between requests. Latencies are on this repo's reference GPU at 1024²; the full controlled comparison, the upscale/refine path, and the Imagen spike findings are in [image-generation.md](image-generation.md).
 
 | Model (hub id) | Engine | Weights | Direct port | Editing | Typical latency | Notes |
 |---|---|---|---|---|---|---|
-| `flux2_klein` (alias `klein`) | FLUX.2 [klein] 4B fp8 via ComfyUI | fp8 diffusion model + separate Qwen3-4B text encoder + FLUX.2 VAE (`est_vram_mb: 9400`) | 8190 | no | **~14 s** | The default local pick — ~3× faster than FLUX.1 and better at texture and typography. |
-| `flux1_local` (alias `flux`) | FLUX.1 [dev] fp8 via ComfyUI | single fp8 checkpoint, `Comfy-Org/flux1-dev` (`est_vram_mb: 5700`) | 8188 | no | ~42 s (~96 s at 4K) | Reach for it when the prompt carries **numbers or spatial relations**, or when you want 4K — the only row whose upscale path is exercised end to end. |
+| `flux2_klein` (alias `klein`) | FLUX.2 [klein] 4B fp8 via ComfyUI | fp8 diffusion model + separate Qwen3-4B text encoder + FLUX.2 VAE (`est_vram_mb: 9400`) | 8190 | no | **~7 s** | The default local pick: fastest, Apache 2.0. |
+| `flux3_klein` (alias `klein3`) | FLUX 3 Image Klein int8 via ComfyUI | int8 diffusion model + Qwen3-VL-4B text encoder + its own VAE (`est_vram_mb: 5200`, measured on a busy card) | 8191 | no | ~10 s | Best at exact counts of the three and at fine detail; non-commercial licence, gated download. |
+| `flux1_local` (alias `flux`) | FLUX.1 [dev] fp8 via ComfyUI | single fp8 checkpoint, `Comfy-Org/flux1-dev` (`est_vram_mb: 5700`) | 8188 | no | ~43 s (~96 s at 4K) | The slowest; the only row with a measured `refine` pass. |
 | `gemini_image` (display `imagen`) | Google Imagen via the `agy` CLI | none — cloud, on the AI Pro/Ultra subscription | n/a | yes (procedural, slow) | seconds | The only honest image id on the `agy` path: its picker exposes no image model, and the selected *text* model doesn't change the image backend, so a `_pro` sibling would just be a second name for Imagen. |
 
 > **Demoted candidate** (kept defined in `config/models.yaml` but

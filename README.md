@@ -7,7 +7,7 @@ through the hub's `/v1/audio/*` proxy (observable) or directly on their own
 ports. Audio runs both directions: speech→text via `/v1/audio/transcriptions`
 and text→speech via `/v1/audio/speech`. Image **generation** is available
 OpenAI-shape at `POST /v1/images/generations`, from either Google Imagen (via
-the Antigravity CLI) or FLUX.1 [dev] running locally on the GPU.
+the Antigravity CLI) or a FLUX model running locally on the GPU.
 
 Point any client — the official `anthropic` or `openai` SDKs, openClaw, a curl
 one-liner — at `http://127.0.0.1:8000` and swap backends by changing the

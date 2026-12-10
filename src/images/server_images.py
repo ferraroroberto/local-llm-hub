@@ -137,13 +137,14 @@ def model_spec_for(model: Model) -> ModelSpec:
     check know where files belong — so every name is basenamed here. This is
     the one place the two spellings meet.
     """
-    if (model.workflow or "flux1") != "flux2":
+    workflow = model.workflow or "flux1"
+    if workflow == "flux1":
         return ModelSpec(workflow="flux1",
                          ckpt_name=checkpoint_name_for(model.model_path))
 
     by_role = {w.get("role"): w.get("path") for w in (model.extra_weights or [])}
     return ModelSpec(
-        workflow="flux2",
+        workflow=workflow,
         unet_name=checkpoint_name_for(model.model_path),
         clip_name=checkpoint_name_for(by_role.get("text_encoder")),
         vae_name=checkpoint_name_for(by_role.get("vae")),

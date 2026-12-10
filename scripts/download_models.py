@@ -66,6 +66,11 @@ def download_one(model_id: str) -> List[Path]:
 
     target_path = (PROJECT_ROOT / (model.model_path or "")).resolve()
     target_dir = target_path.parent
+    # A file from a repo subfolder is moved up after download, where
+    # huggingface_hub no longer sees it and would fetch it again.
+    if len(matches) == 1 and "/" in matches[0] and target_path.is_file():
+        log.info("  %s already present", target_path.name)
+        return [target_path, *_download_extra_weights(model)]
     make_dirs(target_dir)
 
     results: List[Path] = []
