@@ -54,13 +54,17 @@ Subscription-backed cloud routes (no GPU, no API keys, no Cloud project):
   upscaled. Generation only; editing stays on `gemini_image`. Install with
   `scripts/install_comfyui.py` — see
   [docs/image-generation.md](image-generation.md).
+- **`flux3_klein`** (alias `klein3`) — **FLUX 3 Image Klein** (int8), same GPU
+  and contract, ~10 s per 1024² image. Best of the three on exact counts and
+  fine detail. Gated download, non-commercial licence, and run without its
+  recommended prompt upsampler — numbers in
+  [docs/image-generation.md](image-generation.md).
 - **`flux2_klein`** (alias `klein`) — **FLUX.2 [klein] 4B** on the same GPU and
-  the same contract. The **fastest local model at ~14 s** per 1024²
+  the same contract. The **fastest local model at ~7 s** per 1024²
   image and the Playground default. A *split-loader* model (separate
   transformer / text encoder / VAE, paired with Qwen3-4B) using FLUX.2's own
-  ComfyUI nodes. In a controlled comparison it beats FLUX.1 on texture and
-  typography but **systematically miscounts** — if the prompt says "three of
-  X", use `flux1_local`. FLUX.2 [dev] 32B is deliberately not offered as a
+  ComfyUI nodes. It is the weakest of the three local models on "three of X";
+  use `flux3_klein` for that. FLUX.2 [dev] 32B is deliberately not offered as a
   row: it needs ~4 hours per image on a 16 GB card, which is not a model but
   a science experiment. The measurement is kept in
   [docs/image-generation.md](image-generation.md).

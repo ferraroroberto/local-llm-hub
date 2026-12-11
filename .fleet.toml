@@ -6,7 +6,7 @@ layer       = "enabling"
 icon        = "🧠"
 port        = ":8000"
 description = "Shared LLM gateway — routes to local models or claude -p."
-chips       = ["claude -p", "agy gemini", "qwen35-4b :8088", "gemma-26b :8087", "voice → gaming+mac", "tts :8092+", "flux1-dev :8188", "flux2-klein :8190", "typesafe jev (egress)"]
+chips       = ["claude -p", "agy gemini", "qwen35-4b :8088", "gemma-26b :8087", "voice → gaming+mac", "tts :8092+", "flux1-dev :8188", "flux2-klein :8190", "flux3-klein :8191", "typesafe jev (egress)"]
 # Root layout for the structure ratchet (project-scaffolding docs/repo-layout.md):
 # the `service` shape requires src/, tests/, app_web/ and tray/; the per-platform deploy
 # trees live under assets/deploy/, so no extra root is declared.
@@ -459,7 +459,7 @@ baseline   = ".ratchets/doc-refs.json"
 exclude    = ["docs/frontier/runs/**"]
 allow_refs = [
   ":3000", ":8080", ":8081", ":8082", ":8085", ":8086", ":8087", ":8088", ":8089", ":8090", ":8091", ":8092",
-  ":8093", ":8094", ":8095", ":8096", ":8098", ":8188", ":8190", ":18093",
+  ":8093", ":8094", ":8095", ":8096", ":8098", ":8188", ":8190", ":8191", ":18093",
   ":162",
   "src/python/llm/**", "src/model-client.js", "src/hub_gemini_backend.py", "src/voice_command.py",
   "docs/mac-runner.md",

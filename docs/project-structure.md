@@ -228,7 +228,7 @@ use this path; it stays on the gemini backend.
   backend: `gemini` rows call `call_gemini_image()` in `src/gemini_cli.py`
   (Google **Imagen**, hosted as an agentic tool inside an `agy` Gemini
   text session — there is no Nano Banana / picker image model), and
-  `comfyui` rows (`flux1_local`, `flux2_klein`) generate
+  `comfyui` rows (`flux1_local`, `flux2_klein`, `flux3_klein`) generate
   **entirely locally** on this host's own GPU via
   [`src/images/comfyui_client.py`](../src/images/comfyui_client.py). Editing
   (`/v1/images/edits`) stays on the `gemini` backend only — see

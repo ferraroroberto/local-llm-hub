@@ -105,7 +105,7 @@ local-llm-hub/
 │   │   └── dictionary_miner.py       #   mine recent dictation transcripts for glossary suggestions
 │   ├── images/               # /v1/images/* + the ComfyUI client
 │   │   ├── server_images.py          #   /v1/images/* handlers (generations, edits)
-│   │   ├── comfyui_client.py         #   ComfyUI prompt API client — local FLUX.1 [dev]
+│   │   ├── comfyui_client.py         #   ComfyUI prompt API client — one graph per local FLUX model
 │   │   └── image_sizes.py            #   size presets + native/upscale split, one source for API + UI
 │   ├── fleet/                # remote machines: proxy, bootstrap, stats, SSH, wake, reconcile
 │   │   ├── remote_proxy.py           #   resolve a non-local model row's owning host + forward verbatim

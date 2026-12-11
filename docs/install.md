@@ -72,6 +72,8 @@ git pull --ff-only
 
 The pull is a fast-forward only while the tracked tree is clean. The one tracked file the hub writes itself is `config/models.yaml`, which the admin's placement cards commit and push from the one host named by `hub.config_write_host`, so the tree stays clean.
 
+A renamed repo folder leaves the console scripts in `.venv\Scripts` (`hf.exe`, `pip.exe`, `pytest.exe` and the rest) pointing at the old path, and they fail with `Unable to create process`. `.\.venv\Scripts\python.exe -m <module>` still works, for example `-m huggingface_hub.cli.hf auth login`.
+
 ## Migrate
 
 What moves is declared in `[install.migrate]` of `.fleet.toml`. All of it is git-ignored, a path this PC does not have is skipped, a file already in the new copy is never overwritten, and no value is ever printed (secrets are compared by hash):

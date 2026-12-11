@@ -160,6 +160,8 @@ _F2_DECODE = "vae_decode"
 # by `server_images.model_spec_for` into `ModelSpec.steps`/`.guidance`.
 DEFAULT_FLUX2_STEPS = 24
 DEFAULT_FLUX2_GUIDANCE = 4.0
+# FLUX 3 Image Klein distilled: the model card's step count, no guidance.
+DEFAULT_FLUX3_STEPS = 16
 
 
 def _flux2_conditioning_nodes(
@@ -293,6 +295,80 @@ def build_flux2_workflow(
         model=[_F2_UNET, 0],
         vae=[_F2_VAE, 0],
         positive=[_F2_GUIDANCE, 0],
+        negative=[_F2_NEGATIVE, 0],
+        decode=_F2_DECODE,
+        output=_OUTPUT,
+    )
+    return graph, handles
+
+
+def build_flux3_workflow(
+    prompt: str,
+    *,
+    unet_name: str,
+    clip_name: str,
+    vae_name: str,
+    width: int = DEFAULT_WIDTH,
+    height: int = DEFAULT_HEIGHT,
+    steps: int = DEFAULT_FLUX3_STEPS,
+    seed: Optional[int] = None,
+) -> tuple[Dict[str, Any], GraphHandles]:
+    """Build the FLUX 3 Image Klein (distilled) txt2img graph.
+
+    Split loaders like FLUX.2, but a plain ``KSampler`` at ``cfg: 1.0`` with no
+    ``FluxGuidance``, as ComfyUI's own distilled template does. The text encoder
+    is loaded as ``type: "flux3"``. That template can rewrite the prompt with a
+    separate 9B upsampler first; this graph sends the prompt as typed.
+    """
+    if seed is None:
+        seed = random.getrandbits(63)
+    graph: Dict[str, Any] = {
+        _F2_UNET: {
+            "class_type": "UNETLoader",
+            "inputs": {"unet_name": unet_name, "weight_dtype": "default"},
+        },
+        _F2_CLIP: {
+            "class_type": "CLIPLoader",
+            "inputs": {"clip_name": clip_name, "type": "flux3"},
+        },
+        _F2_VAE: {"class_type": "VAELoader", "inputs": {"vae_name": vae_name}},
+        _F2_POSITIVE: {
+            "class_type": "CLIPTextEncode",
+            "inputs": {"text": prompt, "clip": [_F2_CLIP, 0]},
+        },
+        _F2_NEGATIVE: {
+            "class_type": "CLIPTextEncode",
+            "inputs": {"text": "", "clip": [_F2_CLIP, 0]},
+        },
+        _F2_LATENT: {
+            "class_type": "EmptyFlux2LatentImage",
+            "inputs": {"width": width, "height": height, "batch_size": 1},
+        },
+        _F2_SAMPLER: {
+            "class_type": "KSampler",
+            "inputs": {
+                "model": [_F2_UNET, 0],
+                "positive": [_F2_POSITIVE, 0],
+                "negative": [_F2_NEGATIVE, 0],
+                "latent_image": [_F2_LATENT, 0],
+                "seed": seed,
+                "steps": steps,
+                "cfg": 1.0,
+                "sampler_name": DEFAULT_SAMPLER,
+                "scheduler": DEFAULT_SCHEDULER,
+                "denoise": 1.0,
+            },
+        },
+        _F2_DECODE: {
+            "class_type": "VAEDecode",
+            "inputs": {"samples": [_F2_SAMPLER, 0], "vae": [_F2_VAE, 0]},
+        },
+        _OUTPUT: {"class_type": "PreviewImage", "inputs": {"images": [_F2_DECODE, 0]}},
+    }
+    handles = GraphHandles(
+        model=[_F2_UNET, 0],
+        vae=[_F2_VAE, 0],
+        positive=[_F2_POSITIVE, 0],
         negative=[_F2_NEGATIVE, 0],
         decode=_F2_DECODE,
         output=_OUTPUT,
@@ -623,11 +699,11 @@ class ModelSpec:
 
     workflow: str = "flux1"
     ckpt_name: Optional[str] = None          # flux1: the all-in-one checkpoint
-    unet_name: Optional[str] = None          # flux2: the transformer
+    unet_name: Optional[str] = None          # flux2/flux3: the transformer
     # flux2: the text encoder — Mistral-Small for dev, Qwen3-4B for klein.
     # Not interchangeable; see the note in config/models.yaml.
     clip_name: Optional[str] = None
-    vae_name: Optional[str] = None           # flux2
+    vae_name: Optional[str] = None           # flux2/flux3
     steps: Optional[int] = None
     guidance: Optional[float] = None
 
@@ -635,11 +711,20 @@ class ModelSpec:
 def _build_graph(
     spec: ModelSpec, prompt: str, width: int, height: int, seed: int,
 ) -> tuple[Dict[str, Any], GraphHandles]:
-    if spec.workflow == "flux2":
+    if spec.workflow in ("flux2", "flux3"):
         if not (spec.unet_name and spec.clip_name and spec.vae_name):
             raise ComfyUIError(
-                "flux2 workflow needs unet/text_encoder/vae weights — check the "
-                "row's model_path and extra_weights in config/models.yaml"
+                f"{spec.workflow} workflow needs unet/text_encoder/vae weights — "
+                "check the row's model_path and extra_weights in config/models.yaml"
+            )
+        if spec.workflow == "flux3":
+            return build_flux3_workflow(
+                prompt,
+                unet_name=spec.unet_name, clip_name=spec.clip_name,
+                vae_name=spec.vae_name,
+                width=width, height=height,
+                steps=spec.steps or DEFAULT_FLUX3_STEPS,
+                seed=seed,
             )
         return build_flux2_workflow(
             prompt,

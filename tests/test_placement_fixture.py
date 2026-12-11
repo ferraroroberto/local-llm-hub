@@ -37,6 +37,7 @@ from tests._placement_fixture import (
 BAD_EDITS = {
     "flux1_local": (["tower"], "eager", None),
     "flux2_klein": (["tower"], "on_demand", 20),
+    "flux3_klein": (["tower"], "on_demand", 30),  # term-domain-exempt: fleet host id, not a domain
     "qwen": (["tower"], "on_demand", 7),
     "glm": (["tower"], "eager", None),
     "qwen35_4b": (["mac-mini-m4"], "on_demand", 7),

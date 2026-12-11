@@ -120,6 +120,7 @@ class Model:
     # resolution-aware ``Flux2Scheduler``, ``EmptyFlux2LatentImage`` and
     # ``SamplerCustomAdvanced`` rather than ``EmptySD3LatentImage``/``KSampler``
     # — so it cannot be expressed as a parameter tweak of the FLUX.1 graph.
+    # ``flux3`` is the FLUX 3 Image Klein split-loader graph.
     workflow: Optional[str] = None
     # Per-row sampler overrides for a ``workflow: flux2`` row — the
     # distilled klein checkpoint wants fewer steps and lower guidance than

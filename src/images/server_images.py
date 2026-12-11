@@ -9,7 +9,7 @@ Two image backends exist, and ``/v1/images/generations`` dispatches on
 * ``gemini`` — Google's Imagen, driven through the Antigravity CLI's agentic
   tool harness (there is no Nano Banana picker model). A
   subscription path with no local process.
-* ``comfyui`` — FLUX.1 [dev] on this host's own GPU. An ordinary
+* ``comfyui`` — a local FLUX model on this host's own GPU. An ordinary
   ``models.yaml`` backend process, so it goes through the on-demand lifecycle:
   the first request spawns ComfyUI and waits for it, and the idle
   watchdog unloads it again.
@@ -137,13 +137,14 @@ def model_spec_for(model: Model) -> ModelSpec:
     check know where files belong — so every name is basenamed here. This is
     the one place the two spellings meet.
     """
-    if (model.workflow or "flux1") != "flux2":
+    workflow = model.workflow or "flux1"
+    if workflow == "flux1":
         return ModelSpec(workflow="flux1",
                          ckpt_name=checkpoint_name_for(model.model_path))
 
     by_role = {w.get("role"): w.get("path") for w in (model.extra_weights or [])}
     return ModelSpec(
-        workflow="flux2",
+        workflow=workflow,
         unet_name=checkpoint_name_for(model.model_path),
         clip_name=checkpoint_name_for(by_role.get("text_encoder")),
         vae_name=checkpoint_name_for(by_role.get("vae")),

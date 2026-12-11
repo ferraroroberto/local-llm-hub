@@ -5,17 +5,18 @@ Images shape). This note records *what backend actually does the work* and
 *why the contract looks the way it does* — both differ from the obvious
 first guess.
 
-There are **two** image backends, picked by the `model` field. They are
+There are **two** kinds of image backend, picked by the `model` field. They are
 additive, not a migration: which one wins long-term is a call to make once
 there's real usage to judge by.
 
 | Model id | Backend | Where it runs | Editing | Typical latency |
 |---|---|---|---|---|
 | `gemini_image` | Google Imagen via the `agy` CLI | Google's servers, on the AI Pro/Ultra subscription | yes (procedural, slow) | seconds |
-| `flux1_local` (alias `flux`) | FLUX.1 [dev] fp8 via ComfyUI | tower's RTX 5060 Ti, fully local | no | ~42 s at 1024², ~96 s at 4K |
-| `flux2_klein` (alias `klein`) | FLUX.2 [klein] 4B fp8 via ComfyUI | same GPU | no | **~14 s** at 1024² |
+| `flux1_local` (alias `flux`) | FLUX.1 [dev] fp8 via ComfyUI | tower's RTX 5060 Ti, fully local | no | ~43 s at 1024², ~96 s at 4K |
+| `flux2_klein` (alias `klein`) | FLUX.2 [klein] 4B fp8 via ComfyUI | same GPU | no | **~7 s** at 1024² |
+| `flux3_klein` (alias `klein3`) | FLUX 3 Image Klein int8 via ComfyUI | same GPU | no | ~10 s at 1024² |
 
-**Which to reach for**, from the controlled comparison below: **`flux2_klein`** is the default — 3x faster than FLUX.1 and better at texture and typography. Reach for **`flux1_local`** when the prompt contains **numbers or spatial relations**, or when you want 4K (it is the only model whose upscale path is exercised end to end). A third row, FLUX.2 [dev] 32B, was **removed as unusable** — see below.
+**Which to reach for**, from the [comparison below](#measured-comparison-the-three-local-models): **`flux2_klein`** is the default (fastest, Apache 2.0). Reach for **`flux3_klein`** when the prompt contains numbers or spatial relations, or for fine detail; its licence is non-commercial. **`flux1_local`** is the slowest and leads on nothing in that comparison; it stays because `refine` is measured only on it. A FLUX.2 [dev] 32B row was **removed as unusable** — see below.
 
 The rest of this note covers the Imagen path first (it came first, and its
 constraints are the surprising ones), then the local FLUX path.
@@ -334,28 +335,44 @@ this one the row is dead weight. Re-adding it means restoring the
 have run, not on a freshly-cleared box. Page-cache state, not the GPU, decided
 this one.
 
-### Measured comparison: klein vs FLUX.1
+### Measured comparison: the three local models
 
-Four prompt types, same seeds, 1024², plus a **second klein seed as a variance
-ruler** — klein's two seeds made near-identical choices on every prompt, so the
-differences below are signal rather than one lucky sample.
+Measured on 2026-12-10, ComfyUI v0.48.0, one image model loaded at a
+time, with ~10 GB of the card already held by the resident LLM and voice
+models. Same prompts, seeds and client code for all three; scored by eye by one
+reader.
 
-| Test | `flux2_klein` (~14 s) | `flux1_local` (~42 s) |
-|---|---|---|
-| Rendered text ("NORTHWIND BAKERY") | correct **and** serif as asked, both seeds | correct spelling, but sans-serif |
-| Counting ("three apples, one pear") | **2 apples — wrong on both seeds** | exactly 3 ✓, spatial relations ✓ |
-| Fine detail (iridescent wing) | true extreme macro, strong iridescence | pleasant, but a conventional macro |
-| Portrait | correct, slightly flat | warmer, more characterful |
+| | `flux3_klein` (16 steps) | `flux2_klein` (8 steps) | `flux1_local` (20 steps) |
+|---|--:|--:|--:|
+| 1024×1024, new prompt | ~10 s | ~7 s | ~43 s |
+| 1920×1088 | 14–16 s | 12–13 s | 83–87 s |
+| 3840×2160 (upscaled) | 28 s | 24 s | 96 s |
+| First image after the weights load | 12 s | 8 s | 45 s |
+| Weights on disk | 11.0 GB | 8.3 GB | 17.3 GB |
+| Peak GPU memory above the resident models | 5.2 GB | 5.3 GB | 5.3 GB |
+| "three red apples and one green pear", right count | **10/10** | 7/10 | 9/10 |
+| "five lemons … two limes", whole scene right | 2/10 | 2/10 | 0/10 |
+| "NORTHWIND BAKERY" spelled right, in serif | 3/3 | 3/3 | 1/3 serif, 3/3 spelled |
+| Dragonfly wing drawn as a macro | 3/3 | 3/3 | 0/3 |
 
-klein is faster *and* better on texture and typography, but **systematically
-miscounts** — reproducibly, not by chance. If a prompt says "three of X", use
-`flux1_local`.
+Each count is five seeds with the prompt as typed plus five with the same
+prompt first expanded into a full caption by the hub's local LLM. The GPU peak
+is what ComfyUI used on a busy card (it streams the rest from system RAM), not
+each model's footprint on an empty one.
 
-**The images themselves**, with the prompt, seed, steps, sampler, resolution
-and wall-clock behind each one, are archived in
-[image-generation/flux-local-benchmark.html](image-generation/flux-local-benchmark.html)
-— a self-contained page covering the whole FLUX.1 to FLUX.2 [dev] removal arc, including
-the two 32B measurements that disagree by 24x and why.
+- **No model counts reliably.** FLUX 3 never miscounts the apples and always
+  places the limes, but draws four or six lemons for five in 8 of 10.
+- **FLUX 3 is run without its prompt upsampler.** The model card asks for one;
+  it is a separate 9B model that is not installed. Expanding the lemon prompt
+  with the local LLM took FLUX 3 from 0/5 to 2/5 and did not help the others.
+  Such a rewrite can also add details nobody asked for.
+- **Memory:** while one image backend is loaded, system commit rises by roughly
+  13 GB (either klein) to 22 GB (FLUX.1). Two loaded at once can reach the
+  machine's commit limit.
+
+The August two-model comparison, including the FLUX.2 [dev] removal, is
+archived with its images in
+[image-generation/flux-local-benchmark.html](image-generation/flux-local-benchmark.html).
 
 ### One ComfyUI process per row
 
@@ -396,13 +413,16 @@ log (`data/logs/backend-<model-id>.log`) holds the original traceback.
 
 ### Install
 
-`scripts/install_comfyui.py` **pins `transformers==4.57.6`** into ComfyUI's venv. ComfyUI asks
-for `transformers>=4.50.3` with no upper bound, so pip installs 5.x, which
-changed `MistralConverter.__init__` to take a positional `vocab_file` while
-ComfyUI v0.31.0 still calls it as `MistralConverter(vocab=…)`. The mismatch is
-invisible until a FLUX.2 generation actually loads the Mistral encoder, where it
-surfaces as `CLIPLoader raised TypeError: MistralConverter.__init__() missing 1
-required positional argument: 'vocab_file'`. Re-check this pin on a ComfyUI bump.
+`scripts/install_comfyui.py` clones ComfyUI at `PINNED_TAG` and pins no extra
+Python dependency. ComfyUI under-constrains several (`transformers>=4.50.3` has
+no upper bound), and a mismatch only surfaces when a model loads its text
+encoder, so a tag bump is proven by one real generation on every image model.
+`PINNED_DEPS` is where a pin goes if one of those fails.
+
+`--force` removes `vendor/comfyui` before reinstalling. Stop every image model
+first: on Windows a running ComfyUI holds its DLLs open, the removal fails part
+way and leaves a venv with packages missing, which shows up as a 503 (`did not
+become ready`) and a `ModuleNotFoundError` in the backend log.
 
 ## The contract
 
@@ -450,6 +470,7 @@ on hosts with no image backend.
 
 ## Limitations / out of scope
 
+- Prompt upsampling for `flux3_klein`: the prompt is sent as typed.
 - Image generation on the Claude or local (`qwen` / `gemma`) backends — no
   image-gen model exists there.
 - Editing is procedural-agentic, not generative inpainting (see above).
