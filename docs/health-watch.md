@@ -228,6 +228,10 @@ A **stall episode** is a run of consecutive minutes, at least `disk_latency.sust
 
 The `resource` section of `config/health_watch.json`, re-read every sample like the rest. Every limit above (the load rule's are the flat `disk_load` keys), `interval_s` (60), `history_days` (14), `summary_days` (7) and the `alert` block are keys there; `"resource": {"enabled": false}` stops it. To prove the path end to end, raise a limit past the current reading (for example `ram_free_percent.alert_below: 101`) and watch one line arrive, then no second one inside the window.
 
+## Docker data disk
+
+Once a day the watch reads Docker Desktop's WSL data disk: the size of `docker_data.vhdx` on the host against its cap, which is the virtual size from the file's header unless `docker_disk.cap_gb` sets a lower one. 70 % of the cap is `watch` and 90 % is `act`, with the compaction recipe as the fix. An unreadable size is `unknown`. The verdict payload carries a `docker_disk` block. Why the file outgrows its contents, the owner's options for capping it, and the recipe: `docs/telemetry-langfuse.md`, "Docker data disk".
+
 ## Layout
 
 | Module | Role |
@@ -251,6 +255,7 @@ The `resource` section of `config/health_watch.json`, re-read every sample like 
 | `src/health/resource_store.py` | Rolling sample history and alert debounce state in SQLite |
 | `src/health/resource_alert.py` | Telegram delivery through the fleet transport, and the per-condition debounce |
 | `src/health/resource_watch.py` | The one-minute loop and the cached verdict |
+| `src/health/docker_disk.py` | The daily Docker data disk read and its finding (`docker_disk_percent`) |
 
 ## Scope
 

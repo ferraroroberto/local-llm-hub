@@ -1,6 +1,6 @@
 """Unit tests for src/server_lifecycle.py's background-task lifecycle (#416).
 
-``wire_observatory_loop`` spawns 11 perpetual/one-shot tasks on the running
+``wire_observatory_loop`` spawns its perpetual/one-shot tasks on the running
 loop (6 pre-#422 + the on-demand idle watchdog + the #424 config drift
 loop + the #826 Code-summary prewarm + the machine health watch + the resource watch). Before this fix nothing cancelled them
 on shutdown, so a torn-down
@@ -38,7 +38,7 @@ def test_wire_observatory_loop_tracks_its_tasks(monkeypatch):
 
     async def _run():
         await sl.wire_observatory_loop()
-        assert len(sl._BACKGROUND_TASKS) == 13
+        assert len(sl._BACKGROUND_TASKS) == 14
         await sl.stop_background_tasks()
 
     asyncio.run(_run())

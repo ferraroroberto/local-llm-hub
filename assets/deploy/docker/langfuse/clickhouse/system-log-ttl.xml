@@ -1,0 +1,20 @@
+<!--
+  ClickHouse's own diagnostic logs have no TTL by default and grow without
+  bound: they outgrew the Langfuse traces about ten to one on this stack.
+  Each gets the stack's one retention window, passed in by compose as
+  CLICKHOUSE_SYSTEM_LOG_TTL / CLICKHOUSE_SPAN_LOG_ENGINE. A table already on
+  disk with no TTL is renamed by ClickHouse to <name>_N on the first start
+  with this file; the langfuse-retention service gives those the same TTL.
+  asynchronous_insert_log already ships with a 3-day TTL and is left alone.
+-->
+<clickhouse>
+    <query_log><ttl from_env="CLICKHOUSE_SYSTEM_LOG_TTL"/></query_log>
+    <trace_log><ttl from_env="CLICKHOUSE_SYSTEM_LOG_TTL"/></trace_log>
+    <metric_log><ttl from_env="CLICKHOUSE_SYSTEM_LOG_TTL"/></metric_log>
+    <asynchronous_metric_log><ttl from_env="CLICKHOUSE_SYSTEM_LOG_TTL"/></asynchronous_metric_log>
+    <part_log><ttl from_env="CLICKHOUSE_SYSTEM_LOG_TTL"/></part_log>
+    <processors_profile_log><ttl from_env="CLICKHOUSE_SYSTEM_LOG_TTL"/></processors_profile_log>
+    <!-- The stock config gives this log a full engine clause, which rules out a
+         separate ttl element, so the whole clause is replaced. -->
+    <opentelemetry_span_log><engine from_env="CLICKHOUSE_SPAN_LOG_ENGINE"/></opentelemetry_span_log>
+</clickhouse>

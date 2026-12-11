@@ -224,6 +224,7 @@ local-llm-hub/
 │   │   ├── resource_store.py     #   14-day sample history + alert debounce state (SQLite under the runtime-data root)
 │   │   ├── resource_alert.py     #   Telegram delivery via the fleet notify_send.py, else the vendored src/notify sender, + one-per-6h debounce
 │   │   ├── resource_watch.py     #   the one-minute loop that ties them together
+│   │   ├── docker_disk.py        #   daily Docker data disk read: VHDX file size against its virtual size or cap
 │   │   ├── port_probe.py         #   one port sample (TCP + UDP endpoints per process in each dynamic range) + Tcpip exhaustion events from the System log
 │   │   ├── port_window.py        #   rolling 60 s window of per-second per-process endpoint counts; peak holders stored with a 4231/4266 event
 │   │   ├── port_trace.py         #   reads the owner-armed socket trace saved after a 4231/4266 (never starts or stops it)
