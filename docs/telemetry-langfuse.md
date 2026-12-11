@@ -114,6 +114,89 @@ not touched by this.
 
 [wslconfig]: https://learn.microsoft.com/en-us/windows/wsl/wsl-config
 
+## Retention
+
+Langfuse data ages out after `LANGFUSE_RETENTION_DAYS` days, 30 by default. To change it, set the value in `assets/deploy/docker/langfuse/.env`, the file compose reads its variables from (see `.env.example` there), then run `start_langfuse.bat` again. The value reaches three places, all declared in `assets/deploy/docker/langfuse/docker-compose.yml`. Each is re-applied on every `up`, so it survives `compose down/up` and an image upgrade:
+
+| What | How it ages out |
+|---|---|
+| Traces, observations, scores and the event-file index (`traces`, `observations`, `scores`, `blob_storage_file_log` in ClickHouse) | A table TTL set by the one-shot `langfuse-retention` service (`retention/clickhouse-retention.sh`). It waits for Langfuse's migrations, sets the TTL on each table, and skips any table whose TTL already matches. |
+| Raw ingestion event uploads (`events/` in the MinIO `langfuse` bucket) | An S3 lifecycle expiry rule imported by the one-shot `minio-retention` service (`retention/minio-retention.sh`). |
+| ClickHouse's own diagnostic logs (`query_log`, `trace_log`, `metric_log`, `asynchronous_metric_log`, `part_log`, `processors_profile_log`, `opentelemetry_span_log`) | A TTL in `clickhouse/system-log-ttl.xml`, mounted into ClickHouse's `config.d`. |
+
+The diagnostic logs are most of ClickHouse's disk use: before retention they held about 35 GB, against about 3 GB for the Langfuse tables. When ClickHouse first starts with the TTL config, it renames a log table that has no TTL to `<name>_0` and starts a new one. `langfuse-retention` gives those renamed tables the same TTL, so they empty out on the same window and are never deleted by hand.
+
+Langfuse's own data-retention setting is not used. On a self-hosted stack it is an Enterprise Edition feature: its code is in the worker's `ee/` tree, and Langfuse's data-retention page lists Self Hosted as Enterprise Edition.
+
+Check that retention is active on the live stack:
+
+```powershell
+docker logs langfuse-langfuse-retention-1        # one line per table, then "ClickHouse retention: 30 days"
+docker logs langfuse-minio-retention-1           # the rule table, then "MinIO retention: events/ expire after 30 days"
+docker exec langfuse-clickhouse-1 clickhouse-client -q "SELECT database, name, extract(engine_full, 'TTL [^S]*') FROM system.tables WHERE engine_full LIKE '%TTL%'"
+docker exec langfuse-clickhouse-1 clickhouse-client -q "SELECT min(timestamp) FROM traces"   # no older than the window, once the TTL has run
+```
+
+A deletion makes room inside the Docker data disk, but the disk file on the host does not shrink by itself. See [Docker data disk](#docker-data-disk).
+
+## Docker data disk
+
+Docker Desktop keeps every image, container and volume in one dynamic virtual disk, `%LOCALAPPDATA%\Docker\wsl\disk\docker_data.vhdx`. The file grows as Docker writes, and it does not return the blocks Docker frees. It can therefore sit hundreds of GB above what the disk holds: on the reference machine it reached 766 GB while about 131 GB was in use inside.
+
+Everything in this section is a machine-level setting, so it is the owner's to apply. The hub only measures. The facts below were checked against the installed versions: Docker Desktop 4.95.0 on the WSL 2 backend, and WSL 2.7.3.
+
+### The cap
+
+- **The file's hard ceiling is the virtual disk's size, 1 TiB here.** A dynamic VHDX cannot grow past its virtual size. The watch reads that size from the file's own header (MS-VHDX metadata). The ceiling is larger than the free space on C:, so the disk alone can fill the system drive.
+- **Docker Desktop has no disk limit for the WSL 2 backend.** Docker's settings reference lists "Disk usage limit" (Resources > Advanced) for Mac, Linux and Windows Hyper-V only. For WSL 2 it covers memory, CPU and swap. On this machine `%APPDATA%\Docker\settings-store.json` holds no disk-size key.
+- **Lowering the virtual size has no supported route.** Docker documents none for WSL 2, and Microsoft's WSL disk-space page says shrinking a virtual disk "is much more complicated" than growing it. Do not resize the VHDX by hand.
+
+So the cap is kept by three things together: retention (data stops growing without bound), compaction (below; it gives the freed space back) and the size watch (it says when compaction is due). If C: must never hold the disk at all, move it: **Settings > Resources > Advanced > Disk image location** in Docker Desktop is the supported way, and D: has room for the full 1 TiB ceiling. Moving it copies the file, so compact first.
+
+### Sparse disk
+
+- `wsl --manage <distro> --set-sparse true` exists in WSL 2.7.3 (`wsl --help`), but it acts on a registered distro's disk. The only registered distro here is `docker-desktop`, whose disk is `wsl\main\ext4.vhdx` (0.1 GB). `docker_data.vhdx` is not a distro, so the switch does not reach it.
+- `.wslconfig` `[experimental] sparseVhd=true` applies only to newly created VHDs, according to Microsoft's `.wslconfig` reference. Whether Docker creates its data disk through that path is not documented, and it has not been tested here.
+- Docker's 4.59.0 release notes say it "temporarily disabled VHDX compaction for the WSL data disk". No later note seen re-enables it.
+- `fsutil sparse queryflag` reports that the file is not sparse. Do not set the NTFS sparse flag by hand: no supported setting backs it.
+
+So there is no supported sparse switch for the existing data disk on these versions, and freed space comes back only through compaction.
+
+### Compacting the Docker data disk
+
+Run this once, after retention has removed the old data: start the stack with retention, then wait a day for the TTLs to run. Run it again whenever the size watch reaches `watch`. It stops every container and every WSL distro until Docker Desktop is started again, so choose a quiet moment.
+
+1. Optional, while Docker still runs: free the deleted blocks inside the disk, so the compaction can find them. The hub has not run this command:
+
+   ```powershell
+   wsl -d docker-desktop -e fstrim -v /mnt/docker-desktop-disk
+   ```
+
+2. Quit Docker Desktop: tray icon, then **Quit Docker Desktop**.
+3. `wsl --shutdown`, then wait until `wsl --list --running` lists nothing.
+4. In an **elevated** PowerShell (the `Optimize-VHD` cmdlet comes from the Hyper-V module, which is installed here):
+
+   ```powershell
+   Optimize-VHD -Path "$env:LOCALAPPDATA\Docker\wsl\disk\docker_data.vhdx" -Mode Full
+   ```
+
+   Without the Hyper-V module, use `diskpart` from an elevated prompt instead:
+
+   ```text
+   select vdisk file="C:\Users\<you>\AppData\Local\Docker\wsl\disk\docker_data.vhdx"
+   attach vdisk readonly
+   compact vdisk
+   detach vdisk
+   exit
+   ```
+
+5. Start Docker Desktop. The containers come back through their restart policies, and running `start_langfuse.bat` again is safe. Then run the health checks under [Apply](#apply).
+6. Compare the file's size before and after: `(Get-Item "$env:LOCALAPPDATA\Docker\wsl\disk\docker_data.vhdx").Length / 1GB`.
+
+### The size watch
+
+The hub's health watch reads the disk once a day: the file's size on the host, the virtual size from the file's header, and, while Docker runs, the ext4 use inside the disk (`wsl -d docker-desktop -e df`). The file at 70 % of the cap is `watch` and at 90 % is `act`. The result appears in the Machines row, in `GET /admin/api/machines/health` (`docker_disk` block and a `docker_disk_percent` finding), and as a warning line in the hub log. The cap is the virtual size unless `docker_disk.cap_gb` in `config/health_watch.json` sets a lower one. Sizes are in GB of 2^30 bytes, the unit Windows Explorer shows. A file it cannot read, or a virtual size it cannot read with no `cap_gb` set, is `unknown`, never fine. The inside read only adds detail (how much a compaction would return): when it fails the reason says so, and the size verdict stands on the two file reads. The watch is read-only and never compacts, trims or prunes anything.
+
 ## Quick start
 
 ```bat
@@ -515,6 +598,9 @@ Sessions that hit neither path show "—" in the panel's Project column.
 |---|---|
 | `assets/deploy/docker/langfuse/docker-compose.yml` | Local Langfuse v3 stack |
 | `start_langfuse.bat` / `.sh` | Idempotent stack-start shortcut |
+| `assets/deploy/docker/langfuse/retention/` | One-shot retention services: ClickHouse TTLs, MinIO event expiry |
+| `assets/deploy/docker/langfuse/clickhouse/system-log-ttl.xml` | TTL for ClickHouse's own diagnostic logs |
+| `src/health/docker_disk.py` | Docker data disk size watch |
 | `.env.example` | Schema for OTel + Langfuse env vars |
 | `src/observability.py` | OTel bootstrap, GenAI helpers, metric instruments |
 | `src/trace_id_middleware.py` | X-Trace-Id contract (in / out) |

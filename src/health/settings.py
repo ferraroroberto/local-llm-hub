@@ -96,6 +96,20 @@ DEFAULTS: Dict[str, Any] = {
         "udp_percent": {"watch": 50, "act": 80},
         "tcp_time_wait": {"watch": 4000, "act": 10000},
     },
+    "docker_disk": {
+        "enabled": True,
+        # The disk grows over weeks, so one cheap read a day is plenty; each read is one
+        # file stat plus two short wsl.exe calls.
+        "interval_s": 86400,
+        "boot_delay_s": 120,
+        "stale_after_intervals": 2,
+        # null: the cap is the virtual disk's own size, the most the file can grow to.
+        "cap_gb": None,
+        # null: the file under %LOCALAPPDATA% where Docker Desktop keeps it (docker_disk.default_vhdx_path).
+        "vhdx_path": None,
+        "watch_percent": 70,
+        "act_percent": 90,
+    },
     "system": {
         "commit_percent": {"watch": 85, "act": 95},
         "ram_available_percent": {"watch": 10, "act": 5, "below": True},

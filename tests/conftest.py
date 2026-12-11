@@ -231,6 +231,21 @@ def _isolate_port_watch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     port_watch.WATCH.reset()
 
 
+@pytest.fixture(autouse=True)
+def _isolate_docker_disk_watch(monkeypatch: pytest.MonkeyPatch):
+    """Keep the real Docker data disk out of every test's health verdict.
+
+    On the development box the disk is large enough to be a ``watch`` finding, so a
+    hub-lifespan test that let the loop read it would change every later verdict.
+    """
+    from src.health import docker_disk
+
+    monkeypatch.setattr(docker_disk, "applies", lambda cfg: False)
+    docker_disk.WATCH.reset()
+    yield
+    docker_disk.WATCH.reset()
+
+
 def pytest_collection_modifyitems(items: list) -> None:
     """Run ``tests/e2e`` last in a combined run (issue #493).
 

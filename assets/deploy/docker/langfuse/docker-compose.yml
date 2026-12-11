@@ -31,6 +31,14 @@
 # which silently disabled the sister searxng stack for 8 days.
 # The stop path (stop_langfuse.bat / `compose down`) removes the containers
 # rather than leaving them parked, so a deliberate stop is unaffected.
+#
+# Retention: traces, observations, scores, raw event uploads and ClickHouse's
+# own system logs age out after LANGFUSE_RETENTION_DAYS days (default 30; set
+# it in this directory's .env). The clickhouse service's system-log TTLs and
+# the one-shot langfuse-retention and minio-retention services read that one
+# value; the one-shot services run on every `up` and exit. Langfuse's own
+# retention setting is an Enterprise Edition feature when self-hosted, so it
+# is not used. See docs/telemetry-langfuse.md, "Retention".
 
 services:
   langfuse-web:
@@ -151,9 +159,12 @@ services:
       CLICKHOUSE_DB: default
       CLICKHOUSE_USER: clickhouse
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-langfuse-ch}
+      CLICKHOUSE_SYSTEM_LOG_TTL: event_date + INTERVAL ${LANGFUSE_RETENTION_DAYS:-30} DAY
+      CLICKHOUSE_SPAN_LOG_ENGINE: engine MergeTree partition by toYYYYMM(finish_date) order by (finish_date, finish_time_us, trace_id) ttl finish_date + INTERVAL ${LANGFUSE_RETENTION_DAYS:-30} DAY
     volumes:
       - langfuse_clickhouse_data:/var/lib/clickhouse
       - langfuse_clickhouse_logs:/var/log/clickhouse-server
+      - ./clickhouse/system-log-ttl.xml:/etc/clickhouse-server/config.d/system-log-ttl.xml:ro
     healthcheck:
       test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1"]
       interval: 5s
@@ -186,6 +197,36 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  langfuse-retention:
+    image: clickhouse/clickhouse-server:24.3
+    restart: "no"
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    entrypoint: ["sh", "/retention/clickhouse-retention.sh"]
+    environment:
+      RETENTION_DAYS: ${LANGFUSE_RETENTION_DAYS:-30}
+      CH_HOST: clickhouse
+      CH_USER: clickhouse
+      CH_PASSWORD: ${CLICKHOUSE_PASSWORD:-langfuse-ch}
+    volumes:
+      - ./retention:/retention:ro
+
+  minio-retention:
+    image: minio/minio
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: ["sh", "/retention/minio-retention.sh"]
+    environment:
+      RETENTION_DAYS: ${LANGFUSE_RETENTION_DAYS:-30}
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER:-minio}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-miniosecret}
+    volumes:
+      - ./retention:/retention:ro
 
 volumes:
   langfuse_postgres:

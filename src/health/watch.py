@@ -17,6 +17,7 @@ from typing import Any, Deque, Dict, Optional
 
 from . import (
     classifier,
+    docker_disk,
     periodic,
     port_label,
     port_watch,
@@ -114,6 +115,10 @@ class HealthWatch:
         if disks is not None:
             out = classifier.merge(out, disks["findings"])
             out["disks"] = disks["block"]
+        docker = docker_disk.WATCH.health_block(now)
+        if docker is not None:
+            out = classifier.merge(out, docker["findings"])
+            out["docker_disk"] = docker["block"]
         out.update(enabled=bool(cfg.get("enabled", True)), interval_s=cfg["interval_s"],
                    samples=len(history), alerts=alerts)
         return out
