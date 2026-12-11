@@ -125,11 +125,11 @@ def parse_df(stdout: str) -> Optional[Tuple[int, int]]:
 def take_sample(vhdx: Optional[Path], run: Runner = _run_wsl) -> Dict[str, Any]:
     """One reading: the file's size and virtual size, and the use inside when the distro runs.
 
-    ``inside_state`` is ``ok``, ``failed`` (the distro runs but the read did not
+    ``inside_state`` is ``ok``, ``unreadable`` (the distro runs but the read did not
     answer) or ``not_running`` (Docker is off, so the distro is not woken just
     to measure it)."""
     out: Dict[str, Any] = {"ts": time.time(), "path": str(vhdx) if vhdx else None, "file_bytes": None,
-                           "virtual_bytes": None, "used_bytes": None, "inside_state": "failed"}
+                           "virtual_bytes": None, "used_bytes": None, "inside_state": "unreadable"}
     if vhdx is not None:
         try:
             out["file_bytes"] = vhdx.stat().st_size

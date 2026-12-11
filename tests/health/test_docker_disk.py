@@ -94,9 +94,9 @@ def test_sample_reads_the_use_inside_while_docker_runs(tmp_path: Path) -> None:
     assert out["inside_state"] == "ok" and out["used_bytes"] == 140792045568
 
 
-def test_failed_inside_read_while_docker_runs_is_failed_not_ok(tmp_path: Path) -> None:
+def test_failed_inside_read_while_docker_runs_is_unreadable_not_ok(tmp_path: Path) -> None:
     out = docker_disk.take_sample(_vhdx(tmp_path / "d.vhdx", 1 << 40), FakeWsl("docker-desktop\n", None))
-    assert out["inside_state"] == "failed"
+    assert out["inside_state"] == "unreadable"
     verdict = docker_disk.judge(out, _cfg())
     assert "WSL read failed" in verdict["reason"]
 
