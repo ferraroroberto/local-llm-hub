@@ -262,6 +262,7 @@ path = ".ratchets/personal-data.json"
 # `/propagate-vendored <key>`; never edit a copy here — fix it in the scaffold
 # and propagate. `sha` is the scaffold commit the current bytes came from.
 [vendored]
+join_background = { src = "tests/background/_join_background.py", sha = "adbee1bb5cb91ec62955d6aa37a9fce6c3636b32", dest = "tests/background/_join_background.py" }
 design_lint_ratchet = { src = "scripts/ratchets/design_lint_ratchet.py", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "scripts/design_lint_ratchet.py" }
 design_lint_ratchet_doc = { src = "docs/design-lint-ratchet.md", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "docs/design-lint-ratchet.md" }
 instruction_frontmatter = { src = "scripts/instruction_frontmatter.py", sha = "4a06ca84fc9c5005d4be7fa505c9d0e7c0472dba", dest = "scripts/instruction_frontmatter.py" }

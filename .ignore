@@ -97,6 +97,7 @@
 /src/schema_routes.py
 /src/self_restart.py
 /src/usage_log.py
+/tests/background/_join_background.py
 /tests/e2e/_geometry.py
 /tests/e2e/_paced_browser.py
 /tests/e2e/_surface.py
