@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import subprocess
-import threading
 import time
 from types import SimpleNamespace
 from typing import List
@@ -21,25 +20,18 @@ from app_web.routers import version as version_router
 from src import config_write as cw
 from src.concurrency.pools import HOT_POLL
 from tests._worker_loop import run_on_worker_thread as _run
+from tests.background._join_background import join
 
 _SLOW_GIT_S = 0.4
 # Far below the spawn time yet far above scheduler jitter on a loaded box.
 _MAX_LOOP_GAP_S = 0.2
 
 
-def _drain_hot_poll() -> None:
-    """Wait for every call already on the pool: all its workers meet at one barrier."""
-    size = HOT_POLL._max_workers
-    barrier = threading.Barrier(size)
-    for done in [HOT_POLL.submit(barrier.wait, 10) for _ in range(size)]:
-        done.result(timeout=15)
-
-
 @pytest.fixture
 def slow_git(monkeypatch: pytest.MonkeyPatch) -> List[tuple]:
     # A background refresh an earlier test left running would otherwise write
     # the real sha over the empty cache set below.
-    _drain_hot_poll()
+    join(HOT_POLL, timeout=15)
     calls: List[tuple] = []
 
     def fake_git(*args: str, **_kw: object) -> subprocess.CompletedProcess:
