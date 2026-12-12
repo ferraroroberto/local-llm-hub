@@ -47,6 +47,27 @@ def test_start_maps_each_outcome_to_its_status(monkeypatch, kind, detail, status
     assert body["detail"] == detail
 
 
+def test_start_arms_the_idle_clock_before_spawning(monkeypatch):
+    """A manual start must restart the idle window; otherwise the stale
+    timestamp from an earlier request lets the next sweep unload the row."""
+    from src import on_demand
+
+    on_demand.reset()
+    seen: list[str] = []
+
+    def _start(mid):
+        # The clock is already armed when the process is launched.
+        seen.append("armed" if on_demand._idle_state(mid)[1] is not None else "stale")
+        return ProcessOutcome(OutcomeKind.STARTED, "started (pid=12)")
+
+    monkeypatch.setattr(bp, "start", _start)
+    try:
+        assert _client().post("/api/models/piper/start").status_code == 200
+    finally:
+        on_demand.reset()
+    assert seen == ["armed"]
+
+
 @pytest.mark.parametrize("kind, detail, status", [
     (OutcomeKind.STOPPED, "stopped", 200),
     (OutcomeKind.NOT_RUNNING, "not running", 409),

@@ -96,6 +96,20 @@ def request_finished(model_id: str, now: Optional[float] = None) -> None:
         _LAST_USED[model_id] = t
 
 
+def arm_idle_clock(model_id: str, now: Optional[float] = None) -> None:
+    """Restart ``model_id``'s idle window at ``now``.
+
+    Call before every start the hub performs. A load is not a tracked request,
+    and an unload or manual stop leaves ``_LAST_USED`` at its pre-stop value,
+    so without this the next sweep reads the fresh process as long idle and
+    kills it mid-load. Arming first (not after) leaves no gap for a sweep to
+    land in.
+    """
+    t = time.monotonic() if now is None else now
+    with _LOCK:
+        _LAST_USED[model_id] = t
+
+
 class RequestTracking:
     """In-flight bookkeeping for one request against one model.
 
@@ -236,12 +250,7 @@ def ensure_ready(model: Model, deadline_s: float = READY_DEADLINE_S) -> None:
         if bp.is_reachable(model, timeout=bp.LIVENESS_PROBE_TIMEOUT_S):
             return
         _warn_on_vram_overcommit(model)
-        # The load is not a tracked request (callers enter ``tracking`` only
-        # after this returns), and an unload leaves ``_LAST_USED`` at its
-        # pre-unload value — without this refresh the watchdog sees a
-        # long-idle backend and kills the process mid-load.
-        with _LOCK:
-            _LAST_USED[model.id] = time.monotonic()
+        arm_idle_clock(model.id)
         outcome = bp.start(model.id)
         # ALREADY_RUNNING means a process exists but isn't answering yet
         # (mid-load) — that's exactly what the readiness poll below absorbs.
