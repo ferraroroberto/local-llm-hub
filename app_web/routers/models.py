@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 
 from app_web.admin_forward import forward_admin_request
-from src import config_write
+from src import config_write, on_demand
 from src.concurrency.hot_snapshot import HotSnapshot
 from src.concurrency.pools import ACTION, HOT_POLL, run_on
 from src.fleet import remote_stats
@@ -529,6 +529,7 @@ async def model_start(model_id: str) -> Any:
             status_code=400,
             detail=f"backend {target.backend!r} has no managed process (subscription-backed)",
         )
+    on_demand.arm_idle_clock(model_id)
     return _outcome_response(bp.start(model_id))
 
 

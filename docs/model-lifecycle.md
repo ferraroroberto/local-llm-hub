@@ -17,7 +17,8 @@ that routes to it (chat, `/v1/messages`, `/v1/audio/speech`,
 the backend via `src/on_demand.py` and waits for readiness, so the first
 call pays the load (tens of seconds for a big GGUF) and everything after is
 warm. After `idle_unload_minutes` with no requests (in-flight requests hold
-the window open), the idle watchdog stops the backend, and it **stays down**
+the window open; every start the hub performs, a request's load or the admin
+Start button, restarts the window), the idle watchdog stops the backend, and it **stays down**
 until the next request — a hand-stopped or idle-unloaded on-demand model is
 never resurrected by the supervisor loops. Before an on-demand load the hub
 checks the VRAM budget math (running `est_vram_mb` sum + the candidate vs

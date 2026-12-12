@@ -229,6 +229,22 @@ def test_idle_sweep_arms_then_unloads_after_window(monkeypatch):
     assert stopped == ["gemma"]
 
 
+def test_idle_sweep_keeps_a_row_started_after_a_long_idle_stop(monkeypatch):
+    m = _model()  # 30-minute window
+    stopped = _wire_sweep(monkeypatch, [m])
+
+    # Served a request, then was stopped; the stale timestamp survives the stop.
+    on_demand.request_finished("gemma", now=1000.0)
+    started_at = 1000.0 + 60 * 60
+    # A hub-performed start re-arms the window…
+    on_demand.arm_idle_clock("gemma", now=started_at)
+    # …so the next sweep keeps the new process instead of unloading it…
+    assert on_demand.idle_unload_pass(now=started_at + 60) == {"gemma": "warm"}
+    assert stopped == []
+    # …and it still unloads one full window after the start.
+    assert on_demand.idle_unload_pass(now=started_at + 31 * 60) == {"gemma": "unloaded"}
+
+
 def test_idle_sweep_never_unloads_with_requests_in_flight(monkeypatch):
     m = _model()
     stopped = _wire_sweep(monkeypatch, [m])
