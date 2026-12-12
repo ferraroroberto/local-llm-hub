@@ -560,3 +560,25 @@ def test_collect_artifact_returns_none_when_no_image(tmp_path):
     (tmp_path / "reply.txt").write_text("NO_IMAGE: cannot generate")
     data, media_type = _collect_image_artifact(tmp_path)
     assert data is None and media_type is None
+
+
+@pytest.mark.parametrize(
+    "path,extra",
+    [
+        ("/v1/messages", {}),
+        ("/v1/messages", {"stream": True}),
+        ("/v1/messages/count_tokens", {}),
+        ("/v1/chat/completions", {}),
+    ],
+)
+def test_chat_request_to_a_local_image_model_points_at_the_image_endpoint(path, extra):
+    r = TestClient(server_mod.app).post(path, json={
+        "model": "flux2-klein-4b",
+        "max_tokens": 1,
+        "messages": [{"role": "user", "content": "ping"}],
+        **extra,
+    })
+    assert r.status_code == 400
+    body = r.json()
+    message = body["error"]["message"] if "error" in body else body["detail"]
+    assert "image model" in message and "/v1/images/generations" in message

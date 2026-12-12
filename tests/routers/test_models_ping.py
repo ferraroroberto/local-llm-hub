@@ -21,6 +21,7 @@ import wave  # noqa: E402
 from io import BytesIO  # noqa: E402
 
 import httpx  # noqa: E402
+import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from src.model_registry import Model  # noqa: E402
@@ -205,3 +206,67 @@ def test_ping_latency_excludes_client_construction(monkeypatch):
     resp = _admin_client().post("/api/models/whisper/ping")
     assert resp.status_code == 200
     assert resp.json()["latency_ms"] < 150
+
+
+# --------------------------------------------------------------------------
+# Image rows: the ping is the ComfyUI server's liveness, never a request
+# --------------------------------------------------------------------------
+
+def _ping_image_row(monkeypatch, *, reachable: bool) -> tuple:
+    calls: list = []
+    _patch_async_client(monkeypatch, calls)
+    monkeypatch.setattr(bp, "is_reachable", lambda model, timeout=1.5: reachable)
+    monkeypatch.setattr(
+        bp, "start", lambda *a, **k: (_ for _ in ()).throw(AssertionError("ping must not start"))
+    )
+    resp = _admin_client().post("/api/models/flux2_klein/ping")
+    assert resp.status_code == 200
+    return resp.json(), calls
+
+
+def test_image_ping_succeeds_without_sending_a_request(monkeypatch):
+    body, calls = _ping_image_row(monkeypatch, reachable=True)
+    assert (body["ok"], body["status"], body["error"]) == (True, 200, "")
+    assert calls == []
+
+
+def test_image_ping_reports_a_server_that_does_not_answer(monkeypatch):
+    body, calls = _ping_image_row(monkeypatch, reachable=False)
+    assert (body["ok"], body["status"]) == (False, 503)
+    assert "not answering" in body["error"]
+    assert calls == []
+
+
+def test_image_ping_of_another_hosts_row_is_forwarded(monkeypatch):
+    from app_web.routers import models as models_router
+
+    forwarded: list = []
+
+    async def _forward(target, method, suffix, **kwargs):
+        forwarded.append((target.id, method, suffix))
+        return {"ok": True, "status": 200}
+
+    monkeypatch.setattr(models_router, "remote_base_url", lambda model: "http://peer:8000")
+    monkeypatch.setattr(models_router, "_forward_admin_call", _forward)
+
+    resp = _admin_client().post("/api/models/flux2_klein/ping")
+    assert resp.json()["ok"] is True
+    assert forwarded == [("flux2_klein", "POST", "/ping")]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"type": "error", "error": {"type": "api_error", "message": "model failed to load"}},
+        {"detail": "model failed to load"},
+    ],
+)
+def test_failed_ping_carries_the_hub_message_from_either_shape(monkeypatch, payload):
+    calls: list = []
+    _patch_async_client(monkeypatch, calls)
+    monkeypatch.setattr(_FakePingResp, "status_code", 500)
+    monkeypatch.setattr(_FakePingResp, "is_success", False)
+    monkeypatch.setattr(_FakePingResp, "json", lambda self: payload)
+
+    body = _admin_client().post("/api/models/qwen35_4b/ping").json()
+    assert body["error"] == "model failed to load"

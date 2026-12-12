@@ -560,7 +560,7 @@ flowchart LR
   - Model log, on a managed process
   - Force stop, last and in danger, on an adopted process
 - **Does:**
-  - Ping toasts the status and latency; a backend that does not answer is disabled
+  - Ping toasts the status and latency, plus the reason when the hub answers with a failure; a backend that does not answer is disabled
   - the others open the matching part of the model's sheet
 - **Why:** destructive actions never sit on a row; Force stop is last and behind a confirm
 - **Leads to:**

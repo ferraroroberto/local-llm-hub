@@ -26,6 +26,7 @@ import { mountGlossaryEditor } from './glossary.js';
 import { icon } from './_vendored/icons/icons.js';
 import { createRowMenu } from './_vendored/row-menu/row-menu.js';
 import { confirmDialog } from './confirm_dialog.js';
+import { pingModel } from './model_ping.js';
 import { row, chip, setHeadLine, defineInfo, isWide, onWideChange, iconVerb } from './rows.js';
 import { fetchFleetPlacement, renderMemory, hostBodyEl, hostLabel, overCapacityHosts, onFleetPlacement } from './fleet_placement.js';
 
@@ -924,10 +925,7 @@ async function handleAction(m, act) {
   } else if (act === 'force-stop') {
     forceStopModel(m);
   } else if (act === 'ping') {
-    try {
-      const body = await postJson('/admin/api/models/' + encodeURIComponent(m.id) + '/ping', {});
-      toast(m.display_name + ' · ' + body.status + ' · ' + body.latency_ms + ' ms', body.ok ? 'good' : 'error');
-    } catch (exc) { toast(String(exc.message || exc), 'error'); }
+    pingModel(m);
   } else if (act === 'dictionary') {
     openEditor(m, 'dictionary');
   } else if (act === 'edit-placement') {

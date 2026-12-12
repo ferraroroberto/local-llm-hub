@@ -280,6 +280,11 @@ def _a_row_verb_is_a_named_glyph_and_its_menu_acts(page, admin_url):
 
     # Model log opens the backend's log tail.
     running = page.locator('#modelsList .model-row[data-id="running_row"]')
+    page.route("**/admin/api/models/running_row/ping", lambda route: fulfil_json(
+        route, {"ok": False, "status": 503, "latency_ms": 2.0, "error": "demo reason"}))
+    running.locator(".row-kebab").click()
+    page.locator('body > .row-menu .row-menu-item[data-act="ping"]').click()
+    expect(page.locator("#toast")).to_contain_text("demo reason")
     running.locator(".row-kebab").click()
     page.locator('body > .row-menu .row-menu-item[data-act="log"]').click()
     page.wait_for_selector(".model-log-tail", state="visible", timeout=5000)
