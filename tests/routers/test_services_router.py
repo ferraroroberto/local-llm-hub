@@ -14,6 +14,7 @@ import asyncio
 import sys
 import threading
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -133,6 +134,30 @@ def test_langfuse_health_unreachable_returns_clean_payload(monkeypatch):
     assert result["reachable"] is False
     assert "synthetic network failure" in result["error"]
     assert result["host"]  # always set
+
+
+@pytest.mark.parametrize(
+    ("host", "connect_s"),
+    [
+        ("http://127.0.0.1:3000", 0.15),
+        ("http://[::1]:3000", 0.15),
+        ("http://langfuse.example:3000", 2.0),
+    ],
+)
+def test_langfuse_health_bounds_the_connect_on_loopback_only(monkeypatch, host, connect_s):
+    """A loopback port with no listener takes ~2 s to fail on Windows (#1286)."""
+    seen = []
+
+    class _Refusing:
+        async def get(self, url, **kwargs):
+            seen.append(kwargs["timeout"])
+            raise httpx.ConnectTimeout("")
+
+    monkeypatch.setenv("LANGFUSE_HOST", host)
+    monkeypatch.setattr(svc, "get_async_client", _Refusing)
+
+    assert _run(svc.langfuse_health())["reachable"] is False
+    assert [(t.connect, t.read) for t in seen] == [(connect_s, 2.0)]
 
 
 def test_services_status_endpoint_shape():

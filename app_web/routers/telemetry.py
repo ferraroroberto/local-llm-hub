@@ -29,6 +29,7 @@ import httpx
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel, Field, conint
 
+from src import services as svc
 from src.http_client import get_async_client
 from src.hub_observability import OBS
 from src.observability import (
@@ -146,16 +147,11 @@ async def telemetry_health() -> Dict[str, Any]:
     langfuse_error = ""
     project_id = ""
     if not sdk_disabled:
-        try:
-            client = get_async_client()
-            r = await client.get(
-                f"{_langfuse_host()}/api/public/health", timeout=_HEALTH_TIMEOUT_S
-            )
-            langfuse_reachable = r.status_code < 500
-            if langfuse_reachable and auth_configured:
-                project_id = await _resolve_project_id(client)
-        except Exception as exc:  # noqa: BLE001
-            langfuse_error = f"{type(exc).__name__}: {exc}"
+        health = await svc.langfuse_health()
+        langfuse_reachable = health["reachable"]
+        langfuse_error = health["error"]
+        if langfuse_reachable and auth_configured:
+            project_id = await _resolve_project_id(get_async_client())
 
     return {
         "otel_enabled": not sdk_disabled,
