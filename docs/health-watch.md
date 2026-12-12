@@ -230,7 +230,7 @@ The `resource` section of `config/health_watch.json`, re-read every sample like 
 
 ## Docker data disk
 
-Once a day the watch reads Docker Desktop's WSL data disk: the size of `docker_data.vhdx` on the host against its cap, which is the virtual size from the file's header unless `docker_disk.cap_gb` sets a lower one. 70 % of the cap is `watch` and 90 % is `act`, with the compaction recipe as the fix. An unreadable size is `unknown`. The verdict payload carries a `docker_disk` block. Why the file outgrows its contents, the owner's options for capping it, and the recipe: `docs/telemetry-langfuse.md`, "Docker data disk".
+Once a day the watch reads Docker Desktop's WSL data disk: the size of `docker_data.vhdx` on the host against its cap, `docker_disk.cap_gb` (200 GB, or the virtual size from the file's header when null). 70 % of the cap (140 GB) is `watch` and 90 % (180 GB) is `act`, with the compaction recipe as the fix. An unreadable size is `unknown`. A disk moved off the default drive is found by `docker_disk.vhdx_path`, set per machine in the git-ignored `config/health_watch.local.json`, which is merged over `config/health_watch.json`. The verdict payload carries a `docker_disk` block. Why the file outgrows its contents, the owner's options for capping it, and the recipe: `docs/telemetry-langfuse.md`, "Docker data disk".
 
 ## Layout
 

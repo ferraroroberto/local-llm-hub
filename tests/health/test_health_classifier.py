@@ -242,7 +242,7 @@ def test_history_is_trimmed_to_its_window():
     assert watch.current(now=T0 + 19 * STEP)["samples"] == 7
 
 
-def test_committed_config_matches_the_documented_defaults():
+def test_committed_config_matches_the_documented_defaults(tmp_path):
     """config/health_watch.json is the documented threshold table; every key
     it carries is one the code reads, and every metric has a label."""
     data = json.loads(settings.DEFAULT_PATH.read_text(encoding="utf-8"))
@@ -250,7 +250,21 @@ def test_committed_config_matches_the_documented_defaults():
     assert keys == set(settings.DEFAULTS)
     assert set(data["system"]) == set(classifier.SYSTEM_METRICS)
     assert set(data["process"]) == set(classifier.PROCESS_UNITS)
-    assert settings.load() == settings.DEFAULTS
+    # A copy in tmp_path: the real path would also pick up this machine's .local.json sibling.
+    copy = tmp_path / "health_watch.json"
+    copy.write_bytes(settings.DEFAULT_PATH.read_bytes())
+    assert settings.load(copy) == settings.DEFAULTS
+
+
+def test_local_sibling_overrides_the_shared_file(tmp_path):
+    path = tmp_path / "health_watch.json"
+    path.write_text(json.dumps({"docker_disk": {"cap_gb": 200}}), encoding="utf-8")
+    (tmp_path / "health_watch.local.json").write_text(
+        json.dumps({"docker_disk": {"vhdx_path": "D:/x/docker_data.vhdx"}}), encoding="utf-8")
+    cfg = settings.load(path)
+    assert cfg["docker_disk"]["vhdx_path"] == "D:/x/docker_data.vhdx"
+    assert cfg["docker_disk"]["cap_gb"] == 200
+    assert cfg["docker_disk"]["watch_percent"] == settings.DEFAULTS["docker_disk"]["watch_percent"]
 
 
 def test_partial_config_overrides_only_what_it_names(tmp_path):

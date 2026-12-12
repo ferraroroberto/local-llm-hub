@@ -59,6 +59,7 @@ local-llm-hub/
 │   ├── diagnostics_settings.json     # retention + scheduled snapshot (gitignored)
 │   ├── diagnostics_storage.example.json  # template for the gitignored diagnostics_storage.local.json — storage roots, known growers, walk bounds
 │   ├── health_watch.json             # health-watch + resource-watch thresholds and cadence (committed)
+│   ├── health_watch.local.json       # per-machine overrides merged over health_watch.json (git-ignored, optional)
 │   ├── usage_digest.json             # weekly usage digest schedule + per-agent token budgets (committed)
 │   ├── worker_pools.json             # owner-chosen worker pool sizes from Settings; absent means the defaults (gitignored)
 │   ├── startup_profile.example.json  # template + fresh-clone default for service autostart (services-only)

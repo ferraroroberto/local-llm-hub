@@ -22,7 +22,8 @@ DF = ("Filesystem 1-blocks Used Available Capacity Mounted on\n"
 
 
 def _cfg(**over):
-    cfg = copy.deepcopy(settings.DEFAULTS["docker_disk"])
+    # No cap by default, so the tests below judge against the virtual size unless one names a cap.
+    cfg = {**copy.deepcopy(settings.DEFAULTS["docker_disk"]), "cap_gb": None}
     cfg.update(over)
     return cfg
 
@@ -110,6 +111,14 @@ def test_levels_at_70_and_90_percent_of_the_virtual_size(file_gb: float, level: 
         assert out["finding"]["fix"] == docker_disk.FIX
     assert out["block"]["cap_source"] == "virtual_size"
     assert out["block"]["reclaimable_gb"] == round(file_gb - 131, 1)
+
+
+@pytest.mark.parametrize("file_gb, level", [(139, "ok"), (140, "watch"), (179, "watch"), (180, "act")])
+def test_shipped_200_gb_cap_warns_at_140_and_acts_at_180(file_gb: float, level: str) -> None:
+    cfg = settings.load(settings.DEFAULT_PATH)["docker_disk"]
+    assert cfg["cap_gb"] == 200
+    out = docker_disk.judge(_sample(file_gb, 1024), cfg)
+    assert out["level"] == level and out["block"]["cap_source"] == "config"
 
 
 def test_configured_cap_overrides_the_virtual_size() -> None:
