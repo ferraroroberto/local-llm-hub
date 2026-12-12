@@ -271,7 +271,11 @@ Single long lines, no hard wraps (rendered markdown).
    this is what stops the propose→disprove→re-propose loop.
 5. **Write the three artifacts** under `docs/frontier/runs/<today>/` per the
    output contract.
-6. **Repoint `docs/frontier/runs/LATEST`** to contain just `<today>\n`.
+6. **Repoint `docs/frontier/runs/LATEST`** to contain just `<today>\n`,
+   then **prune**: keep `<today>` and the newest dated folder older than it,
+   and `git rm -r` every other dated folder under `docs/frontier/runs/`.
+   Older runs stay in git history, so the folder holds `LATEST` plus two
+   runs and never regrows.
 7. **Post the ledger comment** on #272 (shape above).
 8. **File issues for actionable verdicts.** For each role whose verdict is
    `upgrade`, `runtime_upgrade`, or `retire` — **not** `keep` or `watch` —
@@ -326,7 +330,8 @@ Single long lines, no hard wraps (rendered markdown).
 - `docs/frontier/runs/<today>/{report.md,frontier.json,frontier.html}` all
   present, self-consistent, following the output contract (§0 verdict table
   + §8 progression table with the exact columns)
-- `docs/frontier/runs/LATEST` resolves to today
+- `docs/frontier/runs/LATEST` resolves to today, and the folder holds
+  exactly two dated runs (today and the previous one)
 - Ledger issue #272 has this run's comment
 - Every actionable verdict (`upgrade` / `runtime_upgrade` / `retire`) has an
   open issue — filed this run via the sonnet `/issue-add` subagents, or
