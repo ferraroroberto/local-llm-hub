@@ -1,7 +1,8 @@
 """Health-watch thresholds and cadence, from ``config/health_watch.json``.
 
 Re-read on every sample, so retuning a threshold needs no hub restart. The
-file is merged over :data:`DEFAULTS` one section deep, so a partial file only
+file, then its optional git-ignored ``health_watch.local.json`` sibling, is
+merged over :data:`DEFAULTS` one section deep, so a partial file only
 overrides what it names.
 """
 
@@ -103,9 +104,12 @@ DEFAULTS: Dict[str, Any] = {
         "interval_s": 86400,
         "boot_delay_s": 120,
         "stale_after_intervals": 2,
-        # null: the cap is the virtual disk's own size, the most the file can grow to.
-        "cap_gb": None,
+        # The file's size is judged against this, so 70 % (140 GB) is watch and 90 % (180 GB) is act: an
+        # early warning, well under the virtual disk's own ceiling. null judges against that ceiling instead.
+        "cap_gb": 200,
         # null: the file under %LOCALAPPDATA% where Docker Desktop keeps it (docker_disk.default_vhdx_path).
+        # Docker's settings file does not record a moved disk image location, so a machine
+        # whose disk lives elsewhere sets this in config/health_watch.local.json.
         "vhdx_path": None,
         "watch_percent": 70,
         "act_percent": 90,
@@ -123,12 +127,10 @@ DEFAULTS: Dict[str, Any] = {
 }
 
 
-def load(path: Optional[Path] = None) -> Dict[str, Any]:
-    """The effective config: the file (when readable) merged over the defaults."""
-    merged = copy.deepcopy(DEFAULTS)
-    data = read_json(path or DEFAULT_PATH, "health watch config")
+def _merge(merged: Dict[str, Any], data: Any) -> None:
+    """Fold one parsed config file into ``merged`` (a non-dict file adds nothing)."""
     if not isinstance(data, dict):
-        return merged
+        return
     for key, value in data.items():
         if key.startswith("_"):
             continue
@@ -142,4 +144,15 @@ def load(path: Optional[Path] = None) -> Dict[str, Any]:
                     merged[key][sub] = sub_value
         else:
             merged[key] = value
+
+
+def load(path: Optional[Path] = None) -> Dict[str, Any]:
+    """The effective config: the file, then its git-ignored ``.local.json`` sibling, over the defaults.
+
+    The sibling holds what differs per machine (a Docker disk on another drive),
+    so that stays out of the shared file."""
+    merged = copy.deepcopy(DEFAULTS)
+    base = path or DEFAULT_PATH
+    _merge(merged, read_json(base, "health watch config"))
+    _merge(merged, read_json(base.with_suffix(".local.json"), "health watch local config"))
     return merged

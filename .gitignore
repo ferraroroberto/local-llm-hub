@@ -141,3 +141,7 @@ config/*.bak-*
 
 # Top-up backups of a settings file hold its values (src/installer.py)
 *.json.bak-*
+
+# Per-machine health-watch overrides (e.g. docker_disk.vhdx_path), merged over
+# config/health_watch.json.
+config/health_watch.local.json

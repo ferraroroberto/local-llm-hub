@@ -152,7 +152,7 @@
     "interval_s": 86400,
     "boot_delay_s": 120,
     "stale_after_intervals": 2,
-    "cap_gb": null,
+    "cap_gb": 200,
     "vhdx_path": null,
     "watch_percent": 70,
     "act_percent": 90
