@@ -32,6 +32,8 @@ import time
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
+import httpx
+
 from src.concurrency.pools import ACTION, HOT_POLL, run_on
 from src.http_client import get_async_client
 from src.no_window import NO_WINDOW
@@ -45,6 +47,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 DOCKER_PROBE_TIMEOUT_S = 2.0
 LANGFUSE_PROBE_TIMEOUT_S = 2.0
+# Windows fails a connect to a loopback port with no listener only after ~2 s of
+# retries, while a listening one accepts in milliseconds. This bound lets "down"
+# answer inside the page's poll budget with the reading still taken live.
+LANGFUSE_LOOPBACK_CONNECT_TIMEOUT_S = 0.15
 
 # Used by POST /admin/api/services/launch — total budget for `docker info`
 # to start succeeding after we spawn Docker Desktop. The engine usually
@@ -158,11 +164,19 @@ async def langfuse_health(timeout_s: float = LANGFUSE_PROBE_TIMEOUT_S) -> Dict[s
     """
     host = langfuse_host()
     try:
+        # Only a loopback literal gets the short connect: a name, or another
+        # machine's address, keeps the whole timeout.
+        connect_s = timeout_s
+        if httpx.URL(host).host in ("127.0.0.1", "::1"):
+            connect_s = min(timeout_s, LANGFUSE_LOOPBACK_CONNECT_TIMEOUT_S)
         # Shared pooled client: a fresh AsyncClient builds an SSL
         # context (~0.26 s on Windows, cert-store scan) *on the event loop* —
         # the SPA polls this constantly, and those constructions stacked into
         # multi-second loop stalls that tripped 5 s e2e httpx timeouts.
-        r = await get_async_client().get(f"{host}/api/public/health", timeout=timeout_s)
+        r = await get_async_client().get(
+            f"{host}/api/public/health",
+            timeout=httpx.Timeout(timeout_s, connect=connect_s),
+        )
         return {
             "reachable": r.status_code < 500,
             "status_code": r.status_code,
