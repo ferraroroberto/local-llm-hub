@@ -10,6 +10,7 @@ from fastapi import HTTPException
 from fastapi.responses import StreamingResponse
 from starlette.types import Receive, Scope, Send
 
+from ..host_profile import hub_port
 from ..model_registry import Model
 
 SSE_HEADERS = {
@@ -20,11 +21,11 @@ SSE_HEADERS = {
 
 
 def reject_non_chat_backend(model: Model, requested_name: str) -> Optional[HTTPException]:
-    """Return the 400 to raise when a chat route is hit with an ASR/TTS backend.
+    """Return the 400 to raise when a chat route is hit with a non-chat backend.
 
-    The whisper and tts backends don't serve chat completions; both chat
-    routes (/v1/messages and /v1/chat/completions) reject them with the
-    same backend-specific "POST to the right audio endpoint instead" 400.
+    The whisper, tts and comfyui backends don't serve chat completions; both
+    chat routes (/v1/messages and /v1/chat/completions) reject them with the
+    same backend-specific "POST to the right endpoint instead" 400.
     Returns ``None`` for any chat-capable backend so the caller can fall
     through to its normal handling.
     """
@@ -42,6 +43,14 @@ def reject_non_chat_backend(model: Model, requested_name: str) -> Optional[HTTPE
             detail=(
                 f"{requested_name!r} is a TTS backend, not a chat model. "
                 f"POST text to http://127.0.0.1:{model.port}/v1/audio/speech instead."
+            ),
+        )
+    if model.backend == "comfyui":
+        return HTTPException(
+            status_code=400,
+            detail=(
+                f"{requested_name!r} is an image model, not a chat model. "
+                f"POST a prompt to http://127.0.0.1:{hub_port()}/v1/images/generations instead."
             ),
         )
     return None

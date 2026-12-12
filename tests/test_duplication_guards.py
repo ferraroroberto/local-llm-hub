@@ -123,6 +123,6 @@ class _FakeResp:
     ],
 )
 def test_upstream_detail(resp, expected):
-    from app_web.routers.playground import _upstream_detail
+    from app_web.upstream_detail import upstream_detail
 
-    assert _upstream_detail(resp) == expected
+    assert upstream_detail(resp) == expected

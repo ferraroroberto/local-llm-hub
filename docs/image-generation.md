@@ -436,6 +436,9 @@ Request (`POST /v1/images/generations`):
 Swap `"model"` for `"flux1_local"` / `"flux2_klein"` (or their aliases) to run it
 locally — the request and response shapes are identical.
 
+A chat request (`/v1/messages`, `/v1/chat/completions`) to a local image row is a
+400 that names this endpoint.
+
 - Only `n=1` and `response_format="b64_json"` are supported (400 otherwise).
 - **`size`** (preset name or `WIDTHxHEIGHT`) is honoured on the comfyui rows
   (`flux1_local`, `flux2_klein`) and validated against the FLUX grid there.

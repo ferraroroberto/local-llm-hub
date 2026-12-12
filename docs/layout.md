@@ -261,13 +261,14 @@ local-llm-hub/
 │   ├── js_bundle.py          #   vendored: bundles the ES modules with esbuild at start, expands the modulepreload marker
 │   ├── middleware.py         #   bearer-token gate (loopback bypasses)
 │   ├── admin_forward.py      #   forward a request into the /admin sub-app in-process
+│   ├── upstream_detail.py    #   readable reason out of a failed loopback answer, shared by routers
 │   ├── routers/              #   misc / version / auth / hub / install /
 │   │                         #   models / startup_profile / fleet_placement /
 │   │                         #   fleet_maintenance / roles / playground / services /
 │   │                         #   telemetry / code_usage / glossary / hosts / machines /
 │   │                         #   diagnostics / worker_pools / data_structure
 │   └── static/               #   index.html (+ sheets.html, spliced in at serve time) + main.js + state.js + tabs.js + api.js +
-│                             #   hub.js + models.js + serving_state.js + startup.js + fleet_placement.js +
+│                             #   hub.js + models.js + model_ping.js (the Ping action) + serving_state.js + startup.js + fleet_placement.js +
 │                             #   playground.js + playground_jev.js + code_usage.js/.css +
 │                             #   confirm_dialog.js + data_structure.js + diagnostics.js + glossary.js + machines.js/.css + pools.js +
 │                             #   machines_terminal.js + rows.js/.css + settings.js +
