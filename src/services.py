@@ -164,7 +164,8 @@ async def langfuse_health(timeout_s: float = LANGFUSE_PROBE_TIMEOUT_S) -> Dict[s
     """
     host = langfuse_host()
     try:
-        # A named or remote host keeps the whole timeout for its connect too.
+        # Only a loopback literal gets the short connect: a name, or another
+        # machine's address, keeps the whole timeout.
         connect_s = timeout_s
         if httpx.URL(host).host in ("127.0.0.1", "::1"):
             connect_s = min(timeout_s, LANGFUSE_LOOPBACK_CONNECT_TIMEOUT_S)
