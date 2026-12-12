@@ -193,7 +193,7 @@ local-llm-hub/
 │   ├── concurrency/          # bounded thread pools for blocking work, and hot reads served from memory
 │   │   ├── pools.py              #   one named pool per class (hot-poll, heavy-read, action, fan-out, background, media) + run_on; nothing uses the shared default pool
 │   │   ├── pool_sizes.py         #   the six default sizes, bounds, and config/worker_pools.json load/validate/save
-│   │   └── hot_snapshot.py       #   HotSnapshot: a slow read answered from memory, refreshed behind the answer while read, rebuilt inline past its staleness bound, dropped by a write (the Models listing)
+│   │   └── hot_snapshot.py       #   HotSnapshot: a slow read answered from memory, refreshed behind the answer while read, rebuilt inline past its staleness bound, dropped by a write (the Models listing), or waited on briefly so a slow probe can't hold the read (the Playground's TTS rows)
 │   ├── services.py           # host-side service helpers: Docker engine + Langfuse stack
 │   ├── fsio/                 # guarded file writers
 │   │   └── runtime_files.py      #   mkdir/open/copy/move/log handler/SQLite opener that raise on a path under a code folder; the one place a caller-named runtime path is written

@@ -16,6 +16,7 @@ import httpx
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response, StreamingResponse
 
+from src.concurrency.hot_snapshot import HotSnapshot
 from src.host_profile import hub_port
 from src.http_client import get_async_client
 from src.model_reachability import reachability_by_id
@@ -206,11 +207,32 @@ async def playground_image_models() -> Dict[str, Any]:
     }
 
 
+async def _probe_tts_reachability() -> Dict[str, bool]:
+    return await reachability_by_id([m for m in enabled_models() if m.backend == "tts"])
+
+
+# A TTS server that is listening but busy can take the whole liveness timeout to
+# answer. A read waits this long for the live answer, then serves the last one and
+# leaves the probe to finish. A stopped server is not listening, so it reads down
+# at once.
+_TTS_PROBE_WAIT_S = 0.15
+_TTS_REFRESH_AFTER_S = 2.0
+# Past this age the last answer is not served and the read waits for the probe.
+_TTS_MAX_AGE_S = 60.0
+_TTS_REACHABILITY: HotSnapshot[Dict[str, bool]] = HotSnapshot(
+    "tts reachability",
+    _probe_tts_reachability,
+    refresh_after_s=_TTS_REFRESH_AFTER_S,
+    max_age_s=_TTS_MAX_AGE_S,
+    wait_s=_TTS_PROBE_WAIT_S,
+)
+
+
 @router.get("/api/playground/tts_models")
 async def playground_tts_models() -> Dict[str, Any]:
     """List configured TTS backends, runtime state, and UI capabilities."""
+    reachable_by_id, _age_s = await _TTS_REACHABILITY.get()
     tts_models = [m for m in enabled_models() if m.backend == "tts"]
-    reachable_by_id = await reachability_by_id(tts_models)
     rows: List[Dict[str, Any]] = []
     for m in tts_models:
         rows.append(

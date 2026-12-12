@@ -139,3 +139,36 @@ def test_a_failed_build_raises_to_the_reader_and_the_next_read_retries(clock: _C
         return value
 
     assert _run(scenario(), timeout=10) == 7
+
+
+def test_with_a_wait_a_read_takes_a_quick_rebuild_and_not_a_slow_one() -> None:
+    """Real time: a frozen clock would also freeze the event loop's timeout."""
+    builds: List[int] = []
+
+    async def scenario() -> List[int]:
+        gate = asyncio.Event()
+        gate.set()
+
+        async def build() -> int:
+            builds.append(len(builds) + 1)
+            n = len(builds)
+            await gate.wait()
+            return n
+
+        snap: HotSnapshot[int] = HotSnapshot(
+            "test", build, refresh_after_s=0.0, max_age_s=60.0, wait_s=0.2
+        )
+        answers = []
+        answers.append((await snap.get())[0])
+        await asyncio.sleep(0.05)  # past refresh_after on a coarse clock
+        answers.append((await snap.get())[0])
+        await asyncio.sleep(0.05)
+        gate.clear()
+        answers.append((await snap.get())[0])  # build 3 is slower than the wait
+        gate.set()
+        await asyncio.sleep(0.05)
+        return answers
+
+    assert _run(scenario(), timeout=10) == [1, 2, 2]
+    assert builds == [1, 2, 3]
+

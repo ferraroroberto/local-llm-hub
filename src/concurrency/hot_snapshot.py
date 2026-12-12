@@ -10,6 +10,10 @@ it behind the answer:
 - older than ``max_age_s``, never built, or invalidated: rebuilt inline, so a
   result past the staleness bound is never served as current.
 
+With ``wait_s`` set, a read that starts a rebuild waits that long for it and
+answers from memory only when the rebuild is slower: the answer stays live while
+the read is quick, and a slow one cannot hold the reader.
+
 There is no loop: a refresh starts only when someone reads, so an unwatched
 hub probes nothing. The age of a result is measured from the moment its build
 *started*, the age of its oldest data. A write in this process calls
@@ -50,11 +54,13 @@ class HotSnapshot(Generic[T]):
         *,
         refresh_after_s: float,
         max_age_s: float,
+        wait_s: float = 0.0,
     ) -> None:
         self.name = name
         self._build = build
         self.refresh_after_s = refresh_after_s
         self.max_age_s = max_age_s
+        self.wait_s = wait_s
         self._value: Optional[T] = None
         self._built_at = 0.0
         self._has_value = False
@@ -69,7 +75,14 @@ class HotSnapshot(Generic[T]):
             age = time.monotonic() - self._built_at
             if age <= self.max_age_s:
                 if age > self.refresh_after_s:
-                    self._start_build()
+                    build = self._start_build()
+                    if self.wait_s:
+                        # wait() leaves a slower build running; a failed one
+                        # is logged by its callback and the stored result stands.
+                        done, _ = await asyncio.wait({build}, timeout=self.wait_s)
+                        if done and build.exception() is None:
+                            value, started = build.result()
+                            return value, max(0.0, time.monotonic() - started)
                 return self._value, age  # type: ignore[return-value]
         # shield: a client that disconnects mid-build must not cancel the
         # build other readers are waiting on.
