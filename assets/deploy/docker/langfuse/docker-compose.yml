@@ -183,8 +183,13 @@ services:
       retries: 10
 
   minio:
-    image: minio/minio
+    # MinIO left Docker Hub; this is the image Langfuse's own compose file uses,
+    # pinned by digest (MinIO release 2026-12-10).
+    image: &minio_image cgr.dev/chainguard/minio@sha256:8f5871e8b468f4495c6c25abd7823e8b41dd8e74eb3c6befc0447a22bcb24ad5
     restart: always
+    # The image defaults to a non-root user, which cannot open a volume written
+    # as root (minio exits with "Unable to write to the backend").
+    user: "0:0"
     entrypoint: sh
     command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
     environment:
@@ -214,7 +219,7 @@ services:
       - ./retention:/retention:ro
 
   minio-retention:
-    image: minio/minio
+    image: *minio_image
     restart: "no"
     depends_on:
       minio:
