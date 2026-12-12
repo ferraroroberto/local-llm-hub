@@ -243,7 +243,7 @@ Run these in PowerShell from the repo root.
 
    Expect a small fraction of the size from step 1. If it is still about the same, the purge did not recreate the disk: do not delete the file by hand, [compact it](#compacting-the-docker-data-disk) instead.
 
-4. Start both stacks. The first run downloads the images again.
+4. Start both stacks. The first run downloads the images again. MinIO's is [`cgr.dev/chainguard/minio`](#minio-image), from Chainguard's registry rather than Docker Hub.
 
    ```powershell
    .\start_langfuse.bat
@@ -299,6 +299,12 @@ docker volume rm langfuse_langfuse_clickhouse_data langfuse_langfuse_clickhouse_
 ```
 
 Compact the disk, then run `.\start_langfuse.bat`, which creates the volumes empty and applies retention again. The keys do not change, so the hub needs no restart; check with step 9 above. Do not use `docker compose down -v`: it drops the Postgres volume too.
+
+## MinIO image
+
+The `minio` and `minio-retention` services run `cgr.dev/chainguard/minio`, the image Langfuse's own compose file uses; `minio/minio` is no longer on Docker Hub. The compose file pins it by digest, so moving to a newer MinIO means changing that digest.
+
+The image defaults to a non-root user, and the compose file runs the server as root (`user: "0:0"`). A volume written as root cannot be opened by the non-root user: MinIO exits with `Unable to write to the backend`.
 
 ## Quick start
 
