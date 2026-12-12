@@ -141,7 +141,7 @@ A deletion makes room inside the Docker data disk, but the disk file on the host
 
 ## Docker data disk
 
-Docker Desktop keeps every image, container and volume in one dynamic virtual disk, `%LOCALAPPDATA%\Docker\wsl\disk\docker_data.vhdx`. The file grows as Docker writes, and it does not return the blocks Docker frees. It can therefore sit hundreds of GB above what the disk holds: on the reference machine it reached 766 GB while about 131 GB was in use inside.
+Docker Desktop keeps every image, container and volume in one dynamic virtual disk, `docker_data.vhdx`, by default in `%LOCALAPPDATA%\Docker\wsl\disk\` ([it can be elsewhere](#finding-the-disk-file)). The file grows as Docker writes, and it does not return the blocks Docker frees. It can therefore sit hundreds of GB above what the disk holds: on the reference machine it reached 766 GB while about 131 GB was in use inside.
 
 Everything in this section is a machine-level setting, so it is the owner's to apply. The hub only measures. The facts below were checked against the installed versions: Docker Desktop 4.95.0 on the WSL 2 backend, and WSL 2.7.3.
 
@@ -151,7 +151,18 @@ Everything in this section is a machine-level setting, so it is the owner's to a
 - **Docker Desktop has no disk limit for the WSL 2 backend.** Docker's settings reference lists "Disk usage limit" (Resources > Advanced) for Mac, Linux and Windows Hyper-V only. For WSL 2 it covers memory, CPU and swap. On this machine `%APPDATA%\Docker\settings-store.json` holds no disk-size key.
 - **Lowering the virtual size has no supported route.** Docker documents none for WSL 2, and Microsoft's WSL disk-space page says shrinking a virtual disk "is much more complicated" than growing it. Do not resize the VHDX by hand.
 
-So the cap is kept by three things together: retention (data stops growing without bound), compaction (below; it gives the freed space back) and the size watch (it says when compaction is due). If C: must never hold the disk at all, move it: **Settings > Resources > Advanced > Disk image location** in Docker Desktop is the supported way, and D: has room for the full 1 TiB ceiling. Moving it copies the file, so compact first.
+So the cap is kept by three things together: retention (data stops growing without bound), compaction (below; it gives the freed space back) and the size watch (it says when compaction is due). If C: must never hold the disk at all, move it: **Settings > Resources > Advanced > Disk image location** in Docker Desktop is the supported way, to any drive with room for the full 1 TiB ceiling. Moving it copies the file, so compact first.
+
+### Finding the disk file
+
+A disk moved through Disk image location is at `<that location>\DockerDesktopWSL\disk\docker_data.vhdx`, not under `%LOCALAPPDATA%`. This sets `$disk` to the real path in either case, from the folder WSL has registered for the `docker-desktop` distro, and prints the path and the file's size in GB. The compaction and reset steps use `$disk`, so run it in the same PowerShell window as they do.
+
+```powershell
+$base = (Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss | Get-ItemProperty | Where-Object DistributionName -eq 'docker-desktop').BasePath -replace '^\\\\\?\\'
+$disk = Join-Path (Split-Path $base) 'disk\docker_data.vhdx'
+$disk
+(Get-Item $disk).Length / 1GB
+```
 
 ### Sparse disk
 
@@ -174,16 +185,16 @@ Run this once, after retention has removed the old data: start the stack with re
 
 2. Quit Docker Desktop: tray icon, then **Quit Docker Desktop**.
 3. `wsl --shutdown`, then wait until `wsl --list --running` lists nothing.
-4. In an **elevated** PowerShell (the `Optimize-VHD` cmdlet comes from the Hyper-V module, which is installed here):
+4. In an **elevated** PowerShell, set `$disk` with [Finding the disk file](#finding-the-disk-file), then compact (the `Optimize-VHD` cmdlet comes from the Hyper-V module, which is installed here):
 
    ```powershell
-   Optimize-VHD -Path "$env:LOCALAPPDATA\Docker\wsl\disk\docker_data.vhdx" -Mode Full
+   Optimize-VHD -Path $disk -Mode Full
    ```
 
-   Without the Hyper-V module, use `diskpart` from an elevated prompt instead:
+   Without the Hyper-V module, use `diskpart` from an elevated prompt instead, with the path `$disk` printed:
 
    ```text
-   select vdisk file="C:\Users\<you>\AppData\Local\Docker\wsl\disk\docker_data.vhdx"
+   select vdisk file="<the path $disk printed>"
    attach vdisk readonly
    compact vdisk
    detach vdisk
@@ -191,11 +202,103 @@ Run this once, after retention has removed the old data: start the stack with re
    ```
 
 5. Start Docker Desktop. The containers come back through their restart policies, and running `start_langfuse.bat` again is safe. Then run the health checks under [Apply](#apply).
-6. Compare the file's size before and after: `(Get-Item "$env:LOCALAPPDATA\Docker\wsl\disk\docker_data.vhdx").Length / 1GB`.
+6. Compare the file's size before and after: `(Get-Item $disk).Length / 1GB`.
+
+If the file barely shrinks, see [Resetting Langfuse](#resetting-langfuse).
 
 ### The size watch
 
 The hub's health watch reads the disk once a day: the file's size on the host, the virtual size from the file's header, and, while Docker runs, the ext4 use inside the disk (`wsl -d docker-desktop -e df`). The file at 70 % of the cap is `watch` and at 90 % is `act`: the cap is 200 GB (`docker_disk.cap_gb` in `config/health_watch.json`), so the file warns at 140 GB and escalates at 180 GB, well before the 1 TiB ceiling. The result appears in the Machines row, in `GET /admin/api/machines/health` (`docker_disk` block and a `docker_disk_percent` finding), and as a warning line in the hub log. With `cap_gb` null the cap is the virtual size instead. The file is read from `%LOCALAPPDATA%\Docker\wsl\disk\docker_data.vhdx` unless `docker_disk.vhdx_path` names another: Docker Desktop does not write a moved disk image location into its settings file, so a machine whose disk moved sets `vhdx_path` in `config/health_watch.local.json`, a git-ignored file merged over the shared one (the hub reads it on the next sample). Sizes are in GB of 2^30 bytes, the unit Windows Explorer shows. A file it cannot read, or a virtual size it cannot read with no `cap_gb` set, is `unknown`, never fine. The inside read only adds detail (how much a compaction would return): when it fails the reason says so, and the size verdict stands on the two file reads. The watch is read-only and never compacts, trims or prunes anything.
+
+## Resetting Langfuse
+
+Use this when the Docker data disk has grown out of control and compaction does not give the space back. On the reference machine the file was still 682 GB after an `fstrim` and two `Optimize-VHD -Mode Full` runs. Both paths below delete data and are the owner's to run; the hub runs neither. They come from the compose file and Docker's documentation, and have not been run end to end on the reference machine.
+
+### Full Docker purge
+
+**Lost.** Everything Docker Desktop stores, for every project on the machine, not only this one:
+
+- every volume, other projects' included. For Langfuse that is the login, organisation, project, API keys and prompts (Postgres) and all traces and scores (ClickHouse, MinIO);
+- every cached image, container, network and build cache.
+
+**Kept.** Docker Desktop's settings, and the files on the host: both `.env` files (the repo's and `assets/deploy/docker/langfuse/`), the compose files, `%USERPROFILE%\.wslconfig` and SearXNG's `settings.yml`. Other projects' stacks have to be started again from their own compose files.
+
+Run these in PowerShell from the repo root.
+
+1. With Docker Desktop running, list what the purge removes, and copy out anything another project needs. Then run [Finding the disk file](#finding-the-disk-file) and note the size.
+
+   ```powershell
+   docker ps -a
+   docker volume ls
+   docker image ls
+   ```
+
+2. In Docker Desktop, open **Troubleshoot** (from the Docker tray menu, or the icon near the top right of the Dashboard), choose **Clean / Purge data** (Docker's documentation calls it **Clean up data**) and confirm. Do not choose **Reset to factory defaults**: that resets the settings too.
+
+3. Wait until Docker Desktop reports that it is running. Check that **Settings > Resources > Advanced > Disk image location** still shows your folder, then check the size at that location:
+
+   ```powershell
+   (Get-Item $disk).Length / 1GB
+   ```
+
+   Expect a small fraction of the size from step 1. If it is still about the same, the purge did not recreate the disk: do not delete the file by hand, [compact it](#compacting-the-docker-data-disk) instead.
+
+4. Start both stacks. The first run downloads the images again.
+
+   ```powershell
+   .\start_langfuse.bat
+   .\start_searxng.bat
+   ```
+
+   Then wait until Langfuse answers with status `OK` (the first start runs its database migrations):
+
+   ```powershell
+   Invoke-RestMethod http://127.0.0.1:3000/api/public/health
+   ```
+
+5. Open `http://localhost:3000`, sign up, create an organisation and a project, and create an API key pair in the project's settings.
+
+6. Put the two new keys in the repo root's `.env` yourself, replacing the old values of `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`. Do not paste them anywhere else.
+
+   ```powershell
+   notepad .env
+   ```
+
+7. Restart the hub so it reads the new keys:
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m src.restart_check restart --port 8000 --version-path /admin/api/version
+   ```
+
+8. Straight after the restart, read the telemetry line from the hub's log. `curl.exe` follows the live log, so it is stopped after 4 seconds:
+
+   ```powershell
+   curl.exe -s -N --max-time 4 http://127.0.0.1:8000/admin/api/hub/log/tail | Select-String 'OTel initialised'
+   ```
+
+   The line must show `auth=yes`. `auth=MISSING` means a key is absent from `.env`. No line at all confirms nothing: it has scrolled out of the last 200 lines, so look in the Hub tab's **Server log** or repeat step 7.
+
+9. Send one test request and find its trace. The model name does not exist, so the hub answers `400` without loading a model or spending tokens, and still writes a trace:
+
+   ```powershell
+   $body = '{"model":"reset-check","max_tokens":1,"messages":[{"role":"user","content":"reset check"}]}'
+   try { Invoke-RestMethod http://127.0.0.1:8000/v1/messages -Method Post -ContentType 'application/json' -Body $body } catch { $_.Exception.Response.StatusCode.value__ }
+   ```
+
+   Within a minute a new trace marked as an error appears under **Tracing** in the new Langfuse project. `auth=yes` only says both keys are set; this trace is what shows they are right. If none appears, check the two keys and repeat from step 7.
+
+The retention services set the TTLs again on this first start; confirm with the commands under [Retention](#retention).
+
+### Keeping the keys
+
+This removes only the three trace and log volumes, so the login, project, API keys, prompts, images and other projects' data stay. The space it frees stays inside the disk file until [compaction](#compacting-the-docker-data-disk), so it does not help where compaction fails, as on the reference machine.
+
+```powershell
+.\stop_langfuse.bat
+docker volume rm langfuse_langfuse_clickhouse_data langfuse_langfuse_clickhouse_logs langfuse_langfuse_minio
+```
+
+Compact the disk, then run `.\start_langfuse.bat`, which creates the volumes empty and applies retention again. The keys do not change, so the hub needs no restart; check with step 9 above. Do not use `docker compose down -v`: it drops the Postgres volume too.
 
 ## Quick start
 
