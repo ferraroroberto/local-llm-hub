@@ -153,6 +153,21 @@ def _isolate_models_listing():
 
 
 @pytest.fixture(autouse=True)
+def _isolate_tts_reachability():
+    """No test is answered from the previous test's TTS reachability snapshot."""
+    import sys
+
+    def reset() -> None:
+        playground_router = sys.modules.get("app_web.routers.playground")
+        if playground_router is not None:
+            playground_router._TTS_REACHABILITY.invalidate()
+
+    reset()
+    yield
+    reset()
+
+
+@pytest.fixture(autouse=True)
 def _isolate_alias_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Point the shared alias file at a missing temp path for every test.
 
