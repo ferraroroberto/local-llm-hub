@@ -164,8 +164,8 @@ ex-incumbent.
    grep -rn "<old_id>\|<old_display_name>" --exclude-dir=.venv \
      --exclude-dir=models --exclude-dir=docs/frontier/runs
    ```
-   Files under `docs/frontier/runs/<old>/` are **historical snapshots**
-   — leave them. The §10 table in the *current* run's `report.md` was
+   Only the latest two runs stay under `docs/frontier/runs/`; older ones
+   live in git history — leave them. The §10 table in the *current* run's `report.md` was
    already updated in §5; don't touch it again. Everything else is fair
    game.
 
@@ -256,7 +256,7 @@ ex-incumbent.
 
 8. **Final grep sweep.** Re-run the audit grep from step 1. Anything
    left should be one of:
-   - `docs/frontier/runs/<previous>/…` — historical, leave it
+   - `docs/frontier/runs/<previous>/…` — the one kept prior run; older runs live in git history, leave it
    - explicit "fallback" / "previous role-holder" notes you just wrote
    - `config/models.yaml` rows for the previous holder (if kept)
 

@@ -542,7 +542,8 @@ models:
   # Q4_K_M is ~3 GB on disk; Apache 2.0; native ctx 262144. Same Qwen3-style
   # chat template as the 9B sibling, so we keep flash-attn on, single slot,
   # and `--reasoning-format none` to let the hub strip <think>...</think>.
-  # See docs/frontier/runs/2026-05-10/report.md §5 (Tier A) and §10.
+  # See §5 (Tier A) and §10 of the 2026-05-10 frontier report:
+  # https://github.com/ferraroroberto/local-llm-hub/blob/f6cf4056762b5a6332842aafbf773ca1b1ce455c/docs/frontier/runs/2026-05-10/report.md
   qwen35_4b:
     display_name: qwen3.5-4b
     # THE THINKING LANE. `agentic_light` itself moved to the no-think sibling
