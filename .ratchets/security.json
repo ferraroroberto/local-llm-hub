@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "entries": [
+    {"key": "ruff:S104:src/host_profile.py:1b0b7862c403", "file": "src/host_profile.py"},
+    {"key": "ruff:S104:src/parakeet_server.py:e61c92258860", "file": "src/parakeet_server.py"},
+    {"key": "ruff:S104:src/process/backend_process.py:1c8dff64d47e", "file": "src/process/backend_process.py"},
+    {"key": "ruff:S104:src/process/backend_process.py:1c8dff64d47e#2", "file": "src/process/backend_process.py"},
+    {"key": "ruff:S104:src/tts_server.py:e61c92258860", "file": "src/tts_server.py"},
+    {"key": "ruff:S108:scripts/_lib.py:f9b35c139466", "file": "scripts/_lib.py"},
+    {"key": "ruff:S501:src/audio/dictionary_miner.py:99651a50718c", "file": "src/audio/dictionary_miner.py"},
+    {"key": "semgrep:html.security.audit.missing-integrity.missing-integrity:docs/frontier/runs/2026-11-27/frontier.html:36bf181602c9", "file": "docs/frontier/runs/2026-11-27/frontier.html"},
+    {"key": "semgrep:html.security.audit.missing-integrity.missing-integrity:docs/frontier/runs/2026-11-27/frontier.html:484fb842f4b8", "file": "docs/frontier/runs/2026-11-27/frontier.html"},
+    {"key": "semgrep:html.security.audit.missing-integrity.missing-integrity:docs/frontier/runs/2026-11-27/frontier.html:94496e248b78", "file": "docs/frontier/runs/2026-11-27/frontier.html"},
+    {"key": "semgrep:html.security.audit.missing-integrity.missing-integrity:docs/frontier/runs/2026-11-27/frontier.html:a61770b994b4", "file": "docs/frontier/runs/2026-11-27/frontier.html"},
+    {"key": "semgrep:html.security.audit.missing-integrity.missing-integrity:docs/frontier/runs/2026-11-27/frontier.html:e57a076dd569", "file": "docs/frontier/runs/2026-11-27/frontier.html"},
+    {"key": "semgrep:html.security.audit.missing-integrity.missing-integrity:docs/frontier/runs/2026-12-10/frontier.html:36bf181602c9", "file": "docs/frontier/runs/2026-12-10/frontier.html"},
+    {"key": "semgrep:html.security.audit.missing-integrity.missing-integrity:docs/frontier/runs/2026-12-10/frontier.html:484fb842f4b8", "file": "docs/frontier/runs/2026-12-10/frontier.html"},
+    {"key": "semgrep:html.security.audit.missing-integrity.missing-integrity:docs/frontier/runs/2026-12-10/frontier.html:a61770b994b4", "file": "docs/frontier/runs/2026-12-10/frontier.html"},
+    {"key": "semgrep:html.security.audit.missing-integrity.missing-integrity:docs/frontier/runs/2026-12-10/frontier.html:b19dcc8c3fc1", "file": "docs/frontier/runs/2026-12-10/frontier.html"},
+    {"key": "semgrep:html.security.audit.missing-integrity.missing-integrity:docs/frontier/runs/2026-12-10/frontier.html:e57a076dd569", "file": "docs/frontier/runs/2026-12-10/frontier.html"},
+    {"key": "semgrep:python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args:scripts/install_tts.py:7a705b14a861", "file": "scripts/install_tts.py"},
+    {"key": "semgrep:python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args:scripts/install_tts.py:9962d57438d5", "file": "scripts/install_tts.py"},
+    {"key": "semgrep:python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure:app_web/routers/telemetry.py:045367396b58", "file": "app_web/routers/telemetry.py"},
+    {"key": "semgrep:python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure:src/process/backend_process.py:f1a063f13351", "file": "src/process/backend_process.py"},
+    {"key": "semgrep:python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure:src/routes/anthropic_messages.py:f4ffd0aff989", "file": "src/routes/anthropic_messages.py"},
+    {"key": "semgrep:sql-built-from-values:src/diagnostics/store.py:dace16f7e3f7", "file": "src/diagnostics/store.py"},
+    {"key": "semgrep:sql-built-from-values:src/diagnostics/store.py:e41b13121f0c", "file": "src/diagnostics/store.py"},
+    {"key": "semgrep:sql-built-from-values:src/health/sample_store.py:c7d4e2afcdd2", "file": "src/health/sample_store.py"}
+  ]
+}
