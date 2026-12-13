@@ -289,6 +289,12 @@ Step "personal data ratchet" {
     & $Python scripts/personal_data_ratchet.py
 }
 
+Step "security ratchet" {
+    # Maintained scanners (ruff bandit codes, Semgrep, pip-audit) keyed into one baseline. Called
+    # directly: any non-zero exit fails, so exit 3 (a listed scanner missing or silent) stops the gate.
+    & $Python scripts/security_ratchet.py
+}
+
 # Runtime write probe, first half: what already sits untracked or ignored under
 # the code folders, so the probe after the test runs names only what they wrote.
 $runtimeSnapshot = Join-Path ([IO.Path]::GetTempPath()) "runtime-write-snapshot-$PID.json"
