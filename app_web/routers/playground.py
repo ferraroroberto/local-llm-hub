@@ -16,6 +16,8 @@ import httpx
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response, StreamingResponse
 
+from app_web.upstream_detail import upstream_detail
+from src.concurrency.hot_snapshot import HotSnapshot
 from src.host_profile import hub_port
 from src.http_client import get_async_client
 from src.model_reachability import reachability_by_id
@@ -58,28 +60,6 @@ _IMAGE_MEDIA_TYPES = {
 
 def _upstream_error(exc: Exception) -> HTTPException:
     return HTTPException(status_code=502, detail=f"upstream error: {exc}")
-
-
-def _upstream_detail(r: httpx.Response) -> str:
-    """Readable message from a failed loopback answer.
-
-    ``/v1/messages`` answers errors in the Anthropic envelope; the audio and
-    image endpoints use FastAPI's ``{"detail": ...}``; anything else falls back
-    to the raw text.
-    """
-    detail = r.text or f"HTTP {r.status_code}"
-    try:
-        body = r.json()
-    except ValueError:
-        return detail[:500]
-    if isinstance(body, dict):
-        err = body.get("error")
-        detail = (
-            (err.get("message") if isinstance(err, dict) else None)
-            or body.get("detail")
-            or detail
-        )
-    return str(detail)[:500]
 
 
 async def _loopback_post(
@@ -206,11 +186,32 @@ async def playground_image_models() -> Dict[str, Any]:
     }
 
 
+async def _probe_tts_reachability() -> Dict[str, bool]:
+    return await reachability_by_id([m for m in enabled_models() if m.backend == "tts"])
+
+
+# A TTS server that is listening but busy can take the whole liveness timeout to
+# answer. A read waits this long for the live answer, then serves the last one and
+# leaves the probe to finish. A stopped server is not listening, so it reads down
+# at once.
+_TTS_PROBE_WAIT_S = 0.15
+_TTS_REFRESH_AFTER_S = 2.0
+# Past this age the last answer is not served and the read waits for the probe.
+_TTS_MAX_AGE_S = 60.0
+_TTS_REACHABILITY: HotSnapshot[Dict[str, bool]] = HotSnapshot(
+    "tts reachability",
+    _probe_tts_reachability,
+    refresh_after_s=_TTS_REFRESH_AFTER_S,
+    max_age_s=_TTS_MAX_AGE_S,
+    wait_s=_TTS_PROBE_WAIT_S,
+)
+
+
 @router.get("/api/playground/tts_models")
 async def playground_tts_models() -> Dict[str, Any]:
     """List configured TTS backends, runtime state, and UI capabilities."""
+    reachable_by_id, _age_s = await _TTS_REACHABILITY.get()
     tts_models = [m for m in enabled_models() if m.backend == "tts"]
-    reachable_by_id = await reachability_by_id(tts_models)
     rows: List[Dict[str, Any]] = []
     for m in tts_models:
         rows.append(
@@ -277,7 +278,7 @@ async def playground_speak(
         if not upstream.is_success:
             await upstream.aread()
             status = upstream.status_code
-            detail = _upstream_detail(upstream)
+            detail = upstream_detail(upstream)
             await stream_cm.__aexit__(None, None, None)
             raise HTTPException(status_code=status, detail=detail)
 
@@ -300,7 +301,7 @@ async def playground_speak(
 
     r = await _loopback_post(url, json=payload, timeout=_SPEECH_TIMEOUT_S)
     if not r.is_success:
-        raise HTTPException(status_code=r.status_code, detail=_upstream_detail(r))
+        raise HTTPException(status_code=r.status_code, detail=upstream_detail(r))
     return Response(
         content=r.content,
         media_type=r.headers.get("content-type", "audio/wav"),
@@ -371,7 +372,7 @@ async def playground_send(
     url = f"http://127.0.0.1:{hub_port()}/v1/messages"
     r = await _loopback_post(url, json=payload, timeout=_CHAT_TIMEOUT_S)
     if not r.is_success:
-        raise HTTPException(status_code=r.status_code, detail=_upstream_detail(r))
+        raise HTTPException(status_code=r.status_code, detail=upstream_detail(r))
     body: Dict[str, Any] = {}
     try:
         body = r.json()
@@ -517,7 +518,7 @@ async def playground_generate_image(
         )
 
     if not r.is_success:
-        raise HTTPException(status_code=r.status_code, detail=_upstream_detail(r))
+        raise HTTPException(status_code=r.status_code, detail=upstream_detail(r))
 
     body = r.json()
     b64 = (body.get("data") or [{}])[0].get("b64_json")

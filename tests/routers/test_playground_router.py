@@ -9,10 +9,16 @@ tests/chat/test_image_blocks.py + the server extractor.
 
 from __future__ import annotations
 
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
 from fastapi.testclient import TestClient
 
 from app_web.routers import playground as playground_router
 from src import server as server_mod
+from src.concurrency import hot_snapshot
+from src.model_registry import Model
 
 # Tiny valid single-page PDF (no extractable text needed — we only assert
 # the block shape the route hands upstream).
@@ -203,6 +209,47 @@ def test_tts_models_expose_runtime_state_and_capabilities(monkeypatch):
         if voice["language"] == "es"
     ]
     assert spanish == ["ef_dora", "em_alex", "em_santa"]
+
+
+def test_tts_models_does_not_wait_out_a_server_slow_to_report_health(monkeypatch):
+    """A listening TTS server that is slow on /health must not hold the page's read."""
+    delay_s = [0.0]
+
+    class _Health(BaseHTTPRequestHandler):
+        def do_GET(self):
+            time.sleep(delay_s[0])
+            body = b'{"ready": true}'
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _Health)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    stub = Model(
+        id="stubtts", display_name="stub-tts", backend="tts",
+        engine="tts-server", tts_engine="piper", port=server.server_port,
+    )
+    monkeypatch.setattr(playground_router, "enabled_models", lambda: [stub])
+    clock, age_s = time.monotonic, [0.0]
+    monkeypatch.setattr(hot_snapshot.time, "monotonic", lambda: clock() + age_s[0])
+    client = TestClient(server_mod.app)
+    try:
+        first = client.get("/admin/api/playground/tts_models")
+        assert first.json()["models"][0]["reachable"] is True, first.text
+        # The next read comes later, when the server has stopped answering in time.
+        age_s[0], delay_s[0] = 30.0, 1.0
+        started = clock()
+        second = client.get("/admin/api/playground/tts_models")
+        elapsed = clock() - started
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert elapsed < 0.35, f"the read took {elapsed * 1000:.0f} ms"
+    assert second.json()["models"][0]["reachable"] is True
 
 
 def test_playground_speak_forwards_speed(monkeypatch):

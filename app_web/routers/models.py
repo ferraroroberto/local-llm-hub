@@ -14,6 +14,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 
 from app_web.admin_forward import forward_admin_request
+from app_web.upstream_detail import upstream_detail
 from src import config_write, on_demand
 from src.concurrency.hot_snapshot import HotSnapshot
 from src.concurrency.pools import ACTION, HOT_POLL, run_on
@@ -606,6 +607,10 @@ def _silent_wav(seconds: float = 0.5, rate: int = 16000) -> bytes:
     return buf.getvalue()
 
 
+# Long enough for an upstream's one-line reason, short enough for a toast.
+_PING_ERROR_MAX_CHARS = 200
+
+
 def _ping_result(r: Any, latency_ms: float) -> Dict[str, Any]:
     """Shape a backend probe response into the tile's ping payload."""
     body: Dict[str, Any] = {}
@@ -619,7 +624,7 @@ def _ping_result(r: Any, latency_ms: float) -> Dict[str, Any]:
         "status": r.status_code,
         "latency_ms": round(latency_ms, 1),
         "usage": usage or {},
-        "error": "" if r.is_success else (body.get("detail") if isinstance(body, dict) else str(r.status_code)),
+        "error": "" if r.is_success else upstream_detail(r)[:_PING_ERROR_MAX_CHARS],
     }
 
 
@@ -631,7 +636,7 @@ def _audio_ping_result(r: Any, latency_ms: float) -> Dict[str, Any]:
         "status": r.status_code,
         "latency_ms": round(latency_ms, 1),
         "usage": {"audio_bytes": len(r.content)} if r.is_success else {},
-        "error": "" if r.is_success else r.text[:300],
+        "error": "" if r.is_success else upstream_detail(r)[:_PING_ERROR_MAX_CHARS],
     }
 
 
@@ -666,6 +671,31 @@ async def _timed_probe(
     return shape(r, (time.monotonic_ns() - t0) / 1e6)
 
 
+# A person is waiting and a ComfyUI mid-generation answers slowly, so this is
+# far longer than the liveness sweep's budget.
+_IMAGE_PING_TIMEOUT_S = 5.0
+
+
+async def _image_ping(target: Model) -> Dict[str, Any]:
+    """Ask whether an image row's ComfyUI server answers.
+
+    A generation would load the weights onto the GPU, so the server's own
+    liveness read is the whole probe. A row another host owns is asked there,
+    because image traffic is not proxied between hubs.
+    """
+    if remote_base_url(target) is not None:
+        return await _forward_admin_call(target, "POST", "/ping")
+    t0 = time.monotonic_ns()
+    up = await run_on(HOT_POLL, bp.is_reachable, target, _IMAGE_PING_TIMEOUT_S)
+    return {
+        "ok": up,
+        "status": 200 if up else 503,
+        "latency_ms": round((time.monotonic_ns() - t0) / 1e6, 1),
+        "usage": {},
+        "error": "" if up else "the image server is not answering; start the model",
+    }
+
+
 @router.post("/api/models/{model_id}/ping")
 async def model_ping(model_id: str) -> Dict[str, Any]:
     """Probe the backend through the hub and report latency.
@@ -673,8 +703,8 @@ async def model_ping(model_id: str) -> Dict[str, Any]:
     Confirms the backend actually answers, not just that the port is open.
     The probe is protocol-aware: chat/ASR backends speak different APIs, so
     a chat ping at a whisper row would always 400. Whisper rows get a real
-    audio transcription probe instead; everything else gets a 1-token chat
-    probe. For subscription-backed claude/gemini rows the alias resolves
+    audio transcription probe instead, image rows a server liveness read, and
+    everything else a 1-token chat probe. For subscription-backed claude/gemini rows the alias resolves
     inside the hub the same way as any other request.
     """
     target = bp.resolve_model_by_id(model_id)
@@ -685,11 +715,14 @@ async def model_ping(model_id: str) -> Dict[str, Any]:
     if target is None:
         raise HTTPException(status_code=404, detail=f"unknown model {model_id!r}")
 
+    if target.backend == "comfyui":
+        return await _image_ping(target)
+
     from src.host_profile import hub_port
 
     base = f"http://127.0.0.1:{hub_port()}"
-    # Every probe goes through the hub with model=display_name, which routes
-    # it to this exact backend and keeps the hit in the observability ring.
+    # Every probe below goes through the hub with model=display_name, which
+    # routes it to this exact backend and keeps the hit in the observability ring.
     if target.backend == "whisper":
         # Whisper speaks the OpenAI audio API, not chat — send a tiny silent
         # clip to the transcription proxy. Generous timeout: a lazy/CPU
