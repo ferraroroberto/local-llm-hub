@@ -329,12 +329,20 @@ function refusalText(answer, action) {
   return null;
 }
 
+// The live files a pull stopped tracking and put back, as one sentence, or ''.
+export function keptText(body) {
+  const kept = body && Array.isArray(body.restored) ? body.restored : [];
+  return kept.length ? 'Kept ' + kept.join(', ') + ' (no longer tracked).' : '';
+}
+
 export function pullText(answer) {
   const refused = refusalText(answer, 'pull');
   if (refused) return refused;
   const body = answer.body || {};
   if (body.state === 'pulled') return null;
   if (body.state === 'refused') return 'Pull refused: ' + body.reason + '.';
+  // state-literal-exempt: the pull ending declared by the server's state machine in src/self_restart.py
+  if (body.state === 'kept-aside') return 'Pulled, but ' + body.reason + '.';
   // state-literal-exempt: the pull ending declared by the server's state machine in src/self_restart.py
   if (body.state === 'failed') return 'Pull failed: ' + body.reason + '.';
   return 'Could not pull: the app gave an answer this page does not know.';
@@ -392,8 +400,9 @@ function wireUpdate(u, deps, isRestarting) {
       return;
     }
     state.expectedSha = answer.body.sha || null;
+    const kept = keptText(answer.body);
     say('Pulled ' + commits(Number(answer.body.pulled) || 0) + ' · now at ' +
-      (answer.body.sha || 'an unknown commit') + '. Restart to run it.');
+      (answer.body.sha || 'an unknown commit') + '.' + (kept ? ' ' + kept : '') + ' Restart to run it.');
   });
   state.reset = () => {
     if (state.updating) return;
@@ -492,6 +501,18 @@ function wireSheet(sheet, targets, deps, reload, offerUpdate) {
   };
 }
 
+// The opener initRestartSheet wired, so another control (the Security sheet's
+// "Restart now") reaches the same declared restart; null until it is wired.
+let openSheet = null;
+
+// Opens the restart sheet. Resolves to true when it opened, false when this
+// page offers no restart (initRestartSheet resolved false or has not run).
+export async function openRestartSheet() {
+  if (!openSheet) return false;
+  await openSheet();
+  return true;
+}
+
 // Wires the restart onto the build readout. Resolves to true when the app
 // offers a restart, false when it does not (no route, no targets, a refused
 // read), in which case the readout is left untouched.
@@ -525,6 +546,7 @@ export async function initRestartSheet(opts) {
 
   const sheet = buildSheet(targets);
   document.body.appendChild(sheet.dialog);
-  makeTappable(readout, wireSheet(sheet, targets, deps, reload, offerUpdate));
+  openSheet = wireSheet(sheet, targets, deps, reload, offerUpdate);
+  makeTappable(readout, openSheet);
   return true;
 }
