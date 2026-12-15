@@ -24,10 +24,13 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
+import psutil
+
 from src.concurrency.pools import ACTION, run_on
 from src.http_client import get_async_client
-from src.process.server_process import WIN_NEW_GROUP
+from src.process.server_process import WIN_NEW_GROUP, find_port_pids
 from src.services import PROJECT_ROOT, poll_until
+from src.usage.gemini_project_prune import prune_dead_temp_projects
 
 logger = logging.getLogger(__name__)
 
@@ -139,6 +142,17 @@ def _spawn_agentsview(exe: str) -> None:
     )
 
 
+def _listener_exe(host: str) -> str:
+    """Executable of the process serving ``host``'s port, or ``unknown``."""
+    port = urlparse(host).port
+    for pid in find_port_pids(port) if port else []:
+        try:
+            return psutil.Process(pid).exe()
+        except psutil.Error as exc:
+            logger.debug("agentsview: cannot read pid %s: %s", pid, exc)
+    return "unknown"
+
+
 async def launch_agentsview() -> Dict[str, Any]:
     """Start AgentsView if it isn't already serving.
 
@@ -147,9 +161,6 @@ async def launch_agentsview() -> Dict[str, Any]:
     """
     steps: List[Dict[str, str]] = []
     health = await agentsview_health()
-    if health["reachable"]:
-        steps.append({"name": "agentsview", "status": "skipped", "detail": "already serving"})
-        return {"ok": True, "steps": steps}
     if not health["host"]:
         steps.append({
             "name": "agentsview",
@@ -158,6 +169,15 @@ async def launch_agentsview() -> Dict[str, Any]:
         })
         return {"ok": True, "steps": steps}
     exe = agentsview_exe()
+    # Also when it is already serving: it re-reads the list on every poll.
+    await run_on(ACTION, prune_dead_temp_projects)
+    if health["reachable"]:
+        logger.info(
+            "ℹ️ agentsview: already serving from %s (this hub's checkout: %s)",
+            await run_on(ACTION, _listener_exe, health["host"]), PROJECT_ROOT,
+        )
+        steps.append({"name": "agentsview", "status": "skipped", "detail": "already serving"})
+        return {"ok": True, "steps": steps}
     if exe is None:
         steps.append({
             "name": "agentsview",
@@ -168,6 +188,10 @@ async def launch_agentsview() -> Dict[str, Any]:
             ),
         })
         return {"ok": False, "steps": steps}
+    logger.info(
+        "ℹ️ agentsview: starting %s from checkout %s",
+        os.path.realpath(exe), PROJECT_ROOT,
+    )
     try:
         _spawn_agentsview(exe)
     except OSError as exc:
@@ -202,7 +226,7 @@ async def stop_agentsview() -> Dict[str, Any]:
     ``server_process.find_port_pids`` / ``kill_pid``, the same port-based
     kill idiom ``force_stop_external`` already uses for adopted models.
     """
-    from src.process.server_process import find_port_pids, kill_pid
+    from src.process.server_process import kill_pid
     from src.usage.agentsview_usage import _base_url
 
     host = _base_url()
