@@ -22,13 +22,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Dict, Optional
 
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.responses import Response
 from starlette.types import Scope
 
 from src.request_timing import RequestTimingMiddleware
 from src.runtime_data import runtime_data_dir, runtime_db_path
+from src.security_routes import security_router
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from src.static_versioning import (
     compute_asset_hashes,
@@ -193,6 +194,19 @@ def start_startup_update_check(app: FastAPI) -> None:
         hook()
 
 
+def _security_router_for(app: FastAPI) -> APIRouter:
+    """Settings → Security → Password.
+
+    Every login reads the stored hash, so a new password applies at once and no restart
+    is ever needed; the old plaintext value still signs in until the first hash is stored.
+    """
+    return security_router(
+        guard=require_authenticated,
+        restart_needed=lambda: False,
+        legacy=lambda: app.state.webapp_config.auth_password if app.state.webapp_config else "",
+    )
+
+
 def create_app() -> FastAPI:
     webapp_cfg = _load_admin_webapp_config()
 
@@ -266,6 +280,7 @@ def create_app() -> FastAPI:
     )
     app.include_router(usage_router(app.state.usage_db_path))
     app.include_router(data_structure.router)
+    app.include_router(_security_router_for(app))
     # The build readout's restart sheet runs this repo's own `tray.bat --restart`
     # (it restarts the hub too), behind the same bearer gate as the sub-app's other routes.
     restart = restart_router(

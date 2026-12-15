@@ -25,6 +25,7 @@ from typing import Iterator, List
 import httpx
 import pytest
 
+from src import password
 from src.process import win_job
 from tests.e2e._flow import close_shared_contexts
 from tests.e2e._isolated_hub import VIOLATIONS_FILE
@@ -146,6 +147,8 @@ def hub_url(hub_state_dir: Path, hub_egress_log: EgressLog) -> Iterator[str]:
     env["PYTHONUTF8"] = "1"
     # The suite loads the page, so it runs the served bundle the phone gets.
     env["LLM_HUB_JS_BUNDLE"] = "1"
+    # The Set password sheet writes a real hash; it lands here, never in the live config.
+    env[password.ENV_VAR] = str(hub_state_dir / "app_password.json")
     creationflags = 0
     if sys.platform == "win32":
         creationflags = subprocess.CREATE_NO_WINDOW

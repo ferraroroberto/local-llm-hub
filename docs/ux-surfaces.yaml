@@ -1331,7 +1331,7 @@ surfaces:
     reach:
       - the gear in any pane's header
     holds:
-      - Display, Startup, Performance, Machines, Health, Data structure and About groups
+      - Display, Startup, Performance, Machines, Health, Data structure, Security and About groups
       - a close button
     does:
       - the gear opens it as the full Settings page; a row with a body opens it as a sheet
@@ -1344,6 +1344,7 @@ surfaces:
       - to: settings.machines
       - to: settings.health
       - to: settings.data-structure
+      - to: shared.security
       - to: settings.about
 
   - id: settings.display
@@ -1516,6 +1517,41 @@ surfaces:
     states:
       - a declared link is solid; one inferred from a column name is dashed and says so
       - a database that could not be read says why
+
+  - id: shared.security
+    area: settings
+    title: Security group
+    root: data-surface
+    reach:
+      - the Security group of Settings
+    holds:
+      - Password, reading Set or Not set (Unknown when the hub could not be read)
+    does:
+      - the Password row opens the Set password sheet
+    links:
+      - to: shared.set-password
+        via: Password
+    why: the vendored security-settings component supplies the group's markup and the row's behaviour; the hub has no other security row
+
+  - id: shared.set-password
+    area: settings
+    title: Set password sheet
+    root: data-surface
+    reach:
+      - Password in the Security group of Settings
+    holds:
+      - New password and Confirm fields, empty each time it opens
+      - Save, disabled until both fields have text
+      - a close button
+    does:
+      - Save checks the two entries match, stores the hash the sign-in sheet accepts and reads Password saved, with Done
+      - the new password works at once, so Restart now never shows in the hub
+      - closing by any path clears both fields
+    states:
+      - Saving… while the request is pending, with both fields read-only
+      - one inline line for entries that differ, a refused password, a signed-out caller, an unreachable hub or any other failure
+      - Esc and the close button do nothing while a save is pending
+    why: the vendored security-settings component builds the sheet and stamps its own id
 
   - id: settings.about
     area: settings

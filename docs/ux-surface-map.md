@@ -51,7 +51,7 @@ Walked 2026-11-17 against build `f5e2794`, at widths 390, 1280, themes light, da
 | [Playground](#playground) | 11 |
 | [Code](#code) | 19 |
 | [Machines](#machines) | 12 |
-| [Settings](#settings) | 13 |
+| [Settings](#settings) | 15 |
 | [Keys and gestures](#keys-and-gestures) | 3 |
 
 ## Chrome
@@ -85,7 +85,7 @@ flowchart LR
   s68(["Machine detail pane · Machines"])
   s69(["Actions runner · Machines"])
   s71(["Diagnostics dialog · Machines"])
-  s87(["Tab keys · Keys and gestures"])
+  s89(["Tab keys · Keys and gestures"])
   s0 -->|"Hub"| s9
   s0 -->|"Models"| s21
   s0 -->|"Play"| s32
@@ -103,7 +103,7 @@ flowchart LR
   s68 -->|"Reboot or Shut down"| s7
   s69 -->|"ⓘ"| s8
   s71 -->|"Delete"| s7
-  s87 --> s0
+  s89 --> s0
 ```
 
 ### `chrome.nav` Nav
@@ -237,7 +237,7 @@ flowchart LR
   s74(["Settings page · Settings"])
   s8(["Info sheet · Chrome"])
   s33(["Chat composer · Playground"])
-  s89(["Sideways table scroll · Keys and gestures"])
+  s91(["Sideways table scroll · Keys and gestures"])
   s0 -->|"Hub"| s9
   s9 --> s10
   s9 --> s11
@@ -255,7 +255,7 @@ flowchart LR
   s13 -->|"Send a test request"| s33
   s14 -->|"Send a test request"| s33
   s15 -->|"Details"| s16
-  s89 --> s18
+  s91 --> s18
 ```
 
 ### `hub.tab` Hub tab
@@ -455,7 +455,7 @@ flowchart LR
   s74(["Settings page · Settings"])
   s8(["Info sheet · Chrome"])
   s7(["Confirm dialog · Chrome"])
-  s88(["Menu and dialog keys · Keys and gestures"])
+  s90(["Menu and dialog keys · Keys and gestures"])
   s0 -->|"Models"| s21
   s21 --> s22
   s21 --> s23
@@ -477,7 +477,7 @@ flowchart LR
   s27 -->|"Edit placement"| s29
   s27 -->|"Transcription dictionary"| s30
   s27 -->|"Model log"| s31
-  s88 --> s25
+  s90 --> s25
 ```
 
 ### `models.tab` Models tab
@@ -859,7 +859,7 @@ flowchart LR
   s61["No sessions found"]
   s0(["Nav · Chrome"])
   s8(["Info sheet · Chrome"])
-  s89(["Sideways table scroll · Keys and gestures"])
+  s91(["Sideways table scroll · Keys and gestures"])
   s0 -->|"Code"| s43
   s43 --> s45
   s43 -->|"before the first read"| s44
@@ -878,8 +878,8 @@ flowchart LR
   s54 --> s55
   s57 --> s58
   s60 --> s61
-  s89 --> s57
-  s89 --> s59
+  s91 --> s57
+  s91 --> s59
 ```
 
 ### `code-usage.tab` Code tab
@@ -1090,7 +1090,7 @@ flowchart LR
   s74(["Settings page · Settings"])
   s7(["Confirm dialog · Chrome"])
   s8(["Info sheet · Chrome"])
-  s88(["Menu and dialog keys · Keys and gestures"])
+  s90(["Menu and dialog keys · Keys and gestures"])
   s0 -->|"Machines"| s62
   s62 --> s63
   s62 --> s64
@@ -1112,7 +1112,7 @@ flowchart LR
   s70 --> s71
   s71 -->|"Delete"| s7
   s72 -->|"no companion"| s73
-  s88 --> s66
+  s90 --> s66
 ```
 
 ### `machines.tab` Machines tab
@@ -1296,7 +1296,9 @@ flowchart LR
   s83["Health and install"]
   s84["Data structure group"]
   s85["Data structure sheet"]
-  s86["About"]
+  s86["Security group"]
+  s87["Set password sheet"]
+  s88["About"]
   s1(["Pane header · Chrome"])
   s9(["Hub tab · Hub"])
   s21(["Models tab · Models"])
@@ -1312,11 +1314,13 @@ flowchart LR
   s74 --> s82
   s74 --> s84
   s74 --> s86
+  s74 --> s88
   s76 -->|"Service startup"| s77
   s78 -->|"Worker pools"| s79
   s80 -->|"Dormant machines"| s81
   s82 -->|"Health & install"| s83
   s84 -->|"a database row"| s85
+  s86 -->|"Password"| s87
 ```
 
 ### `settings.dialog` Settings page
@@ -1324,7 +1328,7 @@ flowchart LR
 - **Root:** `data-surface`
 - **Reach:** the gear in any pane's header
 - **Holds:**
-  - Display, Startup, Performance, Machines, Health, Data structure and About groups
+  - Display, Startup, Performance, Machines, Health, Data structure, Security and About groups
   - a close button
 - **Does:** the gear opens it as the full Settings page; a row with a body opens it as a sheet
 - **Phone:** a full-screen page
@@ -1336,6 +1340,7 @@ flowchart LR
   - [Machines group](#settingsmachines-machines-group)
   - [Health group](#settingshealth-health-group)
   - [Data structure group](#settingsdata-structure-data-structure-group)
+  - [Security group](#sharedsecurity-security-group)
   - [About](#settingsabout-about)
 
 ### `settings.display` Display
@@ -1465,6 +1470,33 @@ flowchart LR
   - a declared link is solid; one inferred from a column name is dashed and says so
   - a database that could not be read says why
 
+### `shared.security` Security group
+
+- **Root:** `data-surface`
+- **Reach:** the Security group of Settings
+- **Holds:** Password, reading Set or Not set (Unknown when the hub could not be read)
+- **Does:** the Password row opens the Set password sheet
+- **Why:** the vendored security-settings component supplies the group's markup and the row's behaviour; the hub has no other security row
+- **Leads to:** [Set password sheet](#sharedset-password-set-password-sheet) (Password)
+
+### `shared.set-password` Set password sheet
+
+- **Root:** `data-surface`
+- **Reach:** Password in the Security group of Settings
+- **Holds:**
+  - New password and Confirm fields, empty each time it opens
+  - Save, disabled until both fields have text
+  - a close button
+- **Does:**
+  - Save checks the two entries match, stores the hash the sign-in sheet accepts and reads Password saved, with Done
+  - the new password works at once, so Restart now never shows in the hub
+  - closing by any path clears both fields
+- **States:**
+  - Saving… while the request is pending, with both fields read-only
+  - one inline line for entries that differ, a refused password, a signed-out caller, an unreachable hub or any other failure
+  - Esc and the close button do nothing while a save is pending
+- **Why:** the vendored security-settings component builds the sheet and stamps its own id
+
 ### `settings.about` About
 
 - **Root:** `data-surface`
@@ -1479,21 +1511,21 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s87["Tab keys"]
-  s88["Menu and dialog keys"]
-  s89["Sideways table scroll"]
+  s89["Tab keys"]
+  s90["Menu and dialog keys"]
+  s91["Sideways table scroll"]
   s0(["Nav · Chrome"])
   s25(["Model row menu · Models"])
   s66(["Machine row menu · Machines"])
   s18(["By model sheet · Hub"])
   s57(["By model sheet · Code"])
   s59(["Every project sheet · Code"])
-  s87 --> s0
-  s88 --> s25
-  s88 --> s66
-  s89 --> s18
-  s89 --> s57
-  s89 --> s59
+  s89 --> s0
+  s90 --> s25
+  s90 --> s66
+  s91 --> s18
+  s91 --> s57
+  s91 --> s59
 ```
 
 ### `keys.nav` Tab keys
@@ -1624,12 +1656,14 @@ flowchart LR
 | [Settings page](#settingsdialog-settings-page) |  | [Machines group](#settingsmachines-machines-group) |
 | [Settings page](#settingsdialog-settings-page) |  | [Health group](#settingshealth-health-group) |
 | [Settings page](#settingsdialog-settings-page) |  | [Data structure group](#settingsdata-structure-data-structure-group) |
+| [Settings page](#settingsdialog-settings-page) |  | [Security group](#sharedsecurity-security-group) |
 | [Settings page](#settingsdialog-settings-page) |  | [About](#settingsabout-about) |
 | [Startup group](#settingsstartup-startup-group) | Service startup | [Service startup](#settingsstartup-page-service-startup) |
 | [Performance group](#settingsperformance-performance-group) | Worker pools | [Worker pools](#settingspools-page-worker-pools) |
 | [Machines group](#settingsmachines-machines-group) | Dormant machines | [Dormant machines](#settingsmachines-page-dormant-machines) |
 | [Health group](#settingshealth-health-group) | Health & install | [Health and install](#settingshealth-page-health-and-install) |
 | [Data structure group](#settingsdata-structure-data-structure-group) | a database row | [Data structure sheet](#settingsdata-structure-sheet-data-structure-sheet) |
+| [Security group](#sharedsecurity-security-group) | Password | [Set password sheet](#sharedset-password-set-password-sheet) |
 | [Tab keys](#keysnav-tab-keys) |  | [Nav](#chromenav-nav) |
 | [Menu and dialog keys](#keysmenus-menu-and-dialog-keys) |  | [Model row menu](#modelsrow-menu-model-row-menu) |
 | [Menu and dialog keys](#keysmenus-menu-and-dialog-keys) |  | [Machine row menu](#machinesrow-menu-machine-row-menu) |

@@ -13,13 +13,15 @@ nothing real is repaired, started or written:
 * Machines: a switch marks a peer dormant;
 * Data structure: a database's tables as a list and a diagram, an unread one as
   Unknown, and Copy Mermaid copying over plain HTTP with the sheet open;
-* About: the models.yaml version.
+* About: the models.yaml version;
+* Security: the Set password sheet stores a hash the login check accepts.
 """
 
 from __future__ import annotations
 
 import json
 
+from src import password
 from tests.e2e._flow import PHONE, fresh_page, fulfil_json
 from tests.e2e._models_rows import gemma_row
 from tests.e2e._surface import surface
@@ -393,7 +395,42 @@ def _data_structure_opens_and_copies_mermaid(page, admin_url, mark):
     assert sheet.locator(".schema-retry").is_visible()
 
 
-def test_settings_dialog(browser, admin_url):
+def _the_password_sheet_sets_a_password_the_sign_in_accepts(page, admin_url, hub_state_dir, mark):
+    """Settings → Security → Password: two entries, Save, and the hash on disk is the one the
+    login route checks. The isolated hub keeps it in ``hub_state_dir``, never the live file."""
+    new = "e2e-passphrase 7"
+    stored = hub_state_dir / "app_password.json"
+    page.goto(admin_url, wait_until="load")
+    page.click("#paneHub .home-settings")
+    row = page.locator("#securityPasswordRow")
+    row.scroll_into_view_if_needed()
+    page.wait_for_function(
+        "() => document.querySelector('#securityPasswordRow [data-security-password-state]').textContent.trim() !== ''"
+    )
+    mark("shared.security")
+
+    row.click()
+    sheet = page.locator("dialog.security-password")
+    sheet.wait_for(state="visible", timeout=3000)
+    sheet.locator(".security-password-new").fill(new)
+    sheet.locator(".security-password-confirm").fill(new + "x")
+    sheet.locator(".security-password-save").click()
+    assert "differ" in sheet.locator(".security-password-error").inner_text()
+    assert not stored.exists()
+
+    sheet.locator(".security-password-confirm").fill(new)
+    mark("shared.set-password")
+    sheet.locator(".security-password-save").click()
+    sheet.locator(".security-password-title", has_text="Password saved").wait_for(timeout=5000)
+    assert "from now on" in sheet.inner_text()
+    assert sheet.locator(".security-password-restart").is_hidden()
+    assert row.locator("[data-security-password-state]").inner_text().strip() == "Set"
+    assert password.check_password(new, path=stored)
+    assert not password.check_password(new + "x", path=stored)
+    sheet.locator(".security-password-done").click()
+
+
+def test_settings_dialog(browser, admin_url, hub_state_dir):
     with fresh_page(browser, viewport=PHONE) as page:
         _text_size_and_theme_persist(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser) as page:
@@ -412,3 +449,6 @@ def test_settings_dialog(browser, admin_url):
         _data_structure_opens_and_copies_mermaid(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser) as page:
         _about_carries_the_models_config_version(page, admin_url, lambda name: surface(page, name))
+    with fresh_page(browser) as page:
+        _the_password_sheet_sets_a_password_the_sign_in_accepts(
+            page, admin_url, hub_state_dir, lambda name: surface(page, name))
