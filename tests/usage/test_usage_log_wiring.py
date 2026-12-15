@@ -118,7 +118,7 @@ def test_client_endpoint_is_the_mounted_route(usage_db):
 
 def test_data_track_ids_are_bounded_constants():
     html = "".join(
-        (STATIC_DIR / name).read_text(encoding="utf-8") for name in ("index.html", "sheets.html")
+        (STATIC_DIR / name).read_text(encoding="utf-8") for name in ("index.html", "sheets.html", "settings_sheets.html")
     )
     ids = re.findall(r'data-track="([^"]*)"', html)
     assert ids, "no control carries a data-track id"

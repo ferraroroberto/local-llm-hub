@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="/admin/static/code_usage.css">
   <link rel="stylesheet" href="/admin/static/_vendored/select-native/select-native.css">
   <link rel="stylesheet" href="/admin/static/_vendored/modal/modal.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/security-settings/security-settings.css">
   <link rel="stylesheet" href="/admin/static/_vendored/data-structure/data-structure.css">
   <link rel="stylesheet" href="/admin/static/_vendored/sign-in/sign-in.css">
   <link rel="stylesheet" href="/admin/static/_vendored/row-menu/row-menu.css">
@@ -774,7 +775,7 @@
   <!-- Settings: the vendored full page (settings-group), opened by the
        home-head gear on every pane. It holds the vendored text-size control
        (_vendored/text-size) and the groups (Display, Startup, Machines,
-       Health, About). A row with a body opens it as a fitted sheet. -->
+       Health, Security, About). A row with a body opens it as a fitted sheet. -->
   <dialog data-surface="settings.dialog" data-track-view="settings-dialog" class="settings-page" id="settingsDialog" aria-labelledby="settingsTitle">
     <header class="settings-page-head">
       <h2 class="settings-page-title" id="settingsTitle">Settings</h2>
@@ -832,6 +833,15 @@
       </section>
       <h3 class="settings-group-label" id="settingsGroupDataStructure">Data structure</h3>
       <section class="card settings-group" id="dataStructure" data-surface="settings.data-structure" aria-labelledby="settingsGroupDataStructure"></section>
+      <h3 class="settings-group-label" id="settingsGroupSecurity">Security</h3>
+      <section class="card settings-group" aria-labelledby="settingsGroupSecurity" data-surface="shared.security">
+        <button type="button" class="settings-row" id="securityPasswordRow" aria-haspopup="dialog" data-track="security.password">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+          <span class="settings-row-label">Password</span>
+          <span class="settings-row-value" data-security-password-state></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+      </section>
       <h3 class="settings-group-label" id="settingsGroupAbout">About</h3>
       <section class="card settings-group" data-surface="settings.about" aria-labelledby="settingsGroupAbout">
         <div class="settings-row"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-tag"></use></svg><span class="settings-row-label">Build</span><span class="settings-row-value settings-row-value-whole" id="aboutBuild">—</span></div>
@@ -843,56 +853,7 @@
     </div>
   </dialog>
 
-  <dialog data-surface="settings.startup-page" data-track-view="settings-startup" class="detail-dialog settings-sheet" id="settingsPage-startup" aria-labelledby="settingsStartupTitle">
-    <div class="detail-card">
-      <div class="detail-header">
-        <h2 id="settingsStartupTitle" tabindex="-1" autofocus>Service startup</h2>
-        <button data-track="settings-startup-close" type="button" class="icon-button detail-close" data-sheet-close aria-label="Close">
-          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
-        </button>
-      </div>
-      <div class="settings-sheet-body">
-        <p class="settings-note muted">Services that come up automatically every time the hub launches; each switch saves at once to <code>config/startup_profile.json</code>. Model autostart is set per model (<code>startup: eager|on_demand</code>) in its placement editor on Models.</p>
-        <ul id="startupList" class="startup-list"></ul>
-      </div>
-      <div class="detail-actions"><button data-track="settings-startup-done" type="button" class="button-primary detail-save-btn" data-sheet-close>Done</button></div>
-    </div>
-  </dialog>
-
-  <dialog data-surface="settings.machines-page" data-track-view="settings-machines" class="detail-dialog settings-sheet" id="settingsPage-machines" aria-labelledby="settingsMachinesTitle">
-    <div class="detail-card">
-      <div class="detail-header">
-        <h2 id="settingsMachinesTitle" tabindex="-1" autofocus>Dormant machines</h2>
-        <button data-track="settings-machines-close" type="button" class="icon-button detail-close" data-sheet-close aria-label="Close">
-          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
-        </button>
-      </div>
-      <div class="settings-sheet-body">
-        <p class="settings-note muted">Switch on a machine that is off on purpose. It stays listed as a neutral row, raises no offline alert, and the hub never contacts it for failover, placement or sync. Each switch saves at once to <code>config/machines.local.yaml</code>, on this machine only.</p>
-        <ul id="dormantList" class="startup-list"></ul>
-      </div>
-      <div class="detail-actions"><button data-track="settings-machines-done" type="button" class="button-primary detail-save-btn" data-sheet-close>Done</button></div>
-    </div>
-  </dialog>
-
-  <dialog data-surface="settings.health-page" data-track-view="settings-health" class="detail-dialog settings-sheet" id="settingsPage-health" aria-labelledby="settingsHealthTitle">
-    <div class="detail-card">
-      <div class="detail-header">
-        <h2 id="settingsHealthTitle" tabindex="-1" autofocus>Health &amp; install</h2>
-        <button data-track="settings-health-close" type="button" class="icon-button detail-close" data-sheet-close aria-label="Close">
-          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
-        </button>
-      </div>
-      <div class="settings-sheet-body">
-        <div id="installRows"><p class="settings-note muted">Checking…</p></div>
-        <div class="card-actions">
-          <button data-track="install-fix-all" id="installFixAllBtn" type="button" class="button-primary launch-btn" hidden><svg class="icon" aria-hidden="true"><use href="#i-wrench"></use></svg>Fix all</button>
-          <button data-track="install-refresh" id="installRefreshBtn" type="button" class="button-surface"><svg class="icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>Re-check</button>
-        </div>
-      </div>
-      <div class="detail-actions"><button data-track="settings-health-done" type="button" class="button-primary detail-save-btn" data-sheet-close>Done</button></div>
-    </div>
-  </dialog>
+  <!-- partial: settings_sheets.html -->
 
   <script type="module" src="/admin/static/main.js"></script>
 </body>

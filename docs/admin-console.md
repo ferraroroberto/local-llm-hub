@@ -71,7 +71,10 @@ six pools blocking work runs on may use, 1 to 64 each, saved to
 size applies at the next restart and the sheet says so while one is pending),
 **Health** (Health & install with Fix all and Re-check, run
 when the row opens; a failing check also reaches Hub's header line),
-**Data structure** (below) and
+**Data structure** (below),
+**Security** (**Password**, reading Set or Not set: it opens a sheet that sets
+the sign-in password, which works at once with no restart; see
+[running.md](running.md)) and
 **About** (build, models.yaml config version, process id, Open Langfuse UI,
 the frontier report). A row with a body opens it in place on a phone and
 beside the list on a wide window. Telemetry lives in Hub (Langfuse sheet,

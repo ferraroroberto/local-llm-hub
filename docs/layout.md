@@ -244,6 +244,7 @@ local-llm-hub/
 │   ├── schema_routes.py      # vendored, never edited here: a SQLite file's tables and links read-only, never a row, nothing written beside it
 │   ├── login_lockout.py      # vendored per-client lock-out + guessing alert for the /admin password route
 │   ├── password.py           # vendored app password: hash in config/app_password.json, `python -m src.password set`
+│   ├── security_routes.py    #   vendored, never edited here: `GET`/`POST /api/security/password`, the Settings Set password sheet's route; mounted in app_web/server.py
 │   ├── run_backend.py        # hub|qwen35_4b|gemma4_26b|whisper|… dispatcher
 │   ├── parakeet_server.py    # OpenAI-shape ASR server wrapping the FluidAudio Parakeet CoreML worker
 │   ├── tts_server.py            # FastAPI shim for /v1/audio/speech (engine: tts-server)
@@ -267,7 +268,7 @@ local-llm-hub/
 │   │                         #   fleet_maintenance / roles / playground / services /
 │   │                         #   telemetry / code_usage / glossary / hosts / machines /
 │   │                         #   diagnostics / worker_pools / data_structure
-│   └── static/               #   index.html (+ sheets.html, spliced in at serve time) + main.js + state.js + tabs.js + api.js +
+│   └── static/               #   index.html (+ sheets.html and settings_sheets.html, spliced in at serve time) + main.js + state.js + tabs.js + api.js +
 │                             #   hub.js + models.js + model_ping.js (the Ping action) + serving_state.js + startup.js + fleet_placement.js +
 │                             #   playground.js + playground_jev.js + code_usage.js/.css +
 │                             #   confirm_dialog.js + data_structure.js + diagnostics.js + glossary.js + machines.js/.css + pools.js +
@@ -280,7 +281,7 @@ local-llm-hub/
 │                             #   card / disclosure / empty-state / home-head /
 │                             #   icon-button / icons (Lucide sprite) / modal / nav /
 │                             #   poll (startPoll / singleFlight, unused until the burn-down) /
-│                             #   row-menu / segmented / select-native / switch /
+│                             #   row-menu / security-settings / segmented / select-native / switch /
 │                             #   text-size / usage-log / xterm — SPA UI glyphs +
 │                             #   primitives per design.md; chartjs (Chart.js
 │                             #   4.4.7 UMD, byte-for-byte) — trend charts

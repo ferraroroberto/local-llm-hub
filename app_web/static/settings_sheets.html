@@ -1,0 +1,52 @@
+  <!-- Settings sheets: the body of each Settings row that opens as a fitted sheet
+       (Service startup, Dormant machines, Health & install). -->
+  <dialog data-surface="settings.startup-page" data-track-view="settings-startup" class="detail-dialog settings-sheet" id="settingsPage-startup" aria-labelledby="settingsStartupTitle">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="settingsStartupTitle" tabindex="-1" autofocus>Service startup</h2>
+        <button data-track="settings-startup-close" type="button" class="icon-button detail-close" data-sheet-close aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="settings-sheet-body">
+        <p class="settings-note muted">Services that come up automatically every time the hub launches; each switch saves at once to <code>config/startup_profile.json</code>. Model autostart is set per model (<code>startup: eager|on_demand</code>) in its placement editor on Models.</p>
+        <ul id="startupList" class="startup-list"></ul>
+      </div>
+      <div class="detail-actions"><button data-track="settings-startup-done" type="button" class="button-primary detail-save-btn" data-sheet-close>Done</button></div>
+    </div>
+  </dialog>
+
+  <dialog data-surface="settings.machines-page" data-track-view="settings-machines" class="detail-dialog settings-sheet" id="settingsPage-machines" aria-labelledby="settingsMachinesTitle">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="settingsMachinesTitle" tabindex="-1" autofocus>Dormant machines</h2>
+        <button data-track="settings-machines-close" type="button" class="icon-button detail-close" data-sheet-close aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="settings-sheet-body">
+        <p class="settings-note muted">Switch on a machine that is off on purpose. It stays listed as a neutral row, raises no offline alert, and the hub never contacts it for failover, placement or sync. Each switch saves at once to <code>config/machines.local.yaml</code>, on this machine only.</p>
+        <ul id="dormantList" class="startup-list"></ul>
+      </div>
+      <div class="detail-actions"><button data-track="settings-machines-done" type="button" class="button-primary detail-save-btn" data-sheet-close>Done</button></div>
+    </div>
+  </dialog>
+
+  <dialog data-surface="settings.health-page" data-track-view="settings-health" class="detail-dialog settings-sheet" id="settingsPage-health" aria-labelledby="settingsHealthTitle">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="settingsHealthTitle" tabindex="-1" autofocus>Health &amp; install</h2>
+        <button data-track="settings-health-close" type="button" class="icon-button detail-close" data-sheet-close aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="settings-sheet-body">
+        <div id="installRows"><p class="settings-note muted">Checking…</p></div>
+        <div class="card-actions">
+          <button data-track="install-fix-all" id="installFixAllBtn" type="button" class="button-primary launch-btn" hidden><svg class="icon" aria-hidden="true"><use href="#i-wrench"></use></svg>Fix all</button>
+          <button data-track="install-refresh" id="installRefreshBtn" type="button" class="button-surface"><svg class="icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>Re-check</button>
+        </div>
+      </div>
+      <div class="detail-actions"><button data-track="settings-health-done" type="button" class="button-primary detail-save-btn" data-sheet-close>Done</button></div>
+    </div>
+  </dialog>

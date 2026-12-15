@@ -5,7 +5,8 @@
 
 import { state, els, TAB_KEY, STATUS_POLL_MS, COUNTERS_POLL_MS, MODELS_POLL_MS } from './state.js';
 import { api, jsonApi, tokenFromUrl, writeToken, setSignInHandler, toast, isAuthError } from './api.js';
-import { initRestartSheet } from './_vendored/page-foot/restart-sheet.js';
+import { initRestartSheet, openRestartSheet } from './_vendored/page-foot/restart-sheet.js';
+import { bindSecuritySettings } from './_vendored/security-settings/security-settings.js';
 import { initStartupUpdate } from './_vendored/page-foot/startup-update.js';
 import { bindAutoUpdate } from './_vendored/auto-update/auto-update.js';
 import { wireTabs, onTabChange, setTab } from './tabs.js';
@@ -123,6 +124,15 @@ function wireRestartAndUpdate() {
   });
 }
 
+// Settings → Security → Password. The hub never needs a restart for a new password
+// (every login reads the stored hash), so the sheet's Restart now stays hidden.
+function wireSecurity() {
+  bindSecuritySettings(document.getElementById('securityPasswordRow'), {
+    endpoint: '/admin/api/security/password',
+    fetchJson: jsonApi, postJson: postRestart, restart: openRestartSheet,
+  });
+}
+
 async function boot() {
   const fromUrl = tokenFromUrl();
   if (fromUrl) writeToken(fromUrl);
@@ -193,6 +203,7 @@ async function boot() {
 
   await Promise.allSettled([fetchVersion(), fetchAllData()]);
   wireRestartAndUpdate();
+  wireSecurity();
 
   // The vendored nav already restored the persisted tab (and its streams)
   // in wireTabs(); only (re)start the hub streams if that's where we are.

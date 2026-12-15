@@ -105,7 +105,10 @@ persisted to `config/webapp_config.json`. Loopback callers bypass it;
 anyone reaching the hub over the tunnel must present
 `Authorization: Bearer <token>` or `?token=…` on the URL.
 
-**Setting the admin password.** Run `python -m src.password set` from the
+**Setting the admin password.** Settings → Security → Password opens a Set
+password sheet (new and confirm); the new password works at once, with no
+restart. The terminal setter is the fallback when the page cannot be reached,
+and writes the same file: run `python -m src.password set` from the
 repo root (prompts twice, never echoed or logged) to store a salted
 PBKDF2-SHA256 hash in `config/app_password.json` (its own gitignored file
 beside `src/`); `python -m src.password status` reports whether a hash is
