@@ -13,6 +13,22 @@ Local HTTP hub routing Anthropic- and OpenAI-shaped requests to multiple LLM/ASR
 
 **Safe restart (never blanket-kill python):** canonical restart is **`.\.venv\Scripts\python.exe -m src.restart_check restart --port 8000 --version-path /admin/api/version`**, the same from any shell: it runs this checkout's `tray.bat --restart` by absolute path and exits non-zero unless a different process serves `HEAD` (never the bare `tray.bat --restart`, which is found by no shell here, and never Git Bash `cmd.exe /c "tray.bat --restart"`, which exits 0 having restarted nothing; by hand only `.\tray.bat --restart` in PowerShell or `./tray.bat --restart` in Git Bash) — the bat stops the tray subtree except the backend servers (`SPARE_MATCH` in `tray.bat`), reclaims hub port **:8000** by PID scoped to this repo's `.venv`, then starts fresh. It never stops a model, TTS or audio server or reclaims its port (`:8090` whisper is mutex-shared with `voice-transcriber`); the new hub inherits them. Fallback by hand only: find the owner with `Get-NetTCPConnection -LocalPort 8000`, stop that PID, relaunch via `tray.bat`. **Build confirmation:** `GET http://127.0.0.1:8000/health` returning 200 is *liveness* only — its payload (`{"status": "ok"}`) is identical across a restart. For build identity poll `GET http://127.0.0.1:8000/admin/api/version` and check `git_sha` changed — the auth-exempt endpoint `tray.bat`, `src/config_write.py` and `src/fleet/remote_stats.py`'s `peer_health()` already use.
 
+## Model placement and fallback chains
+
+A placement or fallback-chain change (hosts, `startup`, `idle_unload_minutes`) goes through the admin API on the write host (the one named by `hub.config_write_host` in `config/models.yaml`; every other hub answers 403), never through an issue, a branch or a PR:
+
+```
+PUT /admin/api/models/{id}/placement
+{"hosts": ["<host>", {"id": "<host>", "cpu": true}], "startup": "eager" | "on_demand", "idle_unload_minutes": N}
+```
+
+- The endpoint validates first (known hosts, every chain member lists the model in its `enabled:`, eager non-`cpu` members within each host's VRAM ceiling), then edits `config/models.yaml`, commits as the config bot, pushes to the **public** `origin/main` and syncs the peer hubs. A rejected edit changes nothing, and a failed push rolls the file and commit back.
+- It needs this checkout on a clean `main` (409 otherwise), and each accepted change restarts a peer hub (git pull plus restart). An edit that matches the current placement is a no-op.
+- `config/models.yaml` is the git-synced source of truth for the peers and holds only model and machine names; addresses live in the gitignored `config/machines.local.yaml`. Never propose gitignoring or hand-editing `models.yaml` for placement.
+- Say plainly in the summary that a commit was pushed to the public repo.
+
+Detail: [`docs/multi-host.md`](docs/multi-host.md) ("Editable placement").
+
 ## Verification gate
 
 `scripts/verify-before-ship.ps1` runs byte-compile, **static ratchet**, **docs ratchet**, **comment ratchet**, **structure ratchet**, **instruction ratchet**, **doc-refs ratchet**, **dead-code ratchet**, **conventions ratchet**, **runtime write ratchet**, **usage track ratchet**, **ux surface ratchet**, **design lint ratchet**, **request budget ratchet**, **windows only ratchet**, **probe fake ratchet**, **install standard ratchet**, **glossary ratchet**, **personal data ratchet**, **security ratchet**, the repo-specific `mmd history check` and `readme model placement check`, unit tests (`pytest -q --ignore=tests/e2e`, bracketed by the runtime write probe's snapshot and probe), then e2e (`pytest tests/e2e -q --browser chromium`: Chromium only by decision, `docs/ci-e2e-decision.md`; one isolated hub per session), routed by the diff: `scripts/e2e_route.py` runs the vendored `scripts/classify_e2e.py` against `.fleet.toml [e2e]` and the gate runs nothing (docs/backend-only, with the router's reason printed), the static target, one surface's slice, or the full suite. Anything the router cannot read (non-zero exit, timeout, no or unknown `E2E_TIER`, a run tier with no target), an unclassified path or an empty diff runs the full suite and says why; it never runs less. After the routed e2e step, unless the tier is the static target, the **request budget on webkit** stage (`scripts/tools/webkit_budget_check.py`, vendored) reruns `tests/e2e/test_request_budget.py` on WebKit, the Mac nightly's engine: exit 0 passes, 4 (WebKit not installed) and 5 (no budget test) print `[NOT RUN]`, anything else fails the gate.
