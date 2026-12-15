@@ -22,7 +22,9 @@ the spec's and change with it).
 |---|---|---|
 | `--bg` | `colors.canvas` | Page background |
 | `--card` | `colors.card` | Card surface, tab bar background, toast |
-| `--card-off` | `colors.canvas-subtle` | Active-tab / inset surfaces, sparkline tile |
+| `--card-off` | `colors.canvas-subtle` | Inset surfaces on the page canvas; inside a card it is true black in dark, so use the tile tokens |
+| `--tile-bg` / `--tile-muted` | `canvas-subtle` (light), `border-muted` + `fg` (dark) | A tile, chip or chart well inside a card (Code usage counters, sparkline tiles, placement pills, diagnostics badges) and its secondary text; `fg-muted` is 4.08:1 on `border-muted`, so dark text is `fg` |
+| `--panel-bg` | `canvas-subtle` (light), `card` (dark) | An inline editor panel under a card row, so the control fills inside it stay raised |
 | `--fg` / `--muted` | `colors.fg` / `colors.fg-muted` | Body / secondary text |
 | `--border` / `--border-muted` | `colors.border` / `border-muted` | Hairlines / in-card dividers |
 | `--accent` / `--accent-fg` | `colors.accent` / `accent-fg` | Primary action, links, focus ring; text on accent |
