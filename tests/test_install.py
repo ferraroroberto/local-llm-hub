@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
 
 from src import install as install_mod
@@ -187,8 +189,7 @@ def test_use_cache_false_always_runs_fresh(monkeypatch):
 
 
 def test_port_in_use_detects_wildcard_bind_listener():
-    """A listener bound to 0.0.0.0 (as the hub / llama-server / whisper-server
-    all do) must be detected — a 127.0.0.1-only bind probe misses it on
+    """A listener bound to 0.0.0.0 (as the hub is) must be detected — a 127.0.0.1-only bind probe misses it on
     Windows (#482)."""
     import socket as socket_mod
 
@@ -448,3 +449,16 @@ def test_kokoro_installer_warms_spanish_voice_assets(tmp_path, monkeypatch):
         ("ef_dora", "es"),
         ("em_alex", "es"),
     ]
+
+
+def test_install_tts_refuses_env_overrides_that_smuggle_pip_options():
+    from scripts import install_tts
+
+    assert install_tts._checked_env_specs(["torch==2.11.0+cu130"]) == ["torch==2.11.0+cu130"]
+    assert install_tts._checked_env_index("https://download.pytorch.org/whl/cu130")
+    with pytest.raises(SystemExit):
+        install_tts._checked_env_specs(["torch", "--extra-index-url=https://x.example"])
+    with pytest.raises(SystemExit):
+        install_tts._checked_env_specs([""])
+    with pytest.raises(SystemExit):
+        install_tts._checked_env_index("http://x.example/simple")

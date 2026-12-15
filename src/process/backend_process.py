@@ -456,6 +456,7 @@ def _whisper_boost_args(existing_args: list[str]) -> list[str]:
 
     plan = build_boost_plan()
     if plan.dropped:
+        # security-exempt: "tokens" here are prompt-length counts and the dropped terms are glossary words, not credentials
         logging.getLogger(__name__).info(
             "ℹ️ whisper boost prompt over budget (~%d/%d tokens): dropped %d term(s): %s",
             plan.total_tokens, plan.budget, len(plan.dropped), ", ".join(plan.dropped),
@@ -507,10 +508,12 @@ def build_command(model: Model) -> list[str]:
         raise RuntimeError(f"llama-server not found at {bin_path} - run scripts/install_llama_cpp.py")
     if not model_path.exists():
         raise RuntimeError(f"GGUF not found at {model_path} - run scripts/download_models.py --only {model.id}")
+    # Loopback only: llama-server has no auth, the hub is its only client and
+    # peer hosts reach the model through this hub's own authenticated port.
     cmd = [
         str(bin_path),
         "-m", str(model_path),
-        "--host", "0.0.0.0",
+        "--host", "127.0.0.1",
         "--port", str(model.port),
     ]
     cmd.extend(model.args or [])
@@ -545,7 +548,7 @@ def _comfyui_command(model: Model, model_path: Path) -> list[str]:
         (state_dir / sub).mkdir(parents=True, exist_ok=True)
     cmd = [
         str(py), str(VENDOR_COMFYUI / "main.py"),
-        # Loopback only, unlike the llama/whisper backends' 0.0.0.0. ComfyUI
+        # Loopback only, like every backend. ComfyUI
         # serves an unauthenticated web UI that can read and write the
         # filesystem; the hub is its only client and peer hosts reach image
         # generation through this hub's own API, never ComfyUI's port.
@@ -572,9 +575,10 @@ def _whisper_command(model: Model, model_path: Path) -> list[str]:
         raise RuntimeError(
             f"whisper model not found at {model_path} - run scripts/download_models.py --only {model.id}"
         )
+    # Loopback only, for the same reason as llama-server above.
     cmd = [
         str(bin_path),
-        "--host", "0.0.0.0",
+        "--host", "127.0.0.1",
         "--port", str(model.port),
         "--model", str(model_path),
     ]

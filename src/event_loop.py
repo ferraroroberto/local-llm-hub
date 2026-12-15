@@ -11,10 +11,10 @@ connection fails until a manual restart.
 
 This hub binds ``0.0.0.0`` (LAN-wide -- ``tower`` and a Mac Mini dial
 each other's hub over the LAN) and proxies long-running audio/LLM
-streaming traffic, so the exposure here is broader than a single-host,
-phone-facing webapp: any LAN client dropping a connection mid-request can
-trigger the wedge on any of this repo's three uvicorn-served processes
-(the main hub plus the tts/parakeet shim servers).
+streaming traffic to the loopback-only tts/parakeet shim servers, so the
+exposure here is broader than a single-host, phone-facing webapp: any LAN
+client dropping a connection mid-request can trigger the wedge on the hub,
+and the hub dropping its upstream can trigger it on either shim.
 
 The selector event loop's accept path has no such failure mode -- verified
 empirically (in the sister app-launcher repo): 800 concurrent

@@ -252,9 +252,11 @@ def main(argv: Optional[list] = None) -> int:
         raise SystemExit(f"model {model.id!r} has no port configured")
 
     app = build_app(args.model_id)
+    # Loopback only: this server has no auth; peer hosts reach it through the
+    # owning hub's authenticated port, never this one.
     uvicorn.run(
         app,
-        host="0.0.0.0",
+        host="127.0.0.1",
         port=model.port,
         log_level="info",
         access_log=False,

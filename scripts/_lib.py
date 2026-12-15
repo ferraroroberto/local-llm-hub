@@ -100,7 +100,9 @@ def linux_cuda_build_hint(
     line. The automated build itself remains a deliberate follow-up.
     """
     arch = os.environ.get("LOCAL_LLM_HUB_CUDA_ARCH") or detect_cuda_arch() or "61"
-    src = f"/tmp/{name}"
+    # The build tree lives under the user's home, not the shared temp folder
+    # another account could pre-create.
+    src = f"$HOME/src/{name}"
     branch = f"--branch {ref} " if ref else ""
     return (
         f"no prebuilt {name} asset for Linux — build from source with CUDA.\n"

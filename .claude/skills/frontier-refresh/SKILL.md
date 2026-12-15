@@ -208,8 +208,13 @@ field shapes for everything else.
 
 ### `frontier.html` — standalone interactive chart
 
-React 18 + Recharts via CDN with `@babel/standalone@7` pinned (the unpinned
-build renders a blank page) and no arrow or multiplication-sign characters
+React 18 + Recharts via CDN, every `<script src>` copied verbatim from the
+previous run: each pins an exact version and carries
+`crossorigin="anonymous"` plus an `integrity="sha384-..."` hash (the security
+ratchet's `missing-integrity` rule fails a CDN script without one, and an
+unpinned `@babel/standalone` renders a blank page). A version bump recomputes
+the hash from the exact file (`openssl dgst -sha384 -binary | openssl base64
+-A`). No arrow or multiplication-sign characters
 (the gate's design lint counts them), single `<script type="text/babel">` block, all
 data inlined via `<script id="frontier-data" type="application/json">`, no
 external API calls, works offline. Match the previous run's design (scatter:

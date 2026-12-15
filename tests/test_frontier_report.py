@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -71,4 +72,17 @@ def test_latest_frontier_page_pins_the_babel_major():
     latest = (runs / "LATEST").read_text(encoding="utf-8").strip()
     html = (runs / latest / "frontier.html").read_text(encoding="utf-8")
 
-    assert "unpkg.com/@babel/standalone@7/" in html
+    assert re.search(r"unpkg\.com/@babel/standalone@7(\.\d+)*/", html)
+
+
+def test_latest_frontier_page_cdn_scripts_carry_integrity():
+    """Every CDN script pins an exact version and its SRI hash, so a swapped file never runs."""
+    runs = Path(__file__).resolve().parent.parent / "docs" / "frontier" / "runs"
+    latest = (runs / "LATEST").read_text(encoding="utf-8").strip()
+    html = (runs / latest / "frontier.html").read_text(encoding="utf-8")
+
+    tags = re.findall(r"<script[^>]*\bsrc=\"https://[^>]*>", html)
+    assert tags
+    for tag in tags:
+        assert re.search(r'integrity="sha384-[A-Za-z0-9+/=]+"', tag), tag
+        assert re.search(r"@\d+\.\d+\.\d+/", tag), tag

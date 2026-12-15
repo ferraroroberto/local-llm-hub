@@ -37,6 +37,7 @@ class SampleStore:
     def _connect(self) -> sqlite3.Connection:
         make_dirs(self.path.parent)
         conn = connect_sqlite(self.path, timeout=5)
+        # security-exempt: both parts are class-level schema constants, no runtime value reaches the script
         conn.executescript(_SAMPLES_SCHEMA + self.EXTRA_SCHEMA)
         return conn
 

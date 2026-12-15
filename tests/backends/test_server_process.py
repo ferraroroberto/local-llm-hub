@@ -93,13 +93,14 @@ def test_port_and_base_url_follow_hub_port_from_config(write_config, monkeypatch
 
 
 def test_port_and_base_url_default_unchanged(write_config, monkeypatch):
-    """Acceptance: default config (no `hub` section) behaves as today."""
+    """A config with no `hub` section keeps port 8000 and binds loopback, so
+    a missing key never opens the hub to the LAN."""
     original_config_path = host_profile.CONFIG_PATH
     write_config({})
     try:
         importlib.reload(server_process)
         assert server_process.PORT == 8000
-        assert server_process.BIND_HOST == "0.0.0.0"
+        assert server_process.BIND_HOST == "127.0.0.1"
         assert server_process.BASE_URL == "http://127.0.0.1:8000"
     finally:
         monkeypatch.setattr(host_profile, "CONFIG_PATH", original_config_path)

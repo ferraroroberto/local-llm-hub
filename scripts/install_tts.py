@@ -117,6 +117,23 @@ _CUDA_TORCH_SPEC = os.environ.get(
 _CUDA_ORT_SPEC = os.environ.get("HUB_TTS_ORT_SPEC", "onnxruntime-gpu==1.27.0")
 
 
+def _checked_env_specs(specs: list[str]) -> list[str]:
+    """The HUB_TTS_* spec overrides, refused unless each is a requirement
+    specifier: one starting with ``-`` would smuggle in a pip option (an extra
+    index, a trusted host) under a variable meant for a version pin."""
+    for spec in specs:
+        if not spec or spec.startswith("-"):
+            raise SystemExit(f"HUB_TTS_* spec must be a requirement specifier, got {spec!r}")
+    return specs
+
+
+def _checked_env_index(index: str) -> str:
+    """The HUB_TTS_TORCH_INDEX override, refused unless it is an https URL."""
+    if not index.startswith("https://"):
+        raise SystemExit(f"HUB_TTS_TORCH_INDEX must be an https:// URL, got {index!r}")
+    return index
+
+
 def _pip_install_requirements() -> None:
     req = PROJECT_ROOT / "requirements-tts.txt"
     log.info("pip install -r %s", req)
@@ -142,10 +159,11 @@ def _install_cuda_torch() -> None:
         log.info("no NVIDIA GPU detected (nvidia-smi absent) — keeping CPU torch")
         return
     log.info("NVIDIA GPU detected — installing CUDA torch (%s)", " ".join(_CUDA_TORCH_SPEC))
+    pip_args = ["--index-url", _checked_env_index(_CUDA_TORCH_INDEX), *_checked_env_specs(_CUDA_TORCH_SPEC)]
     try:
         subprocess.run(
-            [sys.executable, "-m", "pip", "install", "--upgrade",
-             "--index-url", _CUDA_TORCH_INDEX, *_CUDA_TORCH_SPEC],
+            # security-exempt: list-form argv (no shell); the env overrides are the operator's documented per-host pins, validated by the _checked_env_* helpers
+            [sys.executable, "-m", "pip", "install", "--upgrade", *pip_args],
             check=True,
             creationflags=no_window_flags(),
             timeout=_PIP_TORCH_TIMEOUT_S,
@@ -168,9 +186,11 @@ def _install_cuda_onnxruntime() -> None:
     if not shutil.which("nvidia-smi"):
         return
     log.info("NVIDIA GPU detected — installing %s for Kokoro", _CUDA_ORT_SPEC)
+    ort_spec = _checked_env_specs([_CUDA_ORT_SPEC])
     try:
         subprocess.run(
-            [sys.executable, "-m", "pip", "install", "--upgrade", _CUDA_ORT_SPEC],
+            # security-exempt: list-form argv (no shell); HUB_TTS_ORT_SPEC is the operator's documented per-host pin, validated by the _checked_env_* helpers
+            [sys.executable, "-m", "pip", "install", "--upgrade", *ort_spec],
             check=True,
             creationflags=no_window_flags(),
             timeout=_PIP_TIMEOUT_S,

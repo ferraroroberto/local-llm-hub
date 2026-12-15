@@ -319,5 +319,8 @@ def hub_port() -> int:
 
 
 def hub_bind_host() -> str:
+    """The hub's bind address: ``hub.bind_host`` in ``config/models.yaml``,
+    loopback when the key is absent so a config without one never opens the
+    hub to the LAN by accident."""
     cfg = _load_config()
-    return str((cfg.get("hub") or {}).get("bind_host", "0.0.0.0"))
+    return str((cfg.get("hub") or {}).get("bind_host", "127.0.0.1"))

@@ -132,8 +132,7 @@ hub hands the bytes back and has no reason to keep a copy, and `temp` is cleared
 on ComfyUI startup — so the on-demand load/unload cycle garbage-collects
 generations instead of growing an output directory nobody prunes.
 
-ComfyUI is bound to **127.0.0.1 only**, unlike the llama/whisper backends'
-`0.0.0.0`. It serves an unauthenticated, filesystem-capable web UI; the hub is
+ComfyUI is bound to **127.0.0.1 only**, like every backend the hub spawns. It serves an unauthenticated, filesystem-capable web UI; the hub is
 its only client, and other hosts reach image generation through this hub's API,
 never ComfyUI's port.
 

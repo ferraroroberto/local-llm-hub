@@ -19,12 +19,14 @@ suggestions for the admin editor to accept/reject.
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import logging
 import re
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -99,6 +101,21 @@ def load_miner_config(path: Optional[str] = None) -> Dict[str, Any]:
 # --------------------------------------------------------------- corpus fetch
 
 
+def _is_loopback_url(base_url: str) -> bool:
+    """Whether ``base_url`` names this machine (``localhost`` or a loopback IP).
+
+    The session API's self-signed certificate is left unverified only there,
+    where the connection never leaves this machine; any other host is verified.
+    """
+    host = urlsplit(base_url).hostname or ""
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
 async def fetch_transcripts(
     base_url: str, days: int, max_tokens: int
 ) -> Tuple[List[str], Optional[str]]:
@@ -106,13 +123,13 @@ async def fetch_transcripts(
 
     Uses the bulk export (``GET /api/sessions/transcripts``) so it's one
     round trip, not N+1. Same-host loopback bypasses auth; the self-signed
-    cert means ``verify=False``. Returns ``(transcripts, vt_git_sha)``,
+    cert is left unverified on loopback only (:func:`_is_loopback_url`). Returns ``(transcripts, vt_git_sha)``,
     truncating once the cumulative word budget (~``max_tokens``) is hit.
     Raises :class:`MinerError` on any transport/HTTP failure.
     """
     base = base_url.rstrip("/")
     try:
-        async with httpx.AsyncClient(verify=False, timeout=_TRANSCRIPT_FETCH_TIMEOUT_S) as client:
+        async with httpx.AsyncClient(verify=not _is_loopback_url(base), timeout=_TRANSCRIPT_FETCH_TIMEOUT_S) as client:
             resp = await client.get(
                 f"{base}/api/sessions/transcripts", params={"days": days}
             )
