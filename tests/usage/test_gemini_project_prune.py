@@ -53,7 +53,7 @@ def test_launch_prunes_even_when_already_serving(gemini, monkeypatch):
         return {"reachable": True, "host": "http://127.0.0.1:1"}
 
     monkeypatch.setattr(agentsview_service, "agentsview_health", _serving)
-    monkeypatch.setattr(agentsview_service, "find_port_pids", lambda port: [])
+    monkeypatch.setattr("src.process.server_process.find_port_pids", lambda port: [])
     monkeypatch.setattr(
         agentsview_service, "_spawn_agentsview",
         lambda exe: pytest.fail("a second instance was started"),

@@ -28,7 +28,7 @@ import psutil
 
 from src.concurrency.pools import ACTION, run_on
 from src.http_client import get_async_client
-from src.process.server_process import WIN_NEW_GROUP, find_port_pids
+from src.process.server_process import WIN_NEW_GROUP
 from src.services import PROJECT_ROOT, poll_until
 from src.usage.gemini_project_prune import prune_dead_temp_projects
 
@@ -144,6 +144,8 @@ def _spawn_agentsview(exe: str) -> None:
 
 def _listener_exe(host: str) -> str:
     """Executable of the process serving ``host``'s port, or ``unknown``."""
+    from src.process.server_process import find_port_pids
+
     port = urlparse(host).port
     for pid in find_port_pids(port) if port else []:
         try:
@@ -226,7 +228,7 @@ async def stop_agentsview() -> Dict[str, Any]:
     ``server_process.find_port_pids`` / ``kill_pid``, the same port-based
     kill idiom ``force_stop_external`` already uses for adopted models.
     """
-    from src.process.server_process import kill_pid
+    from src.process.server_process import find_port_pids, kill_pid
     from src.usage.agentsview_usage import _base_url
 
     host = _base_url()

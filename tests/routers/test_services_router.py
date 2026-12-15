@@ -426,6 +426,11 @@ def test_agentsview_stop_endpoint_skips_when_disabled(monkeypatch):
 def test_agentsview_stop_endpoint_skips_when_already_down(monkeypatch):
     monkeypatch.setattr("src.usage.agentsview_usage._base_url", lambda: "http://127.0.0.1:8080")
     monkeypatch.setattr("src.process.server_process.find_port_pids", lambda port: [])
+    # A missed fake above must fail here, never reach a real listener.
+    monkeypatch.setattr(
+        "src.process.server_process.kill_pid",
+        lambda pid: pytest.fail(f"would kill pid {pid}"),
+    )
     r = _client().post("/admin/api/services/agentsview/stop")
     assert r.status_code == 200, r.text
     body = r.json()
