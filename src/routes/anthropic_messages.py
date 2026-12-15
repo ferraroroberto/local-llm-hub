@@ -437,6 +437,7 @@ def count_tokens(req: MessagesRequest, request: Request) -> JSONResponse:
     payload = _count_tokens(model, req)
     # Deliberately NOT written to ctx.in_tok: no tokens were consumed, and the
     # Hub tab's usage/cost aggregates sum that field over the request ring.
+    # security-exempt: input_tokens is a token count, not a credential
     logger.info(
         "/v1/messages/count_tokens model=%s backend=%s -> input_tokens=%s exact=%s",
         req.model, model.backend, payload.get("input_tokens"), payload.get("exact"),

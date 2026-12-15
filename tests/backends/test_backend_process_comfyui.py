@@ -76,8 +76,8 @@ def test_build_command_uses_the_comfyui_venv_and_row_port(comfyui_installed):
 
 
 def test_build_command_binds_loopback_only(comfyui_installed):
-    """ComfyUI serves an unauthenticated, filesystem-capable UI — unlike the
-    llama/whisper backends it must not bind 0.0.0.0."""
+    """ComfyUI serves an unauthenticated, filesystem-capable UI, so it must
+    not bind 0.0.0.0."""
     cmd = bp.build_command(comfyui_installed)
     assert "--listen" in cmd
     assert cmd[cmd.index("--listen") + 1] == "127.0.0.1"

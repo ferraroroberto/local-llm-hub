@@ -146,6 +146,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
         # The storage-bloat section (drives, big folders, Docker); '{}' marks a
         # run that never collected one, so readers can say "not collected".
         _add_column(conn, "runs", "storage_json", "TEXT NOT NULL DEFAULT '{}'")
+    # security-exempt: PRAGMA takes no bound parameters; SCHEMA_VERSION is a module int constant
     conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
     logger.info("🗃️ diagnostics schema migrated %d → %d", current, SCHEMA_VERSION)
 
@@ -156,6 +157,7 @@ def _add_column(conn: sqlite3.Connection, table: str, column: str, decl: str) ->
     if column in have:
         return
     try:
+        # security-exempt: DDL identifiers cannot be bound; every caller passes literals from this module's migration
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
     except sqlite3.OperationalError as exc:
         # A concurrent migrator added it between our check and our ALTER.

@@ -360,6 +360,7 @@ def _push_score_to_langfuse(trace_id: str, value: int, comment: Optional[str]) -
     public_key = os.environ.get("LANGFUSE_PUBLIC_KEY") or ""
     secret_key = os.environ.get("LANGFUSE_SECRET_KEY") or ""
     if not public_key or not secret_key:
+        # security-exempt: names the unset variables and logs the trace id only, never a key value
         logger.warning(
             "⚠️ LANGFUSE_PUBLIC_KEY/SECRET_KEY not set — score for trace=%s dropped",
             trace_id,
