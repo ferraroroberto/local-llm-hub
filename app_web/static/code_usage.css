@@ -63,7 +63,7 @@
 }
 
 .cld-counter {
-  background: var(--card-off);
+  background: var(--tile-bg);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
   display: flex;
@@ -95,7 +95,7 @@ button.cld-counter[aria-pressed="true"] { border-color: var(--accent-border-stro
 
 .cld-counter-label {
   font-size: var(--font-body-sm);
-  color: var(--muted);
+  color: var(--tile-muted);
 }
 
 /* Equivalent metered-API cost, sits just under the token value.
@@ -141,7 +141,7 @@ button.cld-counter[aria-pressed="true"] { border-color: var(--accent-border-stro
   text-align: right;
   min-height: 14px;
   min-height: 1lh;
-  color: var(--muted);
+  color: var(--tile-muted);
 }
 /* Hidden still holds its row: a delta appearing after first paint must not grow
  * the totals card (LAYOUT-10). !important beats the global [hidden] rule. */

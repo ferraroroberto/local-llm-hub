@@ -128,8 +128,8 @@
 }
 .placement-arrow { color: var(--muted); }
 .place-pill {
-  background: var(--card-off);
-  color: var(--muted);
+  background: var(--tile-bg);
+  color: var(--tile-muted);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   padding: 1px 8px;
@@ -148,7 +148,7 @@
  * .app-main so it (and its unsaved draft) survives the 5 s poll. */
 .placement-editor {
   border-top: 1px solid var(--line);
-  background: var(--card-off);
+  background: var(--panel-bg);
   padding: 12px 14px 14px;
   display: flex;
   flex-direction: column;
@@ -237,7 +237,7 @@
 /* ---------- transcription dictionary editor (inline whisper-row panel) ---------- */
 .glossary-panel {
   border-top: 1px solid var(--line);
-  background: var(--card-off);
+  background: var(--panel-bg);
   padding: 12px 14px 14px;
 }
 .glossary-editor { display: flex; flex-direction: column; gap: var(--gap); }
