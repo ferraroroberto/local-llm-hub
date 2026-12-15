@@ -41,7 +41,8 @@
   /* derived surface roles (mapped onto the neutral tokens above) */
   --toggle-knob: #ffffff;       /* vendored switch: thumb */
   --input-bg: var(--card-off);
-  --code-bg: var(--card-off);  /* the Machines terminal mount (a terminal stays a dark hole; listings use --card, COMP-17) */
+  --code-bg: var(--card-off);  /* the Machines terminal mount */
+  --code-line: transparent;    /* its hairline: only dark needs one */
   --close-bg: transparent; /* header toggles + modal ×: glyph on nothing at rest */
   /* status-alpha composites — derived, so they re-theme for free */
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
@@ -141,6 +142,8 @@
   --line: #30363d;
   --line-muted: #21262d;
   --input-bg: var(--line-muted); /* control fill, not true black */
+  --code-bg: var(--card);       /* a listing inside a card: the card surface on a hairline, never true black */
+  --code-line: var(--line);
   --accent: #2f81f7;
   --accent-fg: #ffffff;
   --accent-fill: #1f6feb;   /* one step below --accent so white text holds AA */
