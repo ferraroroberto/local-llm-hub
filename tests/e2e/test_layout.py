@@ -47,6 +47,11 @@ _CONTROLS = ":is(button, select, textarea, summary, .action-row-filter):visible"
 # fails every attempt.
 _SWEEP_ATTEMPTS = 3
 
+# Every element whose computed fill is true black, hidden ones included.
+_TRUE_BLACK_FILLS = """() => [...document.querySelectorAll('body *')]
+  .filter(e => ['rgb(1, 4, 9)', 'rgb(0, 0, 0)'].includes(getComputedStyle(e).backgroundColor))
+  .map(e => e.id || e.className)"""
+
 
 def _settled(check: Callable[[], None]) -> None:
     """Run a geometry check, raising only if every attempt fails."""
@@ -228,6 +233,17 @@ def _code_text_follows_the_recipes(page, admin_url):
         assert m["codeBg"] != m["cardOff"], theme
 
 
+def _no_dark_surface_is_true_black(page, admin_url):
+    """``canvas-subtle`` reads as a hole inside a dark card, so no element on any
+    tab, dialogs included, fills with it (or with pure black)."""
+    page.goto(admin_url, wait_until="load")
+    page.evaluate("document.documentElement.dataset.theme = 'dark'")
+    for tab, pane in _TABS.items():
+        page.click(tab)
+        page.wait_for_selector(f"{pane} .home-head", state="visible", timeout=5000)
+        assert page.evaluate(_TRUE_BLACK_FILLS) == [], pane
+
+
 def _a_telemetry_link_opens_hub_activity(page, admin_url):
     page.goto(admin_url.rstrip("/") + "/#telemetry", wait_until="load")
     page.wait_for_selector("#paneHub", state="visible", timeout=5000)
@@ -265,6 +281,8 @@ def test_layout_holds_on_every_tab(browser, admin_url):
         _controls_meet_the_rendered_geometry_contract(page, admin_url)
     with fresh_page(browser) as page:
         _code_text_follows_the_recipes(page, admin_url)
+    with fresh_page(browser) as page:
+        _no_dark_surface_is_true_black(page, admin_url)
     with fresh_page(browser, console_errors=True, page_errors=True, viewport=PHONE) as page:
         _a_telemetry_link_opens_hub_activity(page, admin_url)
     with fresh_page(browser, console_errors=True, page_errors=True, viewport=PHONE) as page:
