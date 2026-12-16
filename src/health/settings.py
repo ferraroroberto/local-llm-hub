@@ -85,11 +85,13 @@ DEFAULTS: Dict[str, Any] = {
         "window_confirm_percent": 25,
         # A sample at or above this TIME_WAIT keeps its sockets grouped by port: the rest level is about 400.
         "wave_time_wait": 1500,
-        # The owner-armed socket trace (port_trace): seconds read before an event, how long the
+        # The owner-armed socket trace (port_trace): seconds read before an event and after it (a
+        # refused port reservation lands up to about 2.5 s after the event's stamp), how long the
         # save task may take before "not saved", a cap on the events one read counts, and the port
         # allocations in the window that make a burst: a quarter of a 16,384-port range, the same
         # share the 1 s window needs to confirm a holder.
         "trace_window_s": 5,
+        "trace_after_s": 5,
         "trace_wait_s": 600,
         "trace_max_events": 200000,
         "trace_burst_ports": 4096,

@@ -18,8 +18,8 @@ This module only reads what that task saved. It never starts, stops or
 flushes a trace session, and the hub cannot: the session belongs to an
 administrator. For a new event it finds the first saved file stamped at or
 after the event and counts each process's socket creates, binds, closes and
-port reservations, and each process's or component's port allocations, in the
-``trace_window_s`` before it, with one ``wevtutil`` query that returns only
+port reservations, and each process's or component's port allocations, in the ``trace_window_s``
+before it, and each refused port reservation (with its protocol) up to ``trace_after_s`` after it, with one ``wevtutil`` query that returns only
 those events (it still scans the whole file, so its time budget follows the
 file's size). Every state other than ``ok`` says the holder is not confirmed;
 none of them is an all-clear. An ``ok`` read carries a ``finding``: ``holder``,
@@ -38,10 +38,10 @@ import xml.etree.ElementTree as ET
 from calendar import timegm
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple, Union
 
 from ..no_window import NO_WINDOW
-from .port_probe import EVENT_NS
+from .port_probe import EVENT_NS, parse_system_time
 from .port_store import PortStore
 
 logger = logging.getLogger(__name__)
@@ -70,7 +70,9 @@ COMPONENTS = {_WINNAT: "WinNAT", _HNS: "HNS"}
 # (provider, event id) -> what the event counts as. AFD sees user-mode TCP and UDP sockets alike. The
 # TCPIP transport's own port events cover every caller, kernel included: 1191 acquires a TCP port and
 # 1396 binds a UDP one; 1193, 1397 and 1398 release them; the failures are a bind or connect that
-# could not acquire a port and the pool handing out weak references on exhaustion (1195).
+# could not acquire a port, the pool handing out weak references on exhaustion (1195) and a port
+# reservation the transport refused (1519, logged with its protocol). 1192 is a weak-reference acquire
+# that follows an acquire already counted, so it is left out rather than read as a missing allocation.
 KINDS: Dict[Tuple[str, int], str] = {
     (_AFD, 1000): "create",
     (_AFD, 1001): "close",
@@ -79,6 +81,7 @@ KINDS: Dict[Tuple[str, int], str] = {
     (_TCPIP, 1052): "reserve",
     (_TCPIP, 1053): "reserve_failed",
     (_TCPIP, 1054): "reserve",
+    (_TCPIP, 1519): "reserve_failed",
     (_TCPIP, 1191): "acquire",
     (_TCPIP, 1396): "acquire",
     (_TCPIP, 1193): "release",
@@ -98,6 +101,9 @@ COUNTS = ("create", "bind", "close", "reserve", "reserve_failed",
 FAILURES = ("reserve_failed", "acquire_failed", "nat_failed")
 # The sidecar's capture value from a session started with the kernel providers.
 KERNEL_CAPTURE = "kernel"
+# The failed-reservation event whose ``IPTransportProtocol`` names the protocol it asked a port of.
+_RESERVE_FAILED_EVENT = 1519
+_IP_PROTOCOLS = {6: "tcp", 17: "udp"}
 _RANGE_ROW = re.compile(r"^\s*(\d+)\s+(\d+)\b")
 
 
@@ -183,13 +189,23 @@ def query_etl(path: Path, start: float, end: float, max_events: int) -> Optional
 
 
 HolderKey = Union[int, str]
+ReservationKey = Tuple[HolderKey, Optional[str]]
 
 
-def parse_counts(xml_text: str) -> Tuple[Dict[HolderKey, Dict[str, int]], int]:
-    """Counts of each kind per process id (an int, 0 for a kernel call with no process) or per NAT
-    component (its name), and how many events were counted in all."""
-    per_pid: Dict[HolderKey, Dict[str, int]] = {}
-    total = 0
+class Counted(NamedTuple):
+    """One counted event: its holder (a process id, 0 for a kernel call with no process, or a NAT
+    component's name), what it counts as, its id, when it fired (``None`` if unstamped) and its node."""
+
+    key: HolderKey
+    kind: str
+    event_id: int
+    ts: Optional[float]
+    node: ET.Element
+
+
+def counted_events(xml_text: str) -> List[Counted]:
+    """Every event in ``xml_text`` that ``KINDS`` counts."""
+    out: List[Counted] = []
     root = ET.fromstring(f"<Events>{xml_text}</Events>")
     for node in root.iter(f"{EVENT_NS}Event"):
         system = node.find(f"{EVENT_NS}System")
@@ -200,13 +216,55 @@ def parse_counts(xml_text: str) -> Tuple[Dict[HolderKey, Dict[str, int]], int]:
         if provider is None or execution is None:
             continue
         name = (provider.get("Name") or "").lower() or _PROVIDER_GUIDS.get((provider.get("Guid") or "").lower(), "")
-        kind = KINDS.get((name, int(system.findtext(f"{EVENT_NS}EventID") or 0)))
+        event_id = int(system.findtext(f"{EVENT_NS}EventID") or 0)
+        kind = KINDS.get((name, event_id))
         if kind is None:
             continue
-        key: HolderKey = COMPONENTS.get(name) or int(execution.get("ProcessID") or 0)
-        per_pid.setdefault(key, dict.fromkeys(COUNTS, 0))[kind] += 1
+        created = system.find(f"{EVENT_NS}TimeCreated")
+        stamp = created.get("SystemTime") if created is not None else None
+        out.append(Counted(COMPONENTS.get(name) or int(execution.get("ProcessID") or 0), kind, event_id,
+                           parse_system_time(stamp) if stamp else None, node))
+    return out
+
+
+def count_kinds(events: Sequence[Counted], until: Optional[float] = None) -> Tuple[Dict[HolderKey, Dict[str, int]], int]:
+    """Counts of each kind per holder, and how many events were counted in all, from the events up to
+    ``until`` (an unstamped event counts, the read having already bounded it in time)."""
+    per_pid: Dict[HolderKey, Dict[str, int]] = {}
+    total = 0
+    for e in events:
+        if until is not None and e.ts is not None and e.ts > until:
+            continue
+        per_pid.setdefault(e.key, dict.fromkeys(COUNTS, 0))[e.kind] += 1
         total += 1
     return per_pid, total
+
+
+def parse_counts(xml_text: str) -> Tuple[Dict[HolderKey, Dict[str, int]], int]:
+    """``count_kinds`` over every counted event in ``xml_text``."""
+    return count_kinds(counted_events(xml_text))
+
+
+def _event_data(node: ET.Element, field: str) -> Optional[str]:
+    for data in node.iter(f"{EVENT_NS}Data"):
+        if data.get("Name") == field:
+            return data.text
+    return None
+
+
+def reservation_failures(events: Sequence[Counted]) -> Dict[ReservationKey, Tuple[int, Optional[float]]]:
+    """Failed port reservations (TCPIP 1519) per holder and the protocol each asked a port of (``None``
+    when the event carries no known one): how many, and when the first fired."""
+    out: Dict[ReservationKey, Tuple[int, Optional[float]]] = {}
+    for e in events:
+        if e.event_id != _RESERVE_FAILED_EVENT:
+            continue
+        raw = _event_data(e.node, "IPTransportProtocol")
+        protocol = _IP_PROTOCOLS.get(int(raw)) if raw and raw.strip().isdigit() else None
+        count, first = out.get((e.key, protocol), (0, None))
+        stamps = [t for t in (first, e.ts) if t is not None]
+        out[(e.key, protocol)] = (count + 1, min(stamps) if stamps else None)
+    return out
 
 
 def allocations(counts: Dict[str, int]) -> int:
@@ -216,15 +274,20 @@ def allocations(counts: Dict[str, int]) -> int:
     return max(counts["bind"], counts["acquire"]) + counts["reserve"] + counts["nat_bind"]
 
 
+def excluded_ranges(text: str) -> List[List[int]]:
+    """The ``[start, end]`` rows ``netsh int ipv4 show excludedportrange`` printed."""
+    rows = [(int(m.group(1)), int(m.group(2))) for m in map(_RANGE_ROW.match, text.splitlines()) if m]
+    return [[lo, hi] for lo, hi in rows if hi >= lo]
+
+
 def excluded_ports(text: str) -> int:
     """Ports in the excluded ranges ``netsh int ipv4 show excludedportrange`` printed."""
-    return sum(int(m.group(2)) - int(m.group(1)) + 1
-               for m in map(_RANGE_ROW.match, text.splitlines()) if m and int(m.group(2)) >= int(m.group(1)))
+    return sum(hi - lo + 1 for lo, hi in excluded_ranges(text))
 
 
 def read_sidecar(path: Path) -> Dict[str, Any]:
-    """What the session that wrote ``path`` captured and the excluded ports at save time; empty when
-    the save left no readable sidecar (a session started before the sidecar existed)."""
+    """What the session that wrote ``path`` captured and the excluded ports at save time, counted and as
+    ranges; empty when the save left no readable sidecar (a session started before the sidecar existed)."""
     try:
         data = json.loads(path.with_suffix(".json").read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
@@ -237,7 +300,9 @@ def read_sidecar(path: Path) -> Dict[str, Any]:
     out: Dict[str, Any] = {"capture": data.get("capture")}
     excluded = data.get("excluded")
     if isinstance(excluded, dict):
-        out["excluded"] = {proto: excluded_ports(text) for proto, text in excluded.items() if isinstance(text, str)}
+        texts = {proto: text for proto, text in excluded.items() if isinstance(text, str)}
+        out["excluded"] = {proto: excluded_ports(text) for proto, text in texts.items()}
+        out["excluded_ranges"] = {proto: excluded_ranges(text) for proto, text in texts.items()}
     return out
 
 
@@ -296,7 +361,10 @@ class PortTrace:
                   name_of: NameOf, label_of: LabelOf) -> Dict[str, Any]:
         """The ``trace`` block for ``event``. Blocking: call it off the event loop."""
         window = float(ports["trace_window_s"])
-        out: Dict[str, Any] = {"from": event["ts"] - window, "to": event["ts"], "checked_at": now}
+        # The failed reservation that comes with an event lands up to a few seconds after the System log's
+        # stamp, so the read runs past the event; the burst is still counted only up to it.
+        after = float(ports["trace_after_s"])
+        out: Dict[str, Any] = {"from": event["ts"] - window, "to": event["ts"], "after_s": after, "checked_at": now}
         armed_at = self._armed_at()
         if armed_at is None or armed_at > event["ts"]:
             return {**out, "state": TraceState.NOT_ARMED.value}
@@ -308,29 +376,41 @@ class PortTrace:
             state = TraceState.PENDING if waited < float(ports["trace_wait_s"]) else TraceState.NOT_SAVED
             return {**out, "state": state.value}
         try:
-            xml_text = self._query(path, out["from"], out["to"], int(ports["trace_max_events"]))
+            xml_text = self._query(path, out["from"], out["to"] + after, int(ports["trace_max_events"]))
         except TraceReadTimeout as exc:
             return {**out, "state": TraceState.TIMED_OUT.value, "file": path.name, "timeout_s": exc.seconds}
         if xml_text is None:
             return {**out, "state": TraceState.FAILED.value, "file": path.name}
         try:
-            per_pid, total = parse_counts(xml_text)
+            events = counted_events(xml_text)
         except (ET.ParseError, ValueError) as exc:
             logger.info("ℹ️ port trace: %s output unreadable: %s", path.name, exc)
             return {**out, "state": TraceState.FAILED.value, "file": path.name}
+        per_pid, _ = count_kinds(events, until=event["ts"])
         ranked = sorted(per_pid.items(), key=lambda kv: (allocations(kv[1]), sum(kv[1].values())), reverse=True)
         holders = [{**self._who(key, name_of, label_of), **counts, "allocations": allocations(counts),
                     "total": sum(counts.values())} for key, counts in ranked[:int(ports["top_n"])]]
+        failed = sorted(reservation_failures(events).items(), key=lambda kv: kv[1][0], reverse=True)
+        reserve_failures = [{**self._who(key, name_of, label_of), "protocol": protocol, "count": count,
+                             "offset_s": None if first is None else round(first - event["ts"], 1)}
+                            for (key, protocol), (count, first) in failed[:int(ports["top_n"])]]
         sidecar = read_sidecar(path)
-        truncated = total >= int(ports["trace_max_events"])
+        # A sidecar is written by every save, so one without the kernel capture marks a session that the
+        # previous save restarted without its kernel providers: the kernel half of this trace was lost.
+        kernel_lost = bool(sidecar) and sidecar.get("capture") != KERNEL_CAPTURE
+        if kernel_lost:
+            logger.info("ℹ️ port trace: %s holds user-mode sockets only; its session ran without the kernel "
+                        "providers", path.name)
+        truncated = len(events) >= int(ports["trace_max_events"])
         finding, readings = burst_finding(holders, per_pid, kernel=sidecar.get("capture") == KERNEL_CAPTURE,
                                   burst_ports=int(ports["trace_burst_ports"]))
         if truncated and finding is Finding.NO_BURST:
             finding = Finding.UNKNOWN  # a capped read cannot rule a burst out
-        return {**out, "state": TraceState.OK.value, "file": path.name, "events": total, "truncated": truncated,
+        return {**out, "state": TraceState.OK.value, "file": path.name, "events": len(events), "truncated": truncated,
                 "holders": holders, "finding": finding.value, "capture": sidecar.get("capture"),
-                "burst_ports": int(ports["trace_burst_ports"]),
-                **readings, **({"excluded": sidecar["excluded"]} if "excluded" in sidecar else {})}
+                "kernel_lost": kernel_lost, "reserve_failures": reserve_failures,
+                "burst_ports": int(ports["trace_burst_ports"]), **readings,
+                **{k: sidecar[k] for k in ("excluded", "excluded_ranges") if k in sidecar}}
 
     @staticmethod
     def _who(key: HolderKey, name_of: NameOf, label_of: LabelOf) -> Dict[str, Any]:

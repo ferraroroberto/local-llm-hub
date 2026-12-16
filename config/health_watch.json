@@ -131,6 +131,7 @@
     "window_confirm_percent": 25,
     "wave_time_wait": 1500,
     "trace_window_s": 5,
+    "trace_after_s": 5,
     "trace_wait_s": 600,
     "trace_max_events": 200000,
     "trace_burst_ports": 4096,

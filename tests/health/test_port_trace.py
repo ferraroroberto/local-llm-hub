@@ -17,7 +17,7 @@ import pytest
 
 from src.health import port_probe, port_trace, port_watch
 from tests.health import test_port_watch as watch_tests
-from tests.health.test_port_watch import NAMES, RANGES, T0, _cfg, _event
+from tests.health.test_port_watch import NAMES, RANGES, T0, _cfg, _endpoints, _event
 
 # The port watch's own rig: a fake endpoint table, a temp store and the event list a test fills.
 rig = watch_tests.rig
@@ -39,12 +39,25 @@ Start Port    End Port
 """
 
 
-def _etw(provider: str, guid: str, event_id: int, pid: int) -> str:
-    """One event as ``wevtutil qe <file>.etl /lf:true /f:xml`` prints it."""
+def _etw(provider: str, guid: str, event_id: int, pid: int, data: Optional[Dict[str, object]] = None,
+         at: float = T0 - 5) -> str:
+    """One event as ``wevtutil qe <file>.etl /lf:true /f:xml`` prints it, with its ``EventData`` fields;
+    by default stamped inside the 5 s before the tests' events at ``T0 - 4``."""
+    fields = "".join(f"<Data Name='{k}'>{v}</Data>" for k, v in (data or {}).items())
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(at))
     return (f"<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System>"
             f"<Provider Name='{provider}' Guid='{guid}'/><EventID>{event_id}</EventID><Version>0</Version>"
-            f"<Level>4</Level><TimeCreated SystemTime='2027-01-15T08:00:00.0000000Z'/><EventRecordID>0</EventRecordID>"
-            f"<Execution ProcessID='{pid}' ThreadID='1'/><Channel/><Computer>box</Computer></System></Event>")
+            f"<Level>4</Level><TimeCreated SystemTime='{stamp}.0000000Z'/><EventRecordID>0</EventRecordID>"
+            f"<Execution ProcessID='{pid}' ThreadID='1'/><Channel/><Computer>box</Computer></System>"
+            f"<EventData>{fields}</EventData></Event>")
+
+
+def _reserve_failed(pid: int, protocol: int, at: float = T0 - 2) -> str:
+    """A TCPIP 1519 as a saved trace holds it: one port, start 0, type 16, STATUS_INVALID_PARAMETER,
+    stamped about 2 s after the event as the real ones are."""
+    return _etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1519, pid,
+                {"ProcessId": pid, "Status": 3221225485, "ReservationType": 16, "IPTransportProtocol": protocol,
+                 "StartPort": 0, "NumberOfPorts": 1, "ProcessSequenceNumber": 1}, at=at)
 
 
 BURST_XML = "".join(
@@ -72,10 +85,11 @@ class FakeTrace:
     def arm(self, at: float) -> None:
         (self.dir / port_trace.MARKER).write_text(json.dumps({"armed_at": at}), encoding="utf-8")
 
-    def save(self, at: float, capture: Optional[str] = None) -> None:
-        """A saved file; ``capture`` writes the sidecar the kernel-capture save task leaves beside it."""
+    def save(self, at: float, capture: Optional[str] = None, sidecar: Optional[bool] = None) -> None:
+        """A saved file; ``capture`` writes the sidecar the save task leaves beside it, and ``sidecar``
+        writes one with that capture even when it is null (a session restarted without its kernel providers)."""
         (self.dir / f"trace-{_stamp(at)}.etl").write_bytes(b"")
-        if capture is not None:
+        if capture is not None if sidecar is None else sidecar:
             (self.dir / f"trace-{_stamp(at)}.json").write_text(json.dumps(
                 {"capture": capture, "excluded": {"tcp": NETSH_EXCLUDED, "udp": ""}}), encoding="utf-8-sig")
 
@@ -127,7 +141,7 @@ def test_an_armed_trace_names_the_process_that_bound_and_closed_in_the_5s_before
     pw = _traced(rig, fake)
     rig.events.append(_event(62, T0 - 4, 4231))
     pw.tick(_cfg(), now=T0 + 30)
-    assert fake.queries == [(f"trace-{_stamp(T0 - 2)}.etl", T0 - 9, T0 - 4)]
+    assert fake.queries == [(f"trace-{_stamp(T0 - 2)}.etl", T0 - 9, T0 + 1)]  # 5 s before, 5 s after
     (stored,) = rig.store.events_since(T0 - 60)
     trace = stored["trace"]
     assert trace["state"] == "ok" and trace["events"] == 81 and not trace["truncated"]
@@ -266,14 +280,17 @@ def test_nothing_in_the_hub_arms_the_trace_or_changes_a_machine_port_setting():
     assert hits == []
 
 
-def _kernel_trace(rig, tmp_path, xml: str, capture: Optional[str] = "kernel", **cfg) -> Dict:
+def _kernel_trace(rig, tmp_path, xml: str, capture: Optional[str] = "kernel", event_id: int = 4231,
+                  sidecar: Optional[bool] = None, **cfg) -> Dict:
     fake = FakeTrace(tmp_path, xml=xml)
     fake.arm(T0 - 3600)
-    fake.save(T0, capture=capture)
+    fake.save(T0, capture=capture, sidecar=sidecar)
     pw = _traced(rig, fake)
-    rig.events.append(_event(70, T0 - 4, 4231))
+    rig.events.append(_event(70, T0 - 4, event_id))
     pw.tick(_cfg(**{"trace_burst_ports": 50, **cfg}), now=T0 + 30)
-    return {"trace": rig.store.events_since(T0 - 60)[0]["trace"], "reason": _finding(pw, T0 + 30)["reason"]}
+    (stored,) = rig.store.events_since(T0 - 60)
+    return {"trace": stored["trace"], "snapshot": stored.get("snapshot"),
+            "reason": _finding(pw, T0 + 30, event_id)["reason"]}
 
 
 def test_a_kernel_burst_with_no_user_mode_socket_is_attributed_to_the_nat_component(rig, tmp_path):
@@ -334,3 +351,47 @@ def test_allocations_spread_with_no_single_holder_are_unknown(rig, tmp_path):
 def test_excluded_port_ranges_are_summed_from_netsh_output():
     assert port_trace.excluded_ports(NETSH_EXCLUDED) == 260
     assert port_trace.excluded_ports("The system cannot find the file specified.") == 0
+
+
+@pytest.mark.parametrize("event_id,protocol,trigger", [
+    (4231, "tcp", "trigger: failed port reservation by dns.exe (TCP), 2 s after the event; "
+                  "ports in use 25 of an effective 40"),
+    (4266, "udp", "trigger: failed port reservation by steady.exe (UDP), 2 times, 2 s after the event; "
+                  "ports in use 7 of an effective 100"),
+])
+def test_a_failed_reservation_with_no_burst_names_its_process_protocol_and_the_ports_in_use(
+        rig, tmp_path, event_id, protocol, trigger):
+    # The range is 50,000-50,099 and the TCP sidecar excludes 50,000-50,059 inside it: 40 usable.
+    rig.table.set(tcp=_endpoints(101, 25), udp=_endpoints(101, 7))
+    # Acquires after the event are read for the reservation but never counted toward a burst.
+    xml = "".join([_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1191, 4)] * 12
+                  + [_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1191, 4, at=T0 - 1)] * 60
+                  + [_reserve_failed(303, 6)] + [_reserve_failed(202, 17)] * 2)
+    seen = _kernel_trace(rig, tmp_path, xml, event_id=event_id)
+    trace = seen["trace"]
+    assert trace["finding"] == "no_burst" and trace["allocations"] == 12 and trace["failures"] == 0
+    assert trace["reserve_failures"] == [
+        {"pid": 202, "name": "steady.exe", "label": None, "component": False, "protocol": "udp", "count": 2,
+         "offset_s": 2.0},
+        {"pid": 303, "name": "dns.exe", "label": None, "component": False, "protocol": "tcp", "count": 1,
+         "offset_s": 2.0}]
+    assert seen["snapshot"][protocol]["used"] == (25 if protocol == "tcp" else 7)
+    assert trigger in seen["reason"]
+
+
+def test_a_save_whose_session_restarted_without_its_kernel_providers_says_the_kernel_trace_was_lost(rig, tmp_path):
+    xml = "".join([_etw("Microsoft-Windows-Winsock-AFD", AFD_GUID, 1029, 101)] * 3)
+    seen = _kernel_trace(rig, tmp_path, xml, capture=None, sidecar=True)
+    assert seen["trace"]["finding"] == "unknown" and seen["trace"]["kernel_lost"] is True
+    assert ("burst holder not confirmed: the kernel trace was lost (the trace session restarted without its "
+            "kernel providers), so this save captured user-mode sockets only") in seen["reason"]
+
+
+def test_excluded_ranges_are_read_from_netsh_output_with_their_bounds():
+    assert port_trace.excluded_ranges(NETSH_EXCLUDED) == [[49152, 49251], [49252, 49351], [50000, 50059]]
+    assert port_trace.excluded_ranges("The system cannot find the file specified.") == []
+
+
+def test_a_refused_port_reservation_is_counted_as_a_failed_reservation():
+    per_pid, total = port_trace.parse_counts(_reserve_failed(303, 17))
+    assert total == 1 and per_pid[303]["reserve_failed"] == 1

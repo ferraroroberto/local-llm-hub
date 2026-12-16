@@ -251,12 +251,12 @@ def _parse_events(xml_text: str) -> List[Dict[str, Any]]:
         if event_id not in EXHAUSTION_EVENTS or created is None or not record:
             continue
         protocol, reason = EXHAUSTION_EVENTS[event_id]
-        events.append({"record_id": int(record), "ts": _parse_system_time(created.get("SystemTime", "")),
+        events.append({"record_id": int(record), "ts": parse_system_time(created.get("SystemTime", "")),
                        "event_id": event_id, "protocol": protocol, "reason": reason})
     return events
 
 
-def _parse_system_time(text: str) -> float:
+def parse_system_time(text: str) -> float:
     """``2026-11-15T00:42:27.0919579Z`` -> epoch seconds (UTC)."""
     whole, _, frac = text.rstrip("Z").partition(".")
     seconds = timegm(time.strptime(whole, "%Y-%m-%dT%H:%M:%S"))

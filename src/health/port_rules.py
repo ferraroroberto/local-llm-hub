@@ -204,7 +204,7 @@ def trace_text(event: Dict[str, Any]) -> str:
     text = f"trace, {span}: " + "; ".join(rows)
     if trace.get("truncated"):
         text += f" (first {fmt_count(trace['events'])} events only)"
-    finding = _trace_finding(trace, holders)
+    finding = _trace_finding(trace, holders, event)
     return f"{text}; {finding}" if finding else text
 
 
@@ -220,26 +220,65 @@ def _excluded_text(trace: Dict[str, Any]) -> str:
     return "".join(f", {fmt_count(excluded[p])} {p.upper()} ports excluded" for p in ("tcp", "udp") if p in excluded)
 
 
-def _trace_finding(trace: Dict[str, Any], holders: Sequence[Dict[str, Any]]) -> str:
-    """The verdict on the burst; a trace stored before findings existed has none to give."""
+def _trigger_text(trace: Dict[str, Any], protocol: Optional[str]) -> str:
+    """The failed port reservation in the window, the event's own protocol first: with no burst, the
+    call that logged the event."""
+    failures = trace.get("reserve_failures") or []
+    if not failures:
+        return ""
+    top = next((f for f in failures if f["protocol"] == protocol), failures[0])
+    times = f", {fmt_count(top['count'])} times" if top["count"] > 1 else ""
+    offset = top.get("offset_s")
+    when = "" if offset is None else f", {fmt_count(abs(offset))} s {'after' if offset >= 0 else 'before'} the event"
+    return (f"trigger: failed port reservation by {who(top)} "
+            f"({LABELS.get(top['protocol'] or '', 'protocol not logged')}){times}{when}")
+
+
+def _in_use_text(trace: Dict[str, Any], event: Dict[str, Any]) -> str:
+    """Ports in use at the event's snapshot against the dynamic range less the excluded ports inside
+    it, so a low count reads as what it is: no run-out."""
+    protocol = event.get("protocol")
+    reading = ((event.get("snapshot") or {}).get(protocol) or {}) if protocol else {}
+    used, bounds = reading.get("used"), reading.get("range")
+    if used is None or not bounds:
+        return ""
+    lo, hi = bounds
+    excluded = (trace.get("excluded_ranges") or {}).get(protocol)
+    if excluded is None:
+        return f"ports in use {fmt_count(used)} of {fmt_count(hi - lo + 1)} (excluded ports not read)"
+    inside = sum(max(0, min(hi, end) - max(lo, start) + 1) for start, end in excluded)
+    return f"ports in use {fmt_count(used)} of an effective {fmt_count(hi - lo + 1 - inside)}"
+
+
+def _trace_finding(trace: Dict[str, Any], holders: Sequence[Dict[str, Any]], event: Dict[str, Any]) -> str:
+    """The verdict on the burst, then with no burst the failed reservation that triggered the event, and
+    the ports in use; a trace stored before findings existed has none to give."""
     finding = trace.get("finding")
     if finding is None:
         return ""
     burst = fmt_count(trace["burst_ports"])
     readings = (f"{fmt_count(trace['allocations'])} port allocations and {fmt_count(trace['failures'])} "
                 f"failures in all{_excluded_text(trace)}")
+    trigger = ""
     if finding == TraceFinding.HOLDER:
         top = max(holders, key=lambda h: h["allocations"])
-        return f"burst holder: {who(top)}, {fmt_count(top['allocations'])} port allocations"
-    if finding == TraceFinding.NO_BURST:
-        return f"no port allocation burst: {readings}, under the {burst} a burst needs"
-    if trace.get("capture") != KERNEL_CAPTURE:
-        why = "this save captured user-mode sockets only"
-    elif trace.get("truncated"):
-        why = "the read was capped"
+        text = f"burst holder: {who(top)}, {fmt_count(top['allocations'])} port allocations"
     else:
-        why = f"no single holder reached {burst} allocations"
-    return f"burst holder not confirmed: {why} ({readings})"
+        trigger = _trigger_text(trace, event.get("protocol"))
+        if finding == TraceFinding.NO_BURST:
+            text = f"no port allocation burst: {readings}, under the {burst} a burst needs"
+        else:
+            if trace.get("kernel_lost"):
+                why = ("the kernel trace was lost (the trace session restarted without its kernel providers), "
+                       "so this save captured user-mode sockets only")
+            elif trace.get("capture") != KERNEL_CAPTURE:
+                why = "this save captured user-mode sockets only"
+            elif trace.get("truncated"):
+                why = "the read was capped"
+            else:
+                why = f"no single holder reached {burst} allocations"
+            text = f"burst holder not confirmed: {why} ({readings})"
+    return "; ".join(part for part in (text, trigger, _in_use_text(trace, event)) if part)
 
 
 def _event_findings(events: Sequence[Dict[str, Any]], history: Sequence[Dict[str, Any]],
