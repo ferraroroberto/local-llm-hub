@@ -6,7 +6,8 @@ newest one: a burst that drains in two minutes must still read ``act`` for
 whoever looks a few minutes later, and the reason says when it peaked. A
 logged exhaustion event holds the verdict for ``event_hold_hours`` after it, even
 when no sample caught the burst. 4231 and 4266 (the dynamic range ran out) are
-``act``; a 4227 (a port still in TIME_WAIT could not be reused) is connection
+``act`` unless the event's own readings show a failed call and no drained range
+(``_quiet``), which is ``watch``; a 4227 (a port still in TIME_WAIT could not be reused) is connection
 churn, so it is ``watch`` unless the samples around it were at the ``act`` line.
 """
 
@@ -220,18 +221,33 @@ def _excluded_text(trace: Dict[str, Any]) -> str:
     return "".join(f", {fmt_count(excluded[p])} {p.upper()} ports excluded" for p in ("tcp", "udp") if p in excluded)
 
 
-def _trigger_text(trace: Dict[str, Any], protocol: Optional[str]) -> str:
+def _trigger(trace: Dict[str, Any], protocol: Optional[str]) -> Optional[Dict[str, Any]]:
     """The failed port reservation in the window, the event's own protocol first: with no burst, the
     call that logged the event."""
     failures = trace.get("reserve_failures") or []
     if not failures:
+        return None
+    return next((f for f in failures if f["protocol"] == protocol), failures[0])
+
+
+def _trigger_text(trace: Dict[str, Any], protocol: Optional[str]) -> str:
+    top = _trigger(trace, protocol)
+    if not top:
         return ""
-    top = next((f for f in failures if f["protocol"] == protocol), failures[0])
     times = f", {fmt_count(top['count'])} times" if top["count"] > 1 else ""
     offset = top.get("offset_s")
     when = "" if offset is None else f", {fmt_count(abs(offset))} s {'after' if offset >= 0 else 'before'} the event"
     return (f"trigger: failed port reservation by {who(top)} "
             f"({LABELS.get(top['protocol'] or '', 'protocol not logged')}){times}{when}")
+
+
+def _effective_ports(trace: Dict[str, Any], protocol: str, bounds: Sequence[int]) -> Optional[int]:
+    """The dynamic range less the excluded ports inside it; ``None`` when the exclusions were not read."""
+    excluded = (trace.get("excluded_ranges") or {}).get(protocol)
+    if excluded is None:
+        return None
+    lo, hi = bounds
+    return hi - lo + 1 - sum(max(0, min(hi, end) - max(lo, start) + 1) for start, end in excluded)
 
 
 def _in_use_text(trace: Dict[str, Any], event: Dict[str, Any]) -> str:
@@ -242,12 +258,11 @@ def _in_use_text(trace: Dict[str, Any], event: Dict[str, Any]) -> str:
     used, bounds = reading.get("used"), reading.get("range")
     if used is None or not bounds:
         return ""
-    lo, hi = bounds
-    excluded = (trace.get("excluded_ranges") or {}).get(protocol)
-    if excluded is None:
+    effective = _effective_ports(trace, protocol, bounds)
+    if effective is None:
+        lo, hi = bounds
         return f"ports in use {fmt_count(used)} of {fmt_count(hi - lo + 1)} (excluded ports not read)"
-    inside = sum(max(0, min(hi, end) - max(lo, start) + 1) for start, end in excluded)
-    return f"ports in use {fmt_count(used)} of an effective {fmt_count(hi - lo + 1 - inside)}"
+    return f"ports in use {fmt_count(used)} of an effective {fmt_count(effective)}"
 
 
 def _trace_finding(trace: Dict[str, Any], holders: Sequence[Dict[str, Any]], event: Dict[str, Any]) -> str:
@@ -281,23 +296,53 @@ def _trace_finding(trace: Dict[str, Any], holders: Sequence[Dict[str, Any]], eve
     return "; ".join(part for part in (text, trigger, _in_use_text(trace, event)) if part)
 
 
+def _quiet(event: Dict[str, Any], history: Sequence[Dict[str, Any]], cfg: Dict[str, Any]) -> bool:
+    """Whether a 4231/4266 is positively shown to be a failed call and not a drained range: a kernel
+    trace with no allocation burst, no confirmed peak, and every reading of the protocol's ports
+    (the snapshot, the samples from ``hold_minutes`` before the event on, the window's peaks) under
+    ``event_quiet_percent`` of the effective range. Anything not read is not quiet."""
+    trace = event.get("trace") or {}
+    peak = event.get("peak") or {}
+    if trace.get("state") != TraceState.OK or trace.get("finding") != TraceFinding.NO_BURST or peak.get("confirmed"):
+        return False
+    protocol = event.get("protocol")
+    snap = event.get("snapshot") or {}
+    reading = snap.get(protocol) or {}
+    used, bounds = reading.get("used"), reading.get("range")
+    if (snap.get("probes") or {}).get(protocol) != "ok" or used is None or not bounds:
+        return False
+    effective = _effective_ports(trace, protocol, bounds)
+    if effective is None or effective <= 0:
+        return False
+    since = event["ts"] - float(cfg["hold_minutes"]) * 60
+    readings = [used]
+    readings += [(s.get(protocol) or {}).get("used") or 0 for s in history if s["ts"] >= since]
+    readings += [h["peak"] for h in peak.get("holders") or []]
+    return 100.0 * max(readings) / effective < float(cfg["event_quiet_percent"])
+
+
+def _event_finding(event: Dict[str, Any], history: Sequence[Dict[str, Any]],
+                   cfg: Dict[str, Any]) -> Dict[str, Any]:
+    event_id = event["event_id"]
+    level, process, fix = "act", None, RUNBOOK_FIX
+    if event_id == _CHURN_EVENT and not _churn_at_act_line(history, cfg, event["ts"]):
+        level = "watch"
+    elif event_id in SNAPSHOT_EVENTS and _quiet(event, history, cfg):
+        trigger = _trigger(event["trace"], event.get("protocol"))
+        level, process, fix = "watch", trigger["name"] if trigger else None, None
+    reason = f"Windows logged {event['reason']} (Tcpip {event_id}) at {_clock(event['ts'])}"
+    if event_id in SNAPSHOT_EVENTS:
+        reason += f"; {snapshot_text(event)}; {peak_text(event)}; {trace_text(event)}"
+    return {"level": level, "kind": "system", "metric": f"tcpip_{event_id}", "value": event_id,
+            "process": process, "ts": event["ts"], "reason": reason, "fix": fix,
+            **{key: event[key] for key in ("snapshot", "peak", "trace") if event.get(key)}}
+
+
 def _event_findings(events: Sequence[Dict[str, Any]], history: Sequence[Dict[str, Any]],
                     cfg: Dict[str, Any], now: float) -> List[Dict[str, Any]]:
     since = now - float(cfg["event_hold_hours"]) * _HOUR
     recent = sorted((e for e in events if e["ts"] >= since), key=lambda e: e["ts"], reverse=True)
-    return [
-        {"level": "watch" if e["event_id"] == _CHURN_EVENT and not _churn_at_act_line(history, cfg, e["ts"])
-                 else "act",
-         "kind": "system", "metric": f"tcpip_{e['event_id']}", "value": e["event_id"],
-         "process": None, "ts": e["ts"],
-         "reason": f"Windows logged {e['reason']} (Tcpip {e['event_id']}) at {_clock(e['ts'])}"
-                   + (f"; {snapshot_text(e)}; {peak_text(e)}; {trace_text(e)}"
-                      if e["event_id"] in SNAPSHOT_EVENTS else ""),
-         "fix": RUNBOOK_FIX, **({"snapshot": e["snapshot"]} if e.get("snapshot") else {}),
-         **({"peak": e["peak"]} if e.get("peak") else {}),
-         **({"trace": e["trace"]} if e.get("trace") else {})}
-        for e in recent
-    ]
+    return [_event_finding(e, history, cfg) for e in recent]
 
 
 def _probe_findings(latest: Dict[str, Any], events_probe: Optional[str]) -> List[Dict[str, Any]]:

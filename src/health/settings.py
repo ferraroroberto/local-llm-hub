@@ -98,6 +98,9 @@ DEFAULTS: Dict[str, Any] = {
         "tcp_percent": {"watch": 50, "act": 80},
         "udp_percent": {"watch": 50, "act": 80},
         "tcp_time_wait": {"watch": 4000, "act": 10000},
+        # A 4231/4266 with no allocation burst and fewer ports than this in use (percent of the range
+        # less its excluded ports) is one refused call, so it is watch.
+        "event_quiet_percent": 10,
     },
     "docker_disk": {
         "enabled": True,

@@ -157,7 +157,7 @@ def test_a_4227_with_port_use_at_the_act_line_is_act(rig, table):
     assert found["level"] == "act" and verdict["verdict"] == "act"
 
 
-def test_4231_and_4266_are_act_whatever_the_port_use(rig):
+def test_4231_and_4266_with_no_trace_are_act_whatever_the_port_use(rig):
     rig.table.set(tcp=_endpoints(202, 3))
     rig.events.append(_event(12, T0 - 90, 4231))
     rig.events.append(_event(13, T0 - 60, 4266))

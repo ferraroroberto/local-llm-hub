@@ -152,12 +152,24 @@ Every fleet repo runs `python.exe`, so a name alone attributes nothing. The firs
 | --- | --- | --- |
 | `tcp_percent`, `udp_percent` | 50 / 80 | The worst sample in the last `hold_minutes` (15) |
 | `tcp_time_wait` | 4,000 / 10,000 | The same; the reason names the top TIME_WAIT groups of the peak sample when it carries them |
-| `tcpip_4231`, `tcpip_4266` | always `act` | For `event_hold_hours` (1) after the event, with its time |
+| `tcpip_4231`, `tcpip_4266` | `act`; `watch` for a [refused call with no burst](#a-refused-call-with-no-burst) | For `event_hold_hours` (1) after the event, with its time |
 | `tcpip_4227` | `watch`; `act` when a sample within `hold_minutes` of the event had `tcp_percent` or `tcp_time_wait` at its `act` line | The same hold, with the event's time |
 
 Judging on the worst recent sample keeps a burst that lasted one tick at `act` for whoever looks a few minutes later; the reason then says when it peaked and where it is now (`TCP dynamic ports peaked at 85% in use at 14:02 (now 3% in use), mostly app.exe (8 k ports)`). When one process holds at least `attribution_share` of the ports in use, the fix is restarting it; otherwise it points at the runbook. A failed table read or event-log read is an `unknown` finding, and a port sample older than `stale_after_intervals` × `interval_s` makes ports `unknown`, never fine.
 
 The act and cleared alerts are the health watch's own: each port tick re-judges the verdict, so an `act` from a burst is logged within one port interval rather than at the next 10-minute sample.
+
+### A refused call with no burst
+
+Windows logs a `4231` or `4266` for any allocation it refuses, so one process's failed port reservation raises the event while the range sits almost empty. Such an event is `watch`, names the trigger process (`process` on the finding; `null` when the trace recorded no refused reservation) and carries no fix. It takes all of these, each read and not assumed:
+
+- the trace state is `ok` and its `finding` is `no_burst` (a `kernel` capture);
+- the burst window did not confirm a holder;
+- the event's snapshot read the table of its protocol;
+- the excluded port ranges of that protocol were saved with the trace;
+- every reading of that protocol's ports in use (the snapshot, the port samples from `hold_minutes` before the event onward, the window's per-process peaks) is under `event_quiet_percent` (10) of the dynamic range less its excluded ports.
+
+Anything else stays `act`: unknown is never downgraded, so a trace that is not armed, pending, not saved, failed or timed out grades `act`, and so does a later port sample that reaches the line. An event read before its save landed is therefore `act` until the next event-log read picks the save up.
 
 ### The `ports` block
 
