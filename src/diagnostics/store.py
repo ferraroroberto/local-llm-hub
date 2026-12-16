@@ -26,7 +26,7 @@ import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Iterable, Iterator, List, Optional
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple
 
 from src.fsio.runtime_files import connect_sqlite, make_dirs
 from src.runtime_data import runtime_db_path
@@ -141,23 +141,35 @@ def _migrate(conn: sqlite3.Connection) -> None:
         # write racing the hub's background `_init_diagnostics`) would both pass
         # the version gate and both ALTER — the loser raising "duplicate column".
         # Guard on the actual column, and still swallow a lost race.
-        _add_column(conn, "runs", "coverage_json", "TEXT NOT NULL DEFAULT '{}'")
+        _add_column(conn, "runs", "coverage_json")
     if current < 3:
         # The storage-bloat section (drives, big folders, Docker); '{}' marks a
         # run that never collected one, so readers can say "not collected".
-        _add_column(conn, "runs", "storage_json", "TEXT NOT NULL DEFAULT '{}'")
+        _add_column(conn, "runs", "storage_json")
     # security-exempt: PRAGMA takes no bound parameters; SCHEMA_VERSION is a module int constant
     conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
     logger.info("🗃️ diagnostics schema migrated %d → %d", current, SCHEMA_VERSION)
 
 
-def _add_column(conn: sqlite3.Connection, table: str, column: str, decl: str) -> None:
+# The columns the migration adds to existing tables. DDL identifiers cannot be
+# bound as parameters, so _add_column refuses any pair outside this map.
+_ADDED_COLUMNS: Dict[Tuple[str, str], str] = {
+    ("runs", "coverage_json"): "TEXT NOT NULL DEFAULT '{}'",
+    ("runs", "storage_json"): "TEXT NOT NULL DEFAULT '{}'",
+}
+
+
+def _add_column(conn: sqlite3.Connection, table: str, column: str) -> None:
     """Idempotent, concurrency-safe ``ALTER TABLE ADD COLUMN``."""
+    decl = _ADDED_COLUMNS.get((table, column))
+    if decl is None:
+        raise ValueError(f"not a migration column: {table}.{column}")
+    # security-exempt: PRAGMA takes no bound parameters; table is held to _ADDED_COLUMNS above
     have = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
     if column in have:
         return
     try:
-        # security-exempt: DDL identifiers cannot be bound; every caller passes literals from this module's migration
+        # security-exempt: DDL identifiers cannot be bound; all three parts come from _ADDED_COLUMNS
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
     except sqlite3.OperationalError as exc:
         # A concurrent migrator added it between our check and our ALTER.
