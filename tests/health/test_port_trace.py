@@ -13,9 +13,10 @@ import time
 from pathlib import Path
 from typing import Dict, List, Optional
 
+import psutil
 import pytest
 
-from src.health import port_probe, port_trace, port_watch
+from src.health import port_probe, port_trace, port_watch, watch
 from tests.health import test_port_watch as watch_tests
 from tests.health.test_port_watch import NAMES, RANGES, T0, _cfg, _endpoints, _event
 
@@ -395,3 +396,66 @@ def test_excluded_ranges_are_read_from_netsh_output_with_their_bounds():
 def test_a_refused_port_reservation_is_counted_as_a_failed_reservation():
     per_pid, total = port_trace.parse_counts(_reserve_failed(303, 17))
     assert total == 1 and per_pid[303]["reserve_failed"] == 1
+
+
+# --- a refused call with no burst is watch; anything unread or high stays act ---
+
+QUIET_XML = "".join([_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1191, 4)] * 12 + [_reserve_failed(202, 17)])
+
+
+def _graded(rig, monkeypatch, tmp_path, *, xml: str = QUIET_XML, udp: int = 7, capture: Optional[str] = "kernel",
+            connections=None, window_udp: int = 0, later_udp: int = 0) -> Dict:
+    """The health verdict after a 4266 read with a saved trace. The UDP range holds 100 ports, none excluded."""
+    fake = FakeTrace(tmp_path, xml=xml)
+    fake.arm(T0 - 3600)
+    fake.save(T0, capture=capture)
+    pw = port_watch.PortWatch(port_probe.PortProbe(connections or rig.table, NAMES.get, RANGES), rig.store,
+                              read_events=lambda lookback: list(rig.events),
+                              trace=port_trace.PortTrace(fake.dir, query=fake.query))
+    monkeypatch.setattr(port_watch, "WATCH", pw)
+    cfg = _cfg(trace_burst_ports=50)
+    if window_udp:
+        for at, count in ((T0 - 30, 0), (T0 - 20, window_udp)):
+            rig.table.set(udp=_endpoints(101, count))
+            pw.record_window(cfg["ports"], now=at)
+    rig.table.set(udp=_endpoints(101, udp))
+    rig.events.append(_event(90, T0 - 4, 4266))
+    pw.tick(cfg, now=T0 + 30)
+    if later_udp:
+        rig.table.set(udp=_endpoints(101, later_udp))
+        pw.tick(cfg, now=T0 + 90)
+    verdict = watch.WATCH.refresh_alerts(now=T0 + 90)
+    (found,) = [f for f in verdict["findings"] if f["metric"] == "tcpip_4266"]
+    return {"verdict": verdict, "finding": found}
+
+
+def test_a_4266_with_no_burst_and_low_usage_is_watch_and_names_the_trigger(rig, monkeypatch, tmp_path):
+    seen = _graded(rig, monkeypatch, tmp_path)
+    assert seen["finding"]["level"] == "watch" and seen["finding"]["process"] == "steady.exe"
+    assert seen["finding"]["fix"] is None
+    assert "trigger: failed port reservation by steady.exe (UDP)" in seen["finding"]["reason"]
+    assert seen["verdict"]["verdict"] == "watch"
+    assert seen["verdict"]["alerts"] == []  # no act alert is raised
+
+
+@pytest.mark.parametrize("case", [
+    {"udp": 10},  # usage at the quiet line
+    {"later_udp": 30},  # usage rising after the event
+    {"window_udp": 15},  # a short peak over the line that had drained by the snapshot
+    {"window_udp": 40},  # a burst the window confirmed
+    {"xml": "".join([_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1191, 4)] * 60)},  # a traced burst holder
+    {"capture": None},  # no kernel capture, so no burst was not shown
+], ids=["high", "rising", "window-peak", "window-burst", "trace-burst", "no-kernel"])
+def test_a_4266_with_a_burst_high_usage_or_an_unread_reading_stays_act(rig, monkeypatch, tmp_path, case):
+    seen = _graded(rig, monkeypatch, tmp_path, **case)
+    assert seen["finding"]["level"] == "act" and seen["verdict"]["verdict"] == "act"
+
+
+def test_a_4266_whose_snapshot_could_not_read_its_table_stays_act(rig, monkeypatch, tmp_path):
+    def udp_denied(protocol):
+        if protocol == "udp":
+            raise psutil.AccessDenied()
+        return rig.table(protocol)
+
+    seen = _graded(rig, monkeypatch, tmp_path, connections=udp_denied)
+    assert seen["finding"]["level"] == "act" and seen["verdict"]["verdict"] == "act"
