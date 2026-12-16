@@ -45,6 +45,10 @@ never returned or logged.
 ``application/json`` is refused with 415 before its body is read, so the route
 accepts only what the sheet sends, whatever ``guard`` lets through.
 
+**A new password has at least** ``password.MIN_LENGTH`` **characters.** The
+floor is :mod:`src.password`'s, the one the script refuses by; the login check
+has none, so a shorter password already stored keeps working until it is changed.
+
 **The password is never logged or echoed.** A refusal names the problem, never
 the value; ``src/password.py`` logs only that a hash was stored.
 
@@ -87,8 +91,8 @@ def validation_error(body: Any) -> Optional[str]:
     """Why ``body`` is not a usable ``{"password": ...}``; None when it is."""
     if not isinstance(body, dict) or not isinstance(body.get("password"), str):
         return "send a JSON object with a password string"
-    if not body["password"]:
-        return "the password must not be empty"
+    if len(body["password"]) < password.MIN_LENGTH:
+        return password.TOO_SHORT
     if len(body["password"]) > MAX_LENGTH:
         return f"the password must be at most {MAX_LENGTH} characters"
     return None

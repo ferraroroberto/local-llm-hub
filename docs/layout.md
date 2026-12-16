@@ -246,6 +246,8 @@ local-llm-hub/
 │   ├── login_lockout.py      # vendored per-client lock-out + guessing alert for the /admin password route
 │   ├── password.py           # vendored app password: hash in config/app_password.json, `python -m src.password set`
 │   ├── security_routes.py    #   vendored, never edited here: `GET`/`POST /api/security/password`, the Settings Set password sheet's route; mounted in app_web/server.py
+│   ├── self_restart.py       #   vendored, never edited here: the `POST /api/restart` and update check/pull routes; mounted in app_web/server.py
+│   ├── self_update.py        #   vendored, never edited here: the fast-forward pull self_restart.py loads, also `python -m src.self_update pull`
 │   ├── run_backend.py        # hub|qwen35_4b|gemma4_26b|whisper|… dispatcher
 │   ├── parakeet_server.py    # OpenAI-shape ASR server wrapping the FluidAudio Parakeet CoreML worker
 │   ├── tts_server.py            # FastAPI shim for /v1/audio/speech (engine: tts-server)

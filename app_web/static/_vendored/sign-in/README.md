@@ -143,7 +143,7 @@ Each alert ends in one logged outcome: `sent`; `failed` (the notifier or the con
 Every app stores, checks and sets its sign-in password through the vendored, stdlib-only `src/password.py` (manifest key `password`; copy it byte-for-byte with `/propagate-vendored password`). No app keeps its own setter script, plaintext config key or compare helper for it.
 
 - **Stored** as one salted PBKDF2-SHA256 hash (`pbkdf2_sha256$<iterations>$<salt>$<digest>`) in `config/app_password.json` beside `src/`, a file of its own so no config loader rewrites it. It is git-ignored in every adopter. `APP_PASSWORD_FILE` overrides the path; tests set it to a temp file, so a test run never reads or writes the live one.
-- **Any non-empty password** is accepted, a 4-digit PIN as much as a passphrase. There are no complexity rules: the lock-out above is what limits guessing.
+- **A new password has at least 8 characters** (`MIN_LENGTH`), whether set from the terminal or from the Settings sheet ([`security-settings`](https://github.com/ferraroroberto/project-scaffolding/tree/main/app/webapp/static/_vendored/security-settings)). There are no complexity rules: the lock-out above is what limits guessing. The login check has no minimum, so a shorter password stored earlier keeps working.
 - **Set** from the repo root: `python -m src.password set` prompts twice and never takes the password as an argument, echoes it or logs it. `--stdin` reads one line instead, for the fleet script that sets the same password in every app. `python -m src.password status` says whether a hash is stored. A login reads the file each time, so no restart is needed.
 - **Checked** in the login route, in place of the plaintext compare. `legacy` is the app's old stored value (`""` when it has none):
 

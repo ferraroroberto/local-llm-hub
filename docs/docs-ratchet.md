@@ -58,6 +58,16 @@ Each hit adds one to the file's marker count, so it is baselined and ratcheted l
 
 Files come from `git ls-files --cached --others --exclude-standard`, spawned with `GIT_OPTIONAL_LOCKS=0` (tracked files and new untracked ones, never ignored ones): the root `README.md` plus `docs/**/*.md` (the `include` default is `["README.md", "docs/"]`). Always excluded: `node_modules`, `.venv`, `venv`, files whose first five lines contain `DO NOT EDIT` or `@generated` (case-sensitive), `exclude` globs, and every `dest` in the adopter's own `[vendored]` table. `CLAUDE.md`, nested READMEs and `tests/` are out of scope. There is no size budget on `docs/` files; only the root README is measured.
 
+## A repo's own docs guard
+
+A repo's own test that reads its Markdown (a retired name, a procedure that must live on one page) takes the file list from this script, which leaves out every `[vendored]` copy: that text belongs to the publisher and cannot be edited in the adopter, so a local rule that trips on it has no fix there. The list does not depend on the `[docs_ratchet]` table, `include` or `exclude`.
+
+```python
+from scripts.docs_ratchet import own_markdown
+
+stale = [path for path in own_markdown(ROOT) if "old-name" in (ROOT / path).read_text(encoding="utf-8")]
+```
+
 ## README size
 
 Bytes of the working-tree file with CRLF normalised to LF, so a Windows checkout and CI agree.

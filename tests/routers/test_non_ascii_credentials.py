@@ -73,7 +73,7 @@ def test_non_ascii_credential_on_foreign_origin_request_is_401_not_500():
 
 def test_stored_hash_replaces_the_legacy_password(tmp_path, monkeypatch):
     monkeypatch.setenv(password.ENV_VAR, str(tmp_path / "app_password.json"))
-    password.set_password("4321")
+    password.set_password("87654321")
     client = _client(auth_password="plain-secret", auth_token="tok-abc")
-    assert client.post("/api/login", json={"password": "4321"}).json() == {"token": "tok-abc"}
+    assert client.post("/api/login", json={"password": "87654321"}).json() == {"token": "tok-abc"}
     assert client.post("/api/login", json={"password": "plain-secret"}).status_code == 401
