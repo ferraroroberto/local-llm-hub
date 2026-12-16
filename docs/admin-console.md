@@ -221,6 +221,10 @@ peer-dependent feature — proxy failover, remote stats, SSH ops, Wake-on-LAN,
 RDP — simply stays inert, which is the correct behaviour for a single-machine
 install. Restart the hub to pick up an edit, same as `models.yaml`.
 
+A missing file logs a warning when `models.yaml` declares more than one host, because anything measured without it covers this machine only.
+
+**Git worktrees.** A linked worktree has no copy of the file, so its hub reads the primary checkout's, and its own copy wins when present. A worktree hub sees the same peers but never converges them: the fleet reconcile loop acts on its own machine only and the config drift sync stays off. A dormant switch flipped there is saved to the worktree's own copy, never into the primary's.
+
 **Dormant machines.** A machine that is off on purpose (broken, unused
 for months) would otherwise sit in the Machines list as a red *offline* forever.
 Mark it **dormant** in **Settings › Machines**: one switch per peer, saved at

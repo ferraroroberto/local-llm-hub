@@ -711,7 +711,7 @@ def set_host_dormant(host_id: str, dormant: bool) -> bool:
     from ruamel.yaml.error import YAMLError
 
     from .atomic_write import atomic_write_text
-    from .host_profile import machines_path
+    from .host_profile import local_machines_path, machines_path
 
     if not isinstance(dormant, bool):
         raise ConfigWriteError("dormant must be true or false", 400)
@@ -724,12 +724,13 @@ def set_host_dormant(host_id: str, dormant: bool) -> bool:
     yaml = YAML()
     yaml.preserve_quotes = True
     yaml.width = 2 ** 16
-    path = machines_path()
+    # A linked worktree reads the primary's overlay but writes its own copy.
+    source, path = machines_path(), local_machines_path()
     with _overlay_lock:
         try:
-            data = yaml.load(path.read_text(encoding="utf-8")) if path.exists() else None
+            data = yaml.load(source.read_text(encoding="utf-8")) if source.exists() else None
         except (OSError, YAMLError) as exc:
-            raise ConfigWriteError(f"{path.name} is unreadable: {exc}", 409) from exc
+            raise ConfigWriteError(f"{source.name} is unreadable: {exc}", 409) from exc
         if data is None:
             data = CommentedMap()
         if not isinstance(data, CommentedMap):
@@ -779,11 +780,13 @@ _DRIFT_BOOT_DELAY_S = 120
 async def config_drift_sync_loop() -> None:
     """Write-host only: poll hub peers' ``/admin/api/version`` for their
     ``config_sha`` and fire the sync (git pull + hub restart) at any
-    peer whose models.yaml lags this host's."""
-    if not is_write_host():
+    peer whose models.yaml lags this host's. Never from a linked worktree,
+    whose branch config is not what the fleet runs."""
+    from .host_profile import get_host, hub_port, primary_checkout
+
+    if not is_write_host() or primary_checkout() is not None:
         return
     from .fleet import remote_bootstrap, remote_stats
-    from .host_profile import get_host, hub_port
     from .http_client import get_async_client
     from .model_registry import hub_peer_ids
 
