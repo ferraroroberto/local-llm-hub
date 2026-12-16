@@ -66,12 +66,23 @@ function Stop-Session {
 # The hub reads this from the saved sidecar: a file captured before the kernel providers were added can
 # only speak for user-mode sockets, so it never reads as "no burst".
 $Capture = 'kernel'
+# A restart whose provider update fails leaves an AFD-only session, and the next event's save then holds
+# no kernel events; each retry starts again from a stopped session.
+$StartAttempts = 3
 
-function Start-Session([string]$dir) {
-    $live = Join-Path $dir 'live.etl'
-    & $Logman start $Session -ets -o $live -mode Circular -max $MaxMB -bs 1024 -nb 32 128 `
-        -p 'Microsoft-Windows-Winsock-AFD' 0x4 4
-    if ($LASTEXITCODE -ne 0) { throw "logman start exited $LASTEXITCODE" }
+function Write-SaveLog([string]$dir, [string]$line) {
+    # The SYSTEM task has no console: a failed restart is diagnosable only from this file.
+    $stamp = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    Add-Content -LiteralPath (Join-Path $dir 'save.log') -Value "$stamp $line" -Encoding ASCII `
+        -ErrorAction SilentlyContinue
+}
+
+function Start-SessionOnce([string]$live) {
+    # The failing step and its output, or $null once every provider is on the session.
+    $ErrorActionPreference = 'Continue'
+    $out = & $Logman start $Session -ets -o $live -mode Circular -max $MaxMB -bs 1024 -nb 32 128 `
+        -p 'Microsoft-Windows-Winsock-AFD' 0x4 4 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) { return "logman start exited $LASTEXITCODE`: $($out.Trim())" }
     # AFD sees only user-mode sockets. TCPIP keywords 0x1 (endpoint), 0x8 (bind), 0x80 (diagnosis) and
     # 0x400000000 (connect path) log the transport's own port acquire, release and failure events for
     # every caller, kernel and WSK clients included. WinNAT keywords 0x2 (binding), 0x8 (configuration),
@@ -83,11 +94,32 @@ function Start-Session([string]$dir) {
         @('Microsoft-Windows-Host-Network-Service', '0xE000000000000000')
     )
     foreach ($p in $providers) {
-        & $Logman update trace $Session -ets -p $p[0] $p[1] 4
-        if ($LASTEXITCODE -ne 0) { throw "logman update ($($p[0])) exited $LASTEXITCODE" }
+        $out = & $Logman update trace $Session -ets -p $p[0] $p[1] 4 2>&1 | Out-String
+        if ($LASTEXITCODE -ne 0) { return "logman update ($($p[0])) exited $LASTEXITCODE`: $($out.Trim())" }
     }
-    @{ capture = $Capture; started_at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000.0 } |
+    return $null
+}
+
+function Start-Session([string]$dir) {
+    # True once the session runs with every provider. On failure the last attempt's session stays up
+    # (AFD alone is better than nothing) and live.json records a null capture, so the hub reads that
+    # save as a lost kernel trace rather than as "no burst".
+    $live = Join-Path $dir 'live.etl'
+    $failure = $null
+    for ($attempt = 1; $attempt -le $StartAttempts; $attempt++) {
+        if ($attempt -gt 1) {
+            Stop-Session
+            Start-Sleep -Seconds 2
+        }
+        $failure = Start-SessionOnce $live
+        if (-not $failure) { break }
+        Write-SaveLog $dir "start attempt $attempt of $StartAttempts failed: $failure"
+    }
+    $capture = if ($failure) { $null } else { $Capture }
+    @{ capture = $capture; started_at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000.0 } |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir 'live.json') -Encoding UTF8
+    Write-SaveLog $dir $(if ($failure) { 'session restarted without its kernel providers' } else { "session started, capture $Capture" })
+    return -not $failure
 }
 
 function Get-ExcludedRanges([string]$protocol) {
@@ -115,7 +147,8 @@ function Save-Trace([string]$dir) {
             Set-Content -LiteralPath (Join-Path $dir "trace-$stamp.json") -Encoding UTF8
     }
     # Restart first, so the next burst is covered even if pruning fails.
-    if (Test-Path (Join-Path $dir 'armed.json')) { Start-Session $dir }
+    $started = $true
+    if (Test-Path (Join-Path $dir 'armed.json')) { $started = Start-Session $dir }
     # A file the hub is reading right now cannot be removed; the next save prunes it.
     Get-ChildItem -LiteralPath $dir -Filter 'trace-*.etl' | Sort-Object Name -Descending |
         Select-Object -Skip $Keep | ForEach-Object {
@@ -123,6 +156,8 @@ function Save-Trace([string]$dir) {
             Remove-Item -LiteralPath ([IO.Path]::ChangeExtension($_.FullName, '.json')) -Force `
                 -ErrorAction SilentlyContinue
         }
+    # A non-zero result keeps a degraded restart visible in the task's history.
+    if (-not $started) { throw 'The trace session restarted without its kernel providers; see save.log.' }
 }
 
 function Register-SaveTask([string]$dir) {
@@ -158,7 +193,7 @@ if ($Arm) {
     @{ armed_at = $armedAt; session = $Session; task = $TaskName; max_mb = $MaxMB } |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir 'armed.json') -Encoding UTF8
     Stop-Session
-    Start-Session $dir
+    if (-not (Start-Session $dir)) { throw "The trace session started without its kernel providers; see $dir\save.log." }
     Register-SaveTask $dir
     Write-Host "Armed: session $Session ($MaxMB MB circular), task $TaskName, traces in $dir"
     & $Logman query $Session -ets
