@@ -153,7 +153,8 @@ local-llm-hub/
 │   │   ├── digest.py                 #   weekly usage digest + per-agent budget alert to Telegram (loop + `python -m src.usage.digest`)
 │   │   ├── copilot_usage.py          #   host-side GitHub Copilot usage parser
 │   │   ├── copilot_billing.py        #   GitHub Copilot billing-API daily credits poller
-│   │   └── agentsview_usage.py       #   usage records from the optional external AgentsView service
+│   │   ├── agentsview_usage.py       #   usage records from the optional external AgentsView service
+│   │   └── gemini_project_prune.py   #   drops dead temp folders from the Gemini project list AgentsView reads
 │   ├── server_lifecycle.py   # startup/shutdown wiring + background resource sampler
 │   ├── chat_translation.py   # request/response schemas, content-block extraction,
 │   │                         #   prompt flattening, per-backend dispatch

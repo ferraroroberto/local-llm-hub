@@ -64,6 +64,27 @@ itself.**
   Steady-state restarts come up in seconds, then a file watcher + 15-min
   sweep keep the index fresh — the hub never shells out to sync it.
 
+## One instance, and its idle CPU
+
+- **One server is several processes.** The venv console script, the venv
+  interpreter redirector, Python and the `agentsview` binary form a single
+  launch chain with one listener. A second `agentsview serve` on the same data
+  directory is refused while the first is still syncing, and reports
+  `already running` once it serves.
+- **The start log names the checkout.** Each hub start logs the checkout and the
+  executable AgentsView is started from, or is already serving from.
+- **Dead temp folders cost CPU.** AgentsView resolves every folder listed in
+  Gemini's `projects.json` on each discovery pass, and folders it cannot watch
+  are re-polled every 2 minutes. For a deleted folder, AgentsView 0.37.x
+  scans every sibling under the nearest existing parent, so a few deleted temp
+  folders under a crowded temp directory keep a core busy without pause. Before
+  starting (or finding) AgentsView, the hub removes entries that point at a
+  vanished temp folder (`src/usage/gemini_project_prune.py`, honouring
+  `GEMINI_DIR`).
+- **Upgrading rebuilds the index.** Newer AgentsView releases cap that sibling
+  scan, but they also carry a newer data version, so the first start after an
+  upgrade re-syncs the whole session database.
+
 ## How it behaves
 
 - **Never on the request path.** `src/usage/agentsview_usage.py` keeps an in-memory
