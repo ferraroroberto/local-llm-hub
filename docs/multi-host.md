@@ -188,6 +188,8 @@ the single source. Moving a model is a `models.yaml` edit
 (the Models-tab placement cards / swap-model), which the config-write
 pipeline commits and syncs to every satellite.
 
+A hub run from a linked git worktree converges only its own machine ([admin-console.md](admin-console.md#machine-identity--configmachineslocalyaml)).
+
 A background **reconcile loop** (`src/fleet/fleet_reconcile.py`, wired in
 `server_lifecycle.py`) converges the fleet to the derived state on boot and
 every ~5 min (`LOCAL_LLM_HUB_FLEET_RECONCILE_INTERVAL_S`). For each host with

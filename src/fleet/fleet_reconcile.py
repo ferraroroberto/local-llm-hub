@@ -221,17 +221,24 @@ async def reconcile_once() -> Dict[str, Any]:
     ``models.yaml`` edit (``startup: on_demand`` / a chain move), not this
     loop's job. A host with an empty desired set is omitted from the derived
     placement entirely: no models to run means no reason to wake it.
+
+    A hub run from a linked worktree converges only its own machine: a branch's
+    placement must not wake, sync or start anything on a peer.
     """
-    from ..host_profile import get_host
+    from ..host_profile import get_host, primary_checkout
     from ..host_profile import resolve as resolve_host
     from ..model_registry import desired_placement
     from . import fleet_maintenance
 
     placement = desired_placement()
     active_id = resolve_host().id
+    in_worktree = primary_checkout() is not None
     results: Dict[str, Any] = {}
     for host_id, desired in placement.items():
         if not desired:
+            continue
+        if in_worktree and host_id != active_id:
+            results[host_id] = {"worktree": True, "reachable": None}
             continue
         profile = get_host(host_id)
         if profile is not None and profile.dormant and host_id != active_id:

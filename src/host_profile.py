@@ -20,6 +20,9 @@ already uses for ``config/machine_specs.yaml`` and ``config/webapp_config.json``
 The overlay is optional by design: a fresh clone without one boots fine and
 every peer-dependent feature simply stays inert (all five fields are
 ``Optional`` on ``HostProfile``, and ``can_ssh`` already degrades to False).
+It warns, because a measurement taken without it silently covers one machine.
+A linked git worktree has no overlay of its own (git checks out tracked files
+only), so it reads the primary checkout's: see ``machines_path()``.
 
 The same overlay carries one non-identity field, ``dormant``: whether
 a machine is intentionally off is a fact about *this* operator's fleet, set
@@ -129,12 +132,52 @@ IDENTITY_FIELDS = ("address", "tailscale", "mac", "ssh_user", "rdp", "actions_ru
 OVERLAY_FIELDS = IDENTITY_FIELDS + ("dormant",)
 
 
-def machines_path() -> Path:
-    """Path to the gitignored identity overlay -- always a sibling of the
-    config actually in use, never a fixed constant. Tests that repoint
-    ``CONFIG_PATH`` at a temp file therefore get *that* directory's overlay
-    (usually none), never this machine's real one."""
+def primary_checkout() -> Optional[Path]:
+    """The primary checkout's root when the config in use belongs to a linked
+    git worktree, else ``None``.
+
+    Read from git's own marker files rather than by spawning git: a linked
+    worktree's ``.git`` is a file naming its git dir, whose ``commondir`` leads
+    back to the primary's ``.git``. A submodule has no ``commondir``.
+    """
+    if CONFIG_PATH.parent.name != "config":
+        return None
+    root = CONFIG_PATH.parent.parent
+    marker = root / ".git"
+    if not marker.is_file():
+        return None
+    try:
+        key, _, value = marker.read_text(encoding="utf-8").strip().partition(":")
+        if key != "gitdir":
+            return None
+        gitdir = root / value.strip()
+        back = (gitdir / "commondir").read_text(encoding="utf-8").strip()
+        common = (gitdir / back).resolve()
+    except OSError:
+        return None
+    return common.parent if common.name == ".git" else None
+
+
+def local_machines_path() -> Path:
+    """This checkout's own overlay, the only one ever written -- always a
+    sibling of the config actually in use, never a fixed constant. Tests that
+    repoint ``CONFIG_PATH`` at a temp file therefore get *that* directory's
+    overlay (usually none), never this machine's real one."""
     return CONFIG_PATH.parent / "machines.local.yaml"
+
+
+def machines_path() -> Path:
+    """The gitignored identity overlay to read: this checkout's own, else, in a
+    linked worktree, the primary checkout's."""
+    local = local_machines_path()
+    if local.exists():
+        return local
+    primary = primary_checkout()
+    if primary is not None:
+        borrowed = primary / "config" / local.name
+        if borrowed.exists():
+            return borrowed
+    return local
 
 
 def _merge_identity(data: Dict[str, Any]) -> Dict[str, Any]:
@@ -145,7 +188,15 @@ def _merge_identity(data: Dict[str, Any]) -> Dict[str, Any]:
     the hub booting."""
     path = machines_path()
     if not path.exists():
+        if len(data.get("hosts") or {}) > 1:
+            logger.warning(
+                "⚠️ %s is missing: no peer has an address, so peers are skipped "
+                "and anything measured here covers this machine only",
+                path,
+            )
         return data
+    if path != local_machines_path():
+        logger.info("ℹ️ linked worktree: reading machine identity from %s", path)
     try:
         overlay = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError) as exc:
