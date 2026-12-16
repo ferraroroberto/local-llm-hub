@@ -52,6 +52,14 @@ def test_schema_is_created_and_versioned(db):
     assert {"runs", "samples", "process_samples", "ports", "verdicts"} <= tables
 
 
+def test_add_column_refuses_a_pair_outside_the_migration_set(db):
+    with db.connect() as conn:
+        with pytest.raises(ValueError):
+            store._add_column(conn, "ports", "extra")
+        columns = {r[1] for r in conn.execute("PRAGMA table_info(ports)")}
+    assert "extra" not in columns
+
+
 def test_migration_is_idempotent(db):
     """Connecting repeatedly must not re-run the ladder or lose data."""
     run_id = _new_run(db)
