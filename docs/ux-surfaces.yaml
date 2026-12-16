@@ -1541,15 +1541,16 @@ surfaces:
       - Password in the Security group of Settings
     holds:
       - New password and Confirm fields, empty each time it opens
+      - the minimum length (8 characters) under New password
       - Save, disabled until both fields have text
       - a close button
     does:
-      - Save checks the two entries match, stores the hash the sign-in sheet accepts and reads Password saved, with Done
+      - Save checks the new password is long enough and the two entries match, stores the hash the sign-in sheet accepts and reads Password saved, with Done
       - the new password works at once, so Restart now never shows in the hub
       - closing by any path clears both fields
     states:
       - Saving… while the request is pending, with both fields read-only
-      - one inline line for entries that differ, a refused password, a signed-out caller, an unreachable hub or any other failure
+      - one inline line for a password that is too short, entries that differ, a refused password, a signed-out caller, an unreachable hub or any other failure
       - Esc and the close button do nothing while a save is pending
     why: the vendored security-settings component builds the sheet and stamps its own id
 

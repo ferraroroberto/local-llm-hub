@@ -36,8 +36,9 @@ SYSTEM_DRIVE = re.compile(
 )
 #: A bare drive root (`"C:\\"`) anchors a walk of the filesystem; it names no data location.
 DRIVE_ROOT = re.compile(r"[A-Za-z]:[\\/]?\Z")
-#: The one folder a password input may live in: the vendored sign-in component, wherever it was copied.
-SIGN_IN_DIR = "_vendored/sign-in"
+#: The folders a password input may live in, wherever an app copied them: the vendored sign-in
+#: sheet (the password asked for) and the Security settings sheet (the password set).
+PASSWORD_DIRS = ("_vendored/sign-in", "_vendored/security-settings")
 CHIP_CLASS_RULE = "chip-class"
 #: Where a copy of the vendored toggle chip sits: only a repo that carries one owes it the class name.
 CHIP_STYLESHEET = "_vendored/chip/chip.css"
@@ -221,6 +222,56 @@ def browser_loop_hits(tree: ast.Module, rules: frozenset[str]) -> list[tuple[ast
     if BROWSER_LOOP_RULE in rules:
         walker.visit(tree)
     return walker.hits
+
+
+SLEEP_POLL_RULE = "sleep-poll"
+_SLEEPS = frozenset({"time.sleep", "asyncio.sleep", "anyio.sleep"})
+
+
+def _each_pass(loop: ast.For | ast.AsyncFor | ast.While) -> list[ast.AST]:
+    """The nodes a loop runs on every pass: its body and a `while`'s test, not into a function defined there."""
+    found: list[ast.AST] = []
+    todo: list[ast.AST] = [*loop.body, *([loop.test] if isinstance(loop, ast.While) else [])]
+    while todo:
+        node = todo.pop()
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+            found.append(node)
+            todo.extend(ast.iter_child_nodes(node))
+    return found
+
+
+def sleep_poll_hits(tree: ast.Module, rules: frozenset[str]) -> list[tuple[ast.AST, str, str]]:
+    """`(node, rule, message)` for every sleep in a wait loop, when the rule is on.
+
+    A loop waits when it can end on what it finds: a `while` with a real test, or a `break` or
+    `return` inside. A loop that only paces itself (a fake producer, a ticker) is not one.
+    """
+    if SLEEP_POLL_RULE not in rules:
+        return []
+    aliases: dict[str, str] = {}  # local name -> `module` or `module.sleep`
+    loops: list[ast.For | ast.AsyncFor | ast.While] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            aliases.update({a.asname or a.name: a.name for a in node.names})
+        elif isinstance(node, ast.ImportFrom):
+            aliases.update({a.asname or a.name: f"{node.module}.{a.name}" for a in node.names})
+        elif isinstance(node, (ast.For, ast.AsyncFor, ast.While)):
+            loops.append(node)
+    found: dict[int, tuple[ast.Call, str]] = {}  # by id: a sleep in nested loops is one hit
+    for loop in loops:
+        body = _each_pass(loop)
+        tested = isinstance(loop, ast.While) and not isinstance(loop.test, ast.Constant)
+        if not tested and not any(isinstance(n, (ast.Break, ast.Return)) for n in body):
+            continue
+        for node in body:
+            if isinstance(node, ast.Call):
+                head, dot, rest = _dotted(node.func).partition(".")
+                name = aliases.get(head, "") + dot + rest
+                if name in _SLEEPS:
+                    found[id(node)] = (node, name)
+    return [(node, SLEEP_POLL_RULE, f"`{name}(...)` in a wait loop polls for the work; join its own handle "
+                                    "(tests/background/_join_background.py)")
+            for node, name in sorted(found.values(), key=lambda item: item[0].lineno)]
 
 
 HOST_IDENTITY_RULE = "host-identity"
@@ -457,9 +508,38 @@ def path_sep_hits(tree: ast.Module, rules: frozenset[str]) -> list[tuple[ast.AST
     return walker.hits
 
 
+CONSTANT_GETTER_RULE = "no-constant-getter"
+
+
+def constant_getter_hits(tree: ast.Module, rules: frozenset[str]) -> list[tuple[ast.AST, str, str]]:
+    """A `get_*` function that takes arguments, reads none of them and returns only literals.
+
+    Its signature says the answer depends on the input while its body cannot: a magic constant hidden behind
+    a lookup-shaped name, so its reason is never written. A parameterless getter is a plain accessor.
+    """
+    if CONSTANT_GETTER_RULE not in rules:
+        return []
+    found: list[tuple[ast.AST, str, str]] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or not node.name.lstrip("_").startswith("get_"):
+            continue
+        args = node.args
+        params = {a.arg for a in (*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg) if a}
+        params -= {"self", "cls"}
+        body = [child for stmt in node.body for child in ast.walk(stmt)]
+        read = {n.id for n in body if isinstance(n, ast.Name)}
+        returned = [n.value for n in body if isinstance(n, ast.Return) and n.value is not None]
+        if params and returned and not params & read and all(isinstance(v, ast.Constant) for v in returned):
+            found.append((node, CONSTANT_GETTER_RULE,
+                          f"`{node.name}` ignores its arguments and returns only literals; name the value as a "
+                          "constant with its reason, or do the lookup"))
+    return found
+
+
 def tree_hits(tree: ast.Module, rules: frozenset[str]) -> list[tuple[ast.AST, str, str]]:
     """The hits of every rule here that reads a whole module's syntax tree."""
-    return [*browser_loop_hits(tree, rules), *host_identity_hits(tree, rules), *path_sep_hits(tree, rules)]
+    return [*browser_loop_hits(tree, rules), *sleep_poll_hits(tree, rules), *host_identity_hits(tree, rules),
+            *path_sep_hits(tree, rules), *constant_getter_hits(tree, rules)]
 
 
 #: The vendored lock-out module's name, wherever the app copied it.
@@ -531,13 +611,13 @@ def web_file_rules(path: str, rules: set[str]) -> set[str]:
     """The web rules one web file is held to.
 
     A stylesheet owes `chip-class` alone (never a vendored or minified one: not the app's own names);
-    markup and scripts owe the others, and the sign-in component its own password field.
+    markup and scripts owe the others, and the password components their own password fields.
     """
     if path.lower().endswith(".css"):
         foreign = "_vendored" in path.split("/") or path.lower().endswith(".min.css")
         return set() if foreign else rules & {CHIP_CLASS_RULE}
     rules = rules - {CHIP_CLASS_RULE}
-    if path.startswith(SIGN_IN_DIR + "/") or f"/{SIGN_IN_DIR}/" in path:
+    if any(path.startswith(folder + "/") or f"/{folder}/" in path for folder in PASSWORD_DIRS):
         rules.discard("password-input-vendored")
     return rules
 
@@ -616,7 +696,8 @@ def password_findings(source: bytes | str, rules: frozenset[str]) -> list[tuple[
     hits = []
     for number, line in enumerate(lines, start=1):
         if _PASSWORD_INPUT.search(line) and not _web_marked("password-input-vendored", lines, number):
-            hits.append((number, f"password input outside the vendored sign-in component ({SIGN_IN_DIR}/)"))
+            hits.append((number, "password input outside the vendored password components ("
+                                 + ", ".join(f"{folder}/" for folder in PASSWORD_DIRS) + ")"))
     return hits
 
 

@@ -20,11 +20,10 @@ The rules (each one quotes its global-instruction line in docs/conventions-ratch
     instructions mandate absolute system binaries;
   * `secret-compare` -- a `hmac.compare_digest` / `secrets.compare_digest` call
     outside the repo's declared helper (`secret_helpers`);
-  * `git-wrapper` -- a spawn whose program is literally `git` outside the
-    repo's declared wrapper (`git_wrappers`);
+  * `git-wrapper` -- a spawn whose program is literally `git` outside the repo's declared wrapper (`git_wrappers`);
   * `password-input-vendored` -- a password input (`type="password"` or a JS spelling of it)
-    in a web file (`WEB_SUFFIXES` bar `.css`, never `.py`) outside a `_vendored/sign-in/`
-    folder: every app's sign-in goes through the one vendored component;
+    in a web file (`WEB_SUFFIXES` bar `.css`, never `.py`) outside a `_vendored/sign-in/` or
+    `_vendored/security-settings/` folder: every app asks for and sets its password through them;
   * `nav-standalone-head` -- a web page linking the vendored nav's `nav-tabs.css`
     without its `viewport-fit=auto` + `black-translucent` page head;
   * `chip-class` -- in a repo carrying the vendored `chip`, a stylesheet selector starting at `.chip`;
@@ -49,7 +48,9 @@ The rules (each one quotes its global-instruction line in docs/conventions-ratch
     built in and the helper read from `secret_helpers` / `git_wrappers`. A method on an
     instance (`conn.replace`) is not seen;
   * `browser-per-iteration` -- a Playwright browser or context opened inside a loop body;
+  * `no-constant-getter` -- a `get_*` function that takes arguments, reads none and returns only literals;
   * `path-sep` -- a path a regex parsed (a `.bat`'s `scripts\\run.py`) joined with its backslashes kept;
+  * `sleep-poll` -- a sleep in a test's wait loop (a `while` test, `break` or `return`): join the work instead;
   * `host-identity` -- a test reading the real account name or home folder (`getpass.getuser()`,
     `os.getlogin()`, `pwd.getpw*`, `Path.home()`, `expanduser` on a `~` path, or `USERNAME`/`HOME`/...
     through `os.environ[...]`, `os.environ.get` or `os.getenv`); checked in test modules only, because
@@ -63,7 +64,7 @@ The rules (each one quotes its global-instruction line in docs/conventions-ratch
     images and uploads) unignored; about the repo too, so no exempt marker.
 
 Test modules (and every file under a `tests/` or `test/` folder) are skipped by every rule except
-`no-window` and `browser-per-iteration`; `host-identity` reads only them. A single call keeps its exception
+`no-window` and `browser-per-iteration`; `sleep-poll` and `host-identity` read only them. A single call keeps its exception
 with a `# <rule>-exempt: <reason>` comment on its own lines or in the comment block right above it (in a
 web file `<!-- ... -->`, `// ...` or `/* ... */`); a marker with no reason exempts nothing.
 
@@ -175,12 +176,12 @@ GIT_TIMEOUT_S = 120
 
 RULES = ("no-window", "logging-not-print", "no-drive-path", "secret-compare", "git-wrapper",
          "password-input-vendored", "nav-standalone-head", "chip-class", "login-lockout", "no-pwsh-stub",
-         "must-use", "subprocess-timeout", "browser-per-iteration", "path-sep", "host-identity", "state-literal", "state-set-repeat", "state-write",
-         "env-ignored", "launcher-tmp-ignored", "hub-client-id")
+         "must-use", "subprocess-timeout", "browser-per-iteration", "sleep-poll", "path-sep", "host-identity", "state-literal", "state-set-repeat", "state-write",
+         "env-ignored", "launcher-tmp-ignored", "hub-client-id", "no-constant-getter")
 #: The rules a test module is held to; fixtures legitimately spell drive paths, raw compares and raw git.
 TEST_RULES = frozenset({"no-window", "browser-per-iteration"})
-#: The rules only a test module is held to: app code reads the real host on purpose.
-TEST_ONLY_RULES = frozenset({"host-identity"})
+#: The rules only a test module is held to: app code reads the real host, and paces its loops, on purpose.
+TEST_ONLY_RULES = frozenset({"host-identity", "sleep-poll"})
 #: The rules read from web files rather than Python source.
 WEB_RULES = frozenset({"password-input-vendored", "nav-standalone-head", "chip-class"})
 WEB_SUFFIXES = (".html", ".htm", ".js", ".mjs", ".cjs", ".ts", ".jsx", ".tsx", ".vue", ".svelte",

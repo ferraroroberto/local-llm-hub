@@ -536,6 +536,20 @@ def count_tree(root: Path, cfg: Config, vendored: tuple[str, ...]) -> Scan:
     return Scan(found, readme_size)
 
 
+def own_markdown(root: Path) -> list[str]:
+    """The repo's own Markdown: every `.md` git lists, minus the `[vendored]` copies.
+
+    For a docs guard an adopter writes itself: a vendored doc is the publisher's
+    text and cannot be edited there, so no local rule judges it. Independent of
+    the `[docs_ratchet]` table.
+    """
+    vendored = vendored_dests((root / ".fleet.toml").read_text(encoding="utf-8"))
+    return [
+        path for path in tracked_files(root)
+        if path.lower().endswith(".md") and not any(_under(path, d) for d in vendored) and (root / path).is_file()
+    ]
+
+
 def current_entries(scan: Scan, cfg: Config) -> dict[str, Entry]:
     """What the baseline would record for this tree: files with markers, and an over-budget README."""
     entries = {path: Entry(len(found)) for path, found in scan.markers.items()}
