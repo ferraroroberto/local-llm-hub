@@ -145,3 +145,7 @@ config/*.bak-*
 # Per-machine health-watch overrides (e.g. docker_disk.vhdx_path), merged over
 # config/health_watch.json.
 config/health_watch.local.json
+
+# The UX surface map page is generated from docs/ux-surfaces.yaml, never committed
+# (scripts/ux_surface_map.py writes it).
+docs/ux-surface-map.md
