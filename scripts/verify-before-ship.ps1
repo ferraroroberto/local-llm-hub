@@ -57,9 +57,9 @@
 #      never routed; exit 3 (a file that cannot be read or closed) fails.
 #   10d. ux surface ratchet: no surface root without a `data-surface` id, id without an
 #      entry in docs/ux-surfaces.yaml, entry no element carries, id on two surfaces, link to
-#      no entry, or docs/ux-surface-map.md page that is not what the map generates, beyond
-#      .ux-surface-ratchet-baseline.json. Whole tree, never routed; exit 3 (a file that
-#      cannot be read or closed) fails.
+#      no entry, beyond .ux-surface-ratchet-baseline.json; also a map that does not
+#      render, and a change that commits the generated docs/ux-surface-map.md. Whole
+#      tree, never routed; exit 3 (a file that cannot be read or closed) fails.
 #   10e. request budget ratchet: no fixed-rate browser poll that reaches the server, poll
 #      under 2 s, undeclared fast server loop, directory walk in a request handler, submit
 #      to the shared default pool, or missing request-timing middleware beyond

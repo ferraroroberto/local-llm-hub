@@ -1,12 +1,12 @@
-# UX surface map: the single source for docs/ux-surface-map.md.
+# UX surface map: the single source. The readable page is generated from it and never committed.
 #
 # Every screen, drill-in, menu, sheet, dialog, popover, Settings row, state, gesture and key a person can
 # reach in the hub's admin app, one entry per surface. The convention is project-scaffolding's
-# docs/ux-surface-map.md. Edit this file, never the generated page; then run
-# `python scripts/ux_surface_map.py`.
+# docs/ux-surface-map.md. Edit this file, never the generated page; to read the
+# diagrams, run `python scripts/ux_surface_map.py`.
 #
 # A change that adds, removes, renames or reshapes a user-visible surface updates its entry here in the same
-# change, adds or removes the matching `data-surface` attribute in the code, and regenerates the page.
+# change, and adds or removes the matching `data-surface` attribute in the code.
 
 app: local-llm-hub admin
 

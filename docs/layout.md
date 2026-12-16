@@ -316,7 +316,7 @@ local-llm-hub/
 │   ├── instruction_ratchet.py    # vendored from project-scaffolding: fails on a NEW prompt-audit rule hit or size-cap breach in CLAUDE.md / AGENTS.md / skills
 │   ├── doc_refs_ratchet.py       # vendored from project-scaffolding: fails on a NEW doc reference to a repo path, module, relative link or loopback port that does not exist
 │   ├── ux_surface_ratchet.py     # vendored from project-scaffolding: fails on a NEW surface root without a `data-surface` id, an id with no map entry, a stale or duplicate entry, a dangling link or a stale generated page
-│   ├── ux_surface_map.py         #   vendored: reads docs/ux-surfaces.yaml and generates docs/ux-surface-map.md
+│   ├── ux_surface_map.py         #   vendored: reads docs/ux-surfaces.yaml, generates its never-committed page
 │   ├── design_lint_ratchet.py    # vendored: fails on a new design contract finding or an in-app edit of a vendored UI file
 │   ├── request_budget_ratchet.py # vendored from project-scaffolding: fails on a NEW fixed-rate poll, sub-2 s poll, undeclared fast server loop, handler directory walk, default-pool submit or missing timing middleware
 │   ├── request_budget_scan.py    #   vendored: the JS and Python readers it loads
@@ -383,7 +383,6 @@ local-llm-hub/
     ├── limitations.md            # intentional limits of the hub
     ├── layout.md                 # this file
     ├── ux-surfaces.yaml          # the UX surface map: every surface of the admin app, one entry each (the single source)
-    ├── ux-surface-map.md         # generated from ux-surfaces.yaml by scripts/ux_surface_map.py, never edited by hand
     ├── architecture.mmd          # hand-authored internal-structure diagram (CLAUDE.md-bound, same-PR upkeep)
     ├── model-comparison.md       # per-model specs, quantisation, docs links
     ├── diagnostics.md            # on-demand machine diagnostics
