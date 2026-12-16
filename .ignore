@@ -16,6 +16,7 @@
 /app_web/static/_vendored/page-foot
 /app_web/static/_vendored/poll
 /app_web/static/_vendored/row-menu
+/app_web/static/_vendored/security-settings
 /app_web/static/_vendored/segmented
 /app_web/static/_vendored/select-native
 /app_web/static/_vendored/settings-group
@@ -98,6 +99,7 @@
 /src/restart_check.py
 /src/runtime_data.py
 /src/schema_routes.py
+/src/security_routes.py
 /src/self_restart.py
 /src/usage_log.py
 /tests/background/_join_background.py
