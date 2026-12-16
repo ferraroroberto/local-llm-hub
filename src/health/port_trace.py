@@ -38,7 +38,17 @@ import xml.etree.ElementTree as ET
 from calendar import timegm
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple, Union
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    List,
+    NamedTuple,
+    Optional,
+    Sequence,
+    Tuple,
+    Union,
+)
 
 from ..no_window import NO_WINDOW
 from .port_probe import EVENT_NS, parse_system_time
