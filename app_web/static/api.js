@@ -388,7 +388,7 @@ export function renderTable(table, emptyEl, rows, cellsFn) {
 export function fmtCost(n) {
   if (!n) return '';
   if (n < 0.01) return '≈ <$0.01';
-  if (n >= 1000) return '≈ $' + Math.round(n).toLocaleString();
+  if (n >= 1000) return '≈ $' + Math.round(n).toLocaleString('en-US');
   return '≈ $' + n.toFixed(2);
 }
 

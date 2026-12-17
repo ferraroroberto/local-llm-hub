@@ -963,7 +963,7 @@ function setFreshness(text) {
 
 function fmtNum(n) {
   if (n === undefined || n === null) return '—';
-  return Number(n).toLocaleString();
+  return Number(n).toLocaleString('en-US'); // pinned like fmtTok: one card set, one separator rule
 }
 
 /* Billed input = net new input plus cache creation (both metered); shared by
