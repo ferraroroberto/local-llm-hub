@@ -929,6 +929,10 @@ models:
     host: mac-mini-m4  # owning host — cross-enabled on tower below
     port: 8098
     aliases: ["parakeet"]
+    # Parakeet auto-detects the spoken language and takes no hint, so an
+    # explicit `language` other than these skips it on the role path (to
+    # whisper, which honours any) and is refused for model=parakeet.
+    languages: [en]
     # Unified-memory footprint on the Mac while serving one transcription,
     # measured with `footprint` (~684 MB): ~45 MB server + ~32 MB worker + ~607 MB
     # CoreML weights held as ANE-owned "neural" memory. Process RSS (~157 MB)

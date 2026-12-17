@@ -128,6 +128,13 @@ class Model:
     # ``None`` means "use the workflow builder's default".
     image_steps: Optional[int] = None
     image_guidance: Optional[float] = None
+    # For a transcription row: the explicit ``language`` hints it can honour,
+    # as lowercase ISO-639-1 codes. Empty means any (whisper takes the hint).
+    # A backend that auto-detects and ignores the hint lists only what its
+    # detection is trusted for, so a request it cannot honour is routed past
+    # it (``src.audio.language_routing``) instead of answered in the wrong
+    # language.
+    languages: List[str] = field(default_factory=list)
 
     @property
     def host_chain(self) -> List[str]:
@@ -238,6 +245,7 @@ def _row_to_model(model_id: str, row: Dict) -> Model:
         image_guidance=(
             float(row["image_guidance"]) if row.get("image_guidance") is not None else None
         ),
+        languages=[str(x).strip().lower() for x in (row.get("languages") or []) if str(x).strip()],
     )
 
 
