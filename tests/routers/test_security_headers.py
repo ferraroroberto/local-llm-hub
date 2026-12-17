@@ -2,16 +2,12 @@
 
 from __future__ import annotations
 
-import os
+from fastapi import FastAPI
+from fastapi.responses import PlainTextResponse
+from fastapi.testclient import TestClient
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
-
-from fastapi import FastAPI  # noqa: E402
-from fastapi.responses import PlainTextResponse  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-
-from src import server as server_mod  # noqa: E402
-from src.routes.security_headers import SECURITY_HEADERS, SecurityHeadersMiddleware  # noqa: E402
+from src import server as server_mod
+from src.routes.security_headers import SECURITY_HEADERS, SecurityHeadersMiddleware
 
 
 def _assert_hardened(resp) -> None:
