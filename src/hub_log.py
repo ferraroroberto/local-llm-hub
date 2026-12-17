@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import threading
 from collections import deque
 from typing import Deque, List
@@ -39,6 +40,40 @@ _POLLING_NOISE_PATHS = (
     "/admin/api/healthz",
     "/admin/api/playground/models",
 )
+
+
+# Query parameters that carry a credential. The admin SPA's EventSource
+# streams and bookmarked admin URLs authenticate with ``?token=`` (a browser
+# EventSource cannot set headers), so uvicorn's access line would otherwise
+# write the bearer token into the Hub tab ring and any file stdout lands in.
+_CREDENTIAL_QUERY_RE = re.compile(
+    r"([?&](?:token|api_key|apikey|key|password)=)[^&#\s\"]*", re.IGNORECASE
+)
+REDACTED = "<redacted>"
+
+
+def redact_credentials(text: str) -> str:
+    """``text`` with every credential query value replaced by ``<redacted>``."""
+    return _CREDENTIAL_QUERY_RE.sub(r"\g<1>" + REDACTED, text)
+
+
+class CredentialRedactFilter(logging.Filter):
+    """Rewrite credential query values in a record before any handler formats it.
+
+    Attached to the ``uvicorn.access`` logger itself, so it runs once per
+    record for every handler — uvicorn's stdout handler and :data:`HUB_LOG`
+    alike. uvicorn passes the request path as a ``%s`` argument, so the
+    arguments are rewritten as well as the message template.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.msg, str):
+            record.msg = redact_credentials(record.msg)
+        if isinstance(record.args, tuple):
+            record.args = tuple(
+                redact_credentials(a) if isinstance(a, str) else a for a in record.args
+            )
+        return True
 
 
 def _is_polling_noise(msg: str) -> bool:
@@ -116,3 +151,7 @@ def install_root_handler() -> None:
         lg = logging.getLogger(name)
         if HUB_LOG not in lg.handlers:
             lg.addHandler(HUB_LOG)
+
+    access = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, CredentialRedactFilter) for f in access.filters):
+        access.addFilter(CredentialRedactFilter())
