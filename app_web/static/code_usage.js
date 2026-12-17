@@ -961,12 +961,9 @@ function setFreshness(text) {
   if (els.cldFreshness) els.cldFreshness.textContent = text;
 }
 
-/* Pinned to en-US like fmtTok (api.js): the counters sit beside token figures,
- * and one card set must not mix "233.445" with "41,564.0M" on a non-English
- * browser locale. */
 function fmtNum(n) {
   if (n === undefined || n === null) return '—';
-  return Number(n).toLocaleString('en-US');
+  return Number(n).toLocaleString('en-US'); // pinned like fmtTok: one card set, one separator rule
 }
 
 /* Billed input = net new input plus cache creation (both metered); shared by
