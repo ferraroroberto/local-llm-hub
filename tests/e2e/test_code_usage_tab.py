@@ -187,9 +187,8 @@ def _the_usage_cards_read_as_one_aligned_set(page, admin_url):
     assert page.inner_text("#cldInputTok") == "41,564.0M"
     assert page.inner_text("#cldOutputTok") == "2,323.7M"
     assert page.inner_text("#cldCacheRead") == "981.2M"
-    # The total cost leads the figures: input + output + cache reads. (fmtCost
-    # groups with the browser locale, which may print no separator.)
-    assert page.inner_text("#cldTotalCost").replace(",", "").replace(".", "") == "≈ $1644"
+    # The total cost leads the figures: input + output + cache reads.
+    assert page.inner_text("#cldTotalCost") == "≈ $1,644"
 
     # The requests card has no cost, so its cost line is empty; the line keeps its
     # height with a zero-width space, never a visible glyph.
@@ -201,6 +200,18 @@ def _the_usage_cards_read_as_one_aligned_set(page, admin_url):
     # checked on the function itself, not only through the Code tab.
     for n, expected in _FMT_TOK_CASES:
         assert page.evaluate("n => import('/admin/static/api.js').then(m => m.fmtTok(n))", n) == expected, n
+
+
+def _counters_group_the_same_under_a_non_english_locale(page, admin_url):
+    """Requests, tokens and cost use one separator rule whatever the browser locale."""
+    page.route("**/api/code/usage/summary*", lambda route: fulfil_json(route, _COUNTERS))
+    _open_code_tab(page, admin_url)
+    _await_first_summary(page)
+    page.wait_for_function("document.getElementById('cldInputTok').textContent !== '—'", timeout=PANE_TIMEOUT)
+    assert page.evaluate("() => (1234.5).toLocaleString()") == "1.234,5", "context is not de-DE"
+    assert page.inner_text("#cldRequests") == "233,445"
+    assert page.inner_text("#cldInputTok") == "41,564.0M"
+    assert page.inner_text("#cldTotalCost") == "≈ $1,644"
 
 
 def _slot(n):
@@ -462,6 +473,8 @@ def _a_failed_summary_is_an_error_not_a_zero_day(page, admin_url, mark):
 def test_code_usage_renders_the_summary(browser, admin_url, browser_name):
     with fresh_page(browser) as page:
         _the_usage_cards_read_as_one_aligned_set(page, admin_url)
+    with fresh_page(browser, locale="de-DE") as page:
+        _counters_group_the_same_under_a_non_english_locale(page, admin_url)
     with fresh_page(browser) as page:
         _the_trend_is_stacked_vendor_bars(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser, console_errors=True) as page:
