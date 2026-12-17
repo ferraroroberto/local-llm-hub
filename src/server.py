@@ -81,6 +81,7 @@ from .process.process_identity import IDENTITY
 from .routes.anthropic_errors import install_anthropic_error_handlers
 from .routes.anthropic_messages import router as _anthropic_router
 from .routes.openai_chat import router as _openai_router
+from .routes.security_headers import SecurityHeadersMiddleware
 from .routes.server_otel_receiver import router as _otel_receiver_router
 from .routes.server_systemone import router as _systemone_router
 from .trace_id_middleware import install_outermost as install_trace_id_layer
@@ -193,6 +194,11 @@ app.state.webapp_config = _load_startup_webapp_config()
 # a wildcard never ships — the policy and its rationale live in
 # src/cors_policy.py.
 install_cors(app, getattr(app.state, "webapp_config", None))
+
+# Browser hardening headers — added after CORS so a 401, a preflight and the
+# mounted /admin sub-app's responses carry them too; compression stays the one
+# layer outside it. Why each header: src/routes/security_headers.py.
+app.add_middleware(SecurityHeadersMiddleware)
 
 # Response compression — added after CORS so it is the true outermost layer:
 # an auth failure, a 304 or a preflight reply is bodyless and passes through
