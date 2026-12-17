@@ -11,7 +11,7 @@ The conventions ratchet's `password-input-vendored` rule ([docs/conventions-ratc
 | File | Role |
 | --- | --- |
 | `security-settings.js` | `bindSecuritySettings(row, opts)`: reads the route into the row's value, builds the sheet once (a direct `<body>` child), checks the length and that the two entries match before any request, posts `{password}`, maps each refusal to its fixed message, shows the busy state and the outcome. Also exports the pure `refusalText(answer)` and `savedText(restartNeeded, tokenCreated)`. |
-| `security-settings.css` | What the sheet adds to the settings-group detail sheet: the hint line, the minimum-length line, the error line and the stacked footer. Tokens only. |
+| `security-settings.css` | What the sheet adds to the settings-group detail sheet: the hint line, one label column shared by both field rows, the minimum-length line, the error line and the stacked footer. Tokens only. |
 | `security-settings.html` | The group skeleton to paste into the Settings page: the label, the card and the Password row. |
 | `src/security_routes.py` | The server half (manifest key `security_routes`, which requires `password`): `GET`/`POST /api/security/password`. |
 
@@ -69,6 +69,7 @@ Nothing else is configurable: the title, the labels, the messages and the markup
 ## Behaviour
 
 - **Opens** with `showModal()`, focused on the New password field, both fields empty. The × and Esc close it, except while a save is pending. Closing it, by any path, clears both fields.
+- **Both fields share one width.** The labels sit in one fixed column, never wrapped, and each input fills the rest of its row, at phone and desktop widths.
 - **The minimum is 8 characters.** A line under the New password field says so and the field carries `minlength`. A shorter entry is refused before any request, with that field selected; the server enforces the same floor.
 - **Save** stays disabled until both fields have text. Entries that differ are refused before any request, with the Confirm field selected. While the request is pending Save reads "Saving…", is disabled with `aria-busy="true"`, and both fields are read-only.
 - **Errors** are one line of `danger-text` under the fields (`role="alert"`). The server's own `detail` text is never shown:
