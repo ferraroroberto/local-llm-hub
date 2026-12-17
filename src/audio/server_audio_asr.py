@@ -382,6 +382,46 @@ async def _parsed_send(request: Request, *, default_language: Optional[str] = No
     return {"files": await normalize_files(files), "data": data}
 
 
+async def _upstream_payload(
+    request: Request, body: bytes, first: Model, *, default_role: str,
+    ctx_path: str, pin_model: bool,
+) -> Tuple[dict, str]:
+    """The reusable upstream payload and path, built once — bytes-based, so it
+    can be resent to each candidate without re-reading the request stream.
+
+    ``pin_model`` asks for the parsed form, so a remote hop can name its model
+    (see :func:`_candidate_request`).
+    """
+    if default_role == "audio_translate":
+        # whisper-server exposes a single inference path and wants whisper.cpp's
+        # `translate=true` boolean, not OpenAI's `task=translate` string. Parse +
+        # rewrite via the shared helper (the transcribe branch below calls the
+        # same one when a candidate needs its default language injected).
+        send = await _parsed_send(request)
+        upstream_path = "/v1/audio/transcriptions"
+    else:
+        # Skip form-parsing for the common case: only a row with a
+        # configured non-default ``--language`` launch flag (e.g.
+        # ``whisper_vanilla``'s ``--language auto``) needs its default
+        # injected, and an explicit ``model=`` request — the only way that
+        # unbiased-detect row is normally addressed — resolves to a
+        # one-element chain, so ``first`` is the only candidate that will
+        # ever actually receive this request. A browser WebM/Ogg recording is
+        # the other case that needs the file itself, to decode it to wav.
+        default_language = default_language_from_args(first.args)
+        if default_language or body_needs_decode(body) or pin_model:
+            send = await _parsed_send(request, default_language=default_language)
+        else:
+            fwd_headers = {
+                k: v for k, v in request.headers.items()
+                if k.lower() in {"content-type", "accept"}
+            }
+            send = {"content": body, "headers": fwd_headers}
+        upstream_path = ctx_path
+    send["pin_model"] = pin_model
+    return send, upstream_path
+
+
 async def _dispatch_audio(
     request: Request, *, body: bytes, model_name: str, requested: str,
     default_role: str, ctx_path: str, ctx,
@@ -404,35 +444,10 @@ async def _dispatch_audio(
         requested=requested,
     )
 
-    # Build the reusable upstream payload once — bytes-based, so it can be
-    # resent to each candidate without re-reading the request stream.
-    if default_role == "audio_translate":
-        # whisper-server exposes a single inference path and wants whisper.cpp's
-        # `translate=true` boolean, not OpenAI's `task=translate` string. Parse +
-        # rewrite via the shared helper (the transcribe branch below calls the
-        # same one when a candidate needs its default language injected).
-        send = await _parsed_send(request)
-        upstream_path = "/v1/audio/transcriptions"
-    else:
-        # Skip form-parsing for the common case: only a row with a
-        # configured non-default ``--language`` launch flag (e.g.
-        # ``whisper_vanilla``'s ``--language auto``) needs its default
-        # injected, and an explicit ``model=`` request — the only way that
-        # unbiased-detect row is normally addressed — resolves to a
-        # one-element chain, so ``chain[0]`` is the only candidate that will
-        # ever actually receive this request. A browser WebM/Ogg recording is
-        # the other case that needs the file itself, to decode it to wav.
-        default_language = default_language_from_args(chain[0].args)
-        if default_language or body_needs_decode(body) or pin_model:
-            send = await _parsed_send(request, default_language=default_language)
-        else:
-            fwd_headers = {
-                k: v for k, v in request.headers.items()
-                if k.lower() in {"content-type", "accept"}
-            }
-            send = {"content": body, "headers": fwd_headers}
-        upstream_path = ctx_path
-    send["pin_model"] = pin_model
+    send, upstream_path = await _upstream_payload(
+        request, body, chain[0], default_role=default_role, ctx_path=ctx_path,
+        pin_model=pin_model,
+    )
 
     span = current_otel_span()
     client = get_async_client()  # fetch once, reuse for every candidate
