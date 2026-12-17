@@ -41,6 +41,7 @@ from ..server_common import (
 )
 from .audio_normalize import body_needs_decode, normalize_files
 from .audio_proxy import build_whisper_upstream_request, default_language_from_args
+from .language_routing import language_hint, route_by_language
 from .server_audio_common import (
     HEADER_REQUESTED_MODEL,
     HEADER_SERVED_HOST,
@@ -110,6 +111,19 @@ class _BackendUnavailable(Exception):
 # Role aliases a caller may send as ``model=`` to explicitly ask for the
 # failover chain; a *concrete* model id is honoured single-shot instead.
 _ROLE_ALIASES = {"audio_transcribe", "audio_translate"}
+
+
+def _addresses_role(model_name: str) -> bool:
+    """True when ``model_name`` asks for the role chain rather than one model:
+    no model, a role alias, or a client placeholder the registry never heard
+    of (see :func:`_whisper_chain_for_request`)."""
+    from ..model_registry import resolve_any
+
+    return (
+        not model_name
+        or model_name.strip().lower() in _ROLE_ALIASES
+        or resolve_any(model_name) is None
+    )
 
 
 def _whisper_chain_for_request(model_name: str, *, default_role: str) -> List[Model]:
@@ -368,6 +382,46 @@ async def _parsed_send(request: Request, *, default_language: Optional[str] = No
     return {"files": await normalize_files(files), "data": data}
 
 
+async def _upstream_payload(
+    request: Request, body: bytes, first: Model, *, default_role: str,
+    ctx_path: str, pin_model: bool,
+) -> Tuple[dict, str]:
+    """The reusable upstream payload and path, built once — bytes-based, so it
+    can be resent to each candidate without re-reading the request stream.
+
+    ``pin_model`` asks for the parsed form, so a remote hop can name its model
+    (see :func:`_candidate_request`).
+    """
+    if default_role == "audio_translate":
+        # whisper-server exposes a single inference path and wants whisper.cpp's
+        # `translate=true` boolean, not OpenAI's `task=translate` string. Parse +
+        # rewrite via the shared helper (the transcribe branch below calls the
+        # same one when a candidate needs its default language injected).
+        send = await _parsed_send(request)
+        upstream_path = "/v1/audio/transcriptions"
+    else:
+        # Skip form-parsing for the common case: only a row with a
+        # configured non-default ``--language`` launch flag (e.g.
+        # ``whisper_vanilla``'s ``--language auto``) needs its default
+        # injected, and an explicit ``model=`` request — the only way that
+        # unbiased-detect row is normally addressed — resolves to a
+        # one-element chain, so ``first`` is the only candidate that will
+        # ever actually receive this request. A browser WebM/Ogg recording is
+        # the other case that needs the file itself, to decode it to wav.
+        default_language = default_language_from_args(first.args)
+        if default_language or body_needs_decode(body) or pin_model:
+            send = await _parsed_send(request, default_language=default_language)
+        else:
+            fwd_headers = {
+                k: v for k, v in request.headers.items()
+                if k.lower() in {"content-type", "accept"}
+            }
+            send = {"content": body, "headers": fwd_headers}
+        upstream_path = ctx_path
+    send["pin_model"] = pin_model
+    return send, upstream_path
+
+
 async def _dispatch_audio(
     request: Request, *, body: bytes, model_name: str, requested: str,
     default_role: str, ctx_path: str, ctx,
@@ -382,35 +436,18 @@ async def _dispatch_audio(
     chain = _whisper_chain_for_request(model_name, default_role=default_role)
     if not chain:
         raise HTTPException(status_code=503, detail="no whisper backend enabled on this host")
+    # A peer hub re-resolves a model-less role body against its own chain, so
+    # once a candidate was skipped for its language every remote hop names the
+    # model chosen here; a peer without this routing would pick it again.
+    chain, pin_model = route_by_language(
+        chain, language_hint(body), explicit=not _addresses_role(model_name),
+        requested=requested,
+    )
 
-    # Build the reusable upstream payload once — bytes-based, so it can be
-    # resent to each candidate without re-reading the request stream.
-    if default_role == "audio_translate":
-        # whisper-server exposes a single inference path and wants whisper.cpp's
-        # `translate=true` boolean, not OpenAI's `task=translate` string. Parse +
-        # rewrite via the shared helper (the transcribe branch below calls the
-        # same one when a candidate needs its default language injected).
-        send = await _parsed_send(request)
-        upstream_path = "/v1/audio/transcriptions"
-    else:
-        # Skip form-parsing for the common case: only a row with a
-        # configured non-default ``--language`` launch flag (e.g.
-        # ``whisper_vanilla``'s ``--language auto``) needs its default
-        # injected, and an explicit ``model=`` request — the only way that
-        # unbiased-detect row is normally addressed — resolves to a
-        # one-element chain, so ``chain[0]`` is the only candidate that will
-        # ever actually receive this request. A browser WebM/Ogg recording is
-        # the other case that needs the file itself, to decode it to wav.
-        default_language = default_language_from_args(chain[0].args)
-        if default_language or body_needs_decode(body):
-            send = await _parsed_send(request, default_language=default_language)
-        else:
-            fwd_headers = {
-                k: v for k, v in request.headers.items()
-                if k.lower() in {"content-type", "accept"}
-            }
-            send = {"content": body, "headers": fwd_headers}
-        upstream_path = ctx_path
+    send, upstream_path = await _upstream_payload(
+        request, body, chain[0], default_role=default_role, ctx_path=ctx_path,
+        pin_model=pin_model,
+    )
 
     span = current_otel_span()
     client = get_async_client()  # fetch once, reuse for every candidate
@@ -471,6 +508,8 @@ def _candidate_request(
     if "files" in send:
         post_kwargs["files"] = send["files"]
         post_kwargs["data"] = send["data"]
+        if remote and send.get("pin_model"):
+            post_kwargs["data"] = {**send["data"], "model": target.id}
     else:
         post_kwargs["content"] = send["content"]
     return url, post_kwargs
