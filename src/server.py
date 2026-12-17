@@ -195,17 +195,17 @@ app.state.webapp_config = _load_startup_webapp_config()
 # src/cors_policy.py.
 install_cors(app, getattr(app.state, "webapp_config", None))
 
+# Browser hardening headers — added after CORS so a 401, a preflight and the
+# mounted /admin sub-app's responses carry them too; compression stays the one
+# layer outside it. Why each header: src/routes/security_headers.py.
+app.add_middleware(SecurityHeadersMiddleware)
+
 # Response compression — added after CORS so it is the true outermost layer:
 # an auth failure, a 304 or a preflight reply is bodyless and passes through
 # unchanged. Event streams and websockets are never compressed by the
 # middleware itself, and the audio / image content types it skips cover every
 # media route here, so no path needs a bypass.
 app.add_middleware(StreamSafeGZipMiddleware, bypass_paths=())
-
-# Browser hardening headers — the outermost layer, so a 401, a preflight and
-# the mounted /admin sub-app's responses carry them too. Why each header:
-# src/routes/security_headers.py.
-app.add_middleware(SecurityHeadersMiddleware)
 
 
 # Startup/shutdown handlers + the background resource sampler live in
