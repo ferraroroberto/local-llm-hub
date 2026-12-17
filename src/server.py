@@ -81,6 +81,7 @@ from .process.process_identity import IDENTITY
 from .routes.anthropic_errors import install_anthropic_error_handlers
 from .routes.anthropic_messages import router as _anthropic_router
 from .routes.openai_chat import router as _openai_router
+from .routes.security_headers import SecurityHeadersMiddleware
 from .routes.server_otel_receiver import router as _otel_receiver_router
 from .routes.server_systemone import router as _systemone_router
 from .trace_id_middleware import install_outermost as install_trace_id_layer
@@ -200,6 +201,11 @@ install_cors(app, getattr(app.state, "webapp_config", None))
 # middleware itself, and the audio / image content types it skips cover every
 # media route here, so no path needs a bypass.
 app.add_middleware(StreamSafeGZipMiddleware, bypass_paths=())
+
+# Browser hardening headers — the outermost layer, so a 401, a preflight and
+# the mounted /admin sub-app's responses carry them too. Why each header:
+# src/routes/security_headers.py.
+app.add_middleware(SecurityHeadersMiddleware)
 
 
 # Startup/shutdown handlers + the background resource sampler live in
