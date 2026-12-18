@@ -105,6 +105,14 @@ persisted to `config/webapp_config.json`. Loopback callers bypass it;
 anyone reaching the hub over the tunnel must present
 `Authorization: Bearer <token>` or `?token=…` on the URL.
 
+The hub never serves the network without that token. When `hub.bind_host`
+is not loopback and `auth_token` is empty (or the file cannot be read), the
+hub binds `127.0.0.1` only and logs a ❌ saying so. The Windows tray mints a
+token before it starts the hub; a Linux (`run_hub.sh`) or macOS install has
+no tray, so set one before the first start:
+`python -c "from src.webapp_config import ensure_auth_token; ensure_auth_token()"`,
+then restart the hub.
+
 **Setting the admin password.** Settings → Security → Password opens a Set
 password sheet (new and confirm); the new password works at once, with no
 restart. The terminal setter is the fallback when the page cannot be reached,

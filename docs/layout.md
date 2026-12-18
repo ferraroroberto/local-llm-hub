@@ -256,7 +256,7 @@ local-llm-hub/
 │   │   ├── common.py                #   shared TTSEngine interface, SpeechRequest, audio helpers
 │   │   ├── chatterbox.py, kokoro.py, orpheus.py, piper.py  #   one module per engine
 │   │   └── __init__.py              #   build_engine() dispatch + re-exports
-│   ├── webapp_config.py      # admin webapp config loader (bearer token, allowlist, CORS origins)
+│   ├── webapp_config.py      # admin webapp config loader (bearer token, allowlist, CORS origins) + the wide-bind token guard
 │   ├── static_versioning.py  # ?v=<hash> stamping for /admin/static assets
 │   ├── hub_log.py            # in-memory log ring buffer (admin Hub tab streams it)
 │   ├── hub_observability.py  # live request ring, per-backend counters, SSE fan-out
