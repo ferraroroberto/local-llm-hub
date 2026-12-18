@@ -255,7 +255,8 @@ directly to the backend port (lower overhead):
 
 ```bash
 # through the hub proxy (lands in the observability ring)
-# audio_speech → Piper; voice picks amy (default), ryan, ryan-high, or lessac
+# audio_speech → Piper; voice picks amy (default), ryan, ryan-high, lessac,
+# Spanish davefx / sharvard-f / sharvard-m, or Catalan ona
 curl -s -X POST http://127.0.0.1:8000/v1/audio/speech \
   -H "Content-Type: application/json" \
   -d '{"model":"audio_speech","input":"Hey, listen to this.","voice":"amy","response_format":"wav"}' \
@@ -283,7 +284,8 @@ audio.stream_to_file("reply.wav")
 ```
 
 `exaggeration` / `cfg_weight` are Chatterbox's emotion/"tone" dial; `voice`
-selects a Piper voice (`amy`, `ryan`, `ryan-high`, `lessac`), an Orpheus preset
+selects a Piper voice (`amy`, `ryan`, `ryan-high`, `lessac`; Spanish `davefx`,
+`sharvard-f`, `sharvard-m`; Catalan `ona`), an Orpheus preset
 (`tara`, `leah`, …), a Kokoro voice id (`am_michael`, `af_bella`,
 `am_fenrir`, `ef_dora` (Spanish female), `em_alex` (Spanish male), …), or a Chatterbox cloning clip at
 `config/tts_voices/<voice>.wav`. Piper and Kokoro honor `speed` in the

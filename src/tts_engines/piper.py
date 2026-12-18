@@ -147,20 +147,27 @@ class PiperEngine(TTSEngine):
     """
 
     DEFAULT_VOICE = "amy"
+    LANGUAGES = ("en-US", "es", "ca")
 
     @classmethod
     def capabilities(cls) -> Dict[str, Any]:
         return {
-            "languages": [{"id": "en-US", "label": TTS_LANGUAGE_LABELS["en-US"]}],
+            "languages": [
+                {"id": lang, "label": TTS_LANGUAGE_LABELS[lang]} for lang in cls.LANGUAGES
+            ],
             "voices": [
                 voice_option("amy", "Amy", "en-US", "female"),
                 voice_option("ryan", "Ryan", "en-US", "male"),
                 voice_option("ryan-high", "Ryan (high quality)", "en-US", "male"),
                 voice_option("lessac", "Lessac", "en-US", "female"),
+                voice_option("davefx", "Davefx", "es", "male"),
+                voice_option("sharvard-f", "Sharvard (female)", "es", "female"),
+                voice_option("sharvard-m", "Sharvard (male)", "es", "male"),
+                voice_option("ona", "Ona", "ca", "female"),
             ],
             "default_voice": cls.DEFAULT_VOICE,
             "default_language": "en-US",
-            "sample_text": {"en-US": TTS_SAMPLE_TEXT["en-US"]},
+            "sample_text": {lang: TTS_SAMPLE_TEXT[lang] for lang in cls.LANGUAGES},
             "controls": {"speed": True, "stream": False, "exaggeration": False, "cfg_weight": False},
         }
     VOICE_FILES = {
@@ -180,6 +187,19 @@ class PiperEngine(TTSEngine):
         "lessac-medium": "en_US-lessac-medium.onnx",
         "en_us-lessac-medium": "en_US-lessac-medium.onnx",
         "en_us_lessac_medium": "en_US-lessac-medium.onnx",
+        "davefx": "es_ES-davefx-medium.onnx",
+        "es_es-davefx-medium": "es_ES-davefx-medium.onnx",
+        "sharvard-f": "es_ES-sharvard-medium.onnx",
+        "sharvard-m": "es_ES-sharvard-medium.onnx",
+        "ona": "ca_ES-upc_ona-medium.onnx",
+        "ca_es-upc_ona-medium": "ca_ES-upc_ona-medium.onnx",
+    }
+    # Multi-speaker voice files hold several speakers; the alias picks one by
+    # its name in the voice config's `speaker_id_map`, so the id is never
+    # guessed. A file without an entry here runs its single default speaker.
+    VOICE_SPEAKERS = {
+        "sharvard-f": "F",
+        "sharvard-m": "M",
     }
 
     def __init__(self, model: Model, device: str = "auto") -> None:
@@ -254,7 +274,8 @@ class PiperEngine(TTSEngine):
         return self.default_model is not None
 
     def validate_voice(self, voice: str) -> None:
-        self._model_for_voice(voice)
+        model_path = self._model_for_voice(voice)
+        self._speaker_for_voice(voice, self._config_path(model_path))
 
     def _model_for_voice(self, voice: str) -> Path:
         assert self.default_model is not None
@@ -275,7 +296,22 @@ class PiperEngine(TTSEngine):
             return candidate
         raise ValueError(f"unsupported Piper voice: {raw}")
 
-    def _resident_cmd(self, model_path: Path, config_path: Path, length_scale: float) -> List[str]:
+    def _speaker_for_voice(self, voice: str, config_path: Path) -> Optional[int]:
+        """Speaker id for a multi-speaker alias, read from the voice config."""
+        name = self.VOICE_SPEAKERS.get((voice or "").strip().lower().replace(" ", "-"))
+        if name is None:
+            return None
+        try:
+            speakers = json.loads(config_path.read_text(encoding="utf-8")).get("speaker_id_map") or {}
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"Piper voice config unreadable for {voice}: {exc}")
+        if name not in speakers:
+            raise ValueError(f"Piper voice {voice}: speaker {name!r} not in {config_path.name}")
+        return int(speakers[name])
+
+    def _resident_cmd(
+        self, model_path: Path, config_path: Path, length_scale: float, speaker: Optional[int] = None
+    ) -> List[str]:
         assert self._out_dir is not None
         espeak_dir = self.binary.parent / "espeak-ng-data"
         cmd = [
@@ -288,22 +324,27 @@ class PiperEngine(TTSEngine):
             "--json-input",
             "--output_dir", str(self._out_dir),
         ]
+        if speaker is not None:
+            cmd.extend(["--speaker", str(speaker)])
         if espeak_dir.is_dir():
             cmd.extend(["--espeak_data", str(espeak_dir)])
         return cmd
 
-    def _get_proc(self, model_path: Path, config_path: Path, length_scale: float) -> _PiperProc:
+    def _get_proc(
+        self, model_path: Path, config_path: Path, length_scale: float, speaker: Optional[int] = None
+    ) -> _PiperProc:
         # length_scale (not voice+speed) keys speed; rounded so float jitter
-        # doesn't fragment the pool. The common case (default voice, 1.0) maps
-        # to a single warm process.
-        key = (str(model_path), round(length_scale, 4))
+        # doesn't fragment the pool. The speaker is part of the key because a
+        # resident process is fixed to one speaker at spawn. The common case
+        # (default voice, 1.0) maps to a single warm process.
+        key = (str(model_path), round(length_scale, 4), speaker)
         with self._procs_lock:
             proc = self._procs.get(key)
             if proc is not None and proc.alive():
                 return proc
             if proc is not None:  # dead — recycle
                 proc.close()
-            cmd = self._resident_cmd(model_path, config_path, length_scale)
+            cmd = self._resident_cmd(model_path, config_path, length_scale, speaker)
             proc = _PiperProc(cmd, self._out_dir, self._job)
             self._procs[key] = proc
             return proc
@@ -329,24 +370,32 @@ class PiperEngine(TTSEngine):
             raise RuntimeError("Piper not loaded")
         model_path = self._model_for_voice(req.voice)
         config_path = self._config_path(model_path)
+        speaker = self._speaker_for_voice(req.voice, config_path)
         self.sample_rate = self._read_sample_rate(config_path)
         # Piper's length_scale is inverse speed: lower scale speaks faster.
         speed = max(0.5, min(2.0, float(req.speed or 1.0)))
         length_scale = 1.0 / speed
         try:
-            proc = self._get_proc(model_path, config_path, length_scale)
+            proc = self._get_proc(model_path, config_path, length_scale, speaker)
             return self._wav_bytes_to_samples(proc.synth(req.text))
         except Exception as exc:  # noqa: BLE001
             # Resident path wedged or the child died — never fail the request:
             # drop that process and synthesise this one with a fresh one-shot.
             log.warning("resident Piper synth failed (%s); falling back to one-shot", exc)
             with self._procs_lock:
-                stale = self._procs.pop((str(model_path), round(length_scale, 4)), None)
+                stale = self._procs.pop((str(model_path), round(length_scale, 4), speaker), None)
             if stale is not None:
                 stale.close()
-            return self._synthesize_oneshot(model_path, config_path, length_scale, req.text)
+            return self._synthesize_oneshot(model_path, config_path, length_scale, req.text, speaker)
 
-    def _synthesize_oneshot(self, model_path: Path, config_path: Path, length_scale: float, text: str):
+    def _synthesize_oneshot(
+        self,
+        model_path: Path,
+        config_path: Path,
+        length_scale: float,
+        text: str,
+        speaker: Optional[int] = None,
+    ):
         """Fallback: a single fresh piper.exe per call (the pre-resident path).
         Used only when the resident process fails, so synthesis is resilient."""
         import numpy as np
@@ -360,6 +409,8 @@ class PiperEngine(TTSEngine):
             "--sentence_silence", "0.05",
             "--quiet",
         ]
+        if speaker is not None:
+            cmd.extend(["--speaker", str(speaker)])
         if espeak_dir.is_dir():
             cmd.extend(["--espeak_data", str(espeak_dir)])
         with tempfile.NamedTemporaryFile(prefix="piper-", suffix=".wav", delete=False) as tmp:

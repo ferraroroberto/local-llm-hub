@@ -20,12 +20,14 @@ TTS_LANGUAGE_LABELS = {
     "en-US": "English (US)",
     "en-GB": "English (UK)",
     "es": "Spanish",
+    "ca": "Catalan",
 }
 
 TTS_SAMPLE_TEXT = {
     "en-US": "Hello! This is a sample of the selected voice.",
     "en-GB": "Hello! This is a sample of the selected voice.",
     "es": "Hola. Esta es una muestra de la voz seleccionada.",
+    "ca": "Hola. Aquesta és una mostra de la veu seleccionada.",
 }
 
 
