@@ -342,9 +342,11 @@ def main() -> None:
     import uvicorn
 
     from src.event_loop import LOOP_FACTORY
+    from src.webapp_config import guarded_bind_host
+
     uvicorn.run(
         "src.server:app",
-        host=hub_bind_host(),
+        host=guarded_bind_host(hub_bind_host()),
         port=hub_port(),
         reload=False,
         loop=LOOP_FACTORY,

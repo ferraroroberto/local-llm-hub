@@ -17,12 +17,13 @@ Holds:
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import logging
 import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 from urllib.parse import urlencode, urlparse, urlunparse
 
 from .atomic_write import atomic_write_text
@@ -141,3 +142,52 @@ def append_auth_token(url: str, token: Optional[str]) -> str:
     extra = urlencode({"token": token})
     new_query = f"{existing}&{extra}" if existing else extra
     return urlunparse(parsed._replace(query=new_query))
+
+
+LOOPBACK_BIND_HOST = "127.0.0.1"
+
+
+def is_loopback_bind(host: str) -> bool:
+    """True when ``host`` is reachable from this machine only."""
+    if host.strip().lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host.strip().strip("[]")).is_loopback
+    except ValueError:
+        # A hostname other than localhost can resolve to any interface.
+        return False
+
+
+def guarded_bind_host(
+    bind_host: str,
+    load: Callable[[], WebappConfig] = lambda: load_webapp_config(),
+) -> str:
+    """The address the hub may actually bind: ``bind_host`` unchanged when it
+    is loopback or a bearer token is configured, loopback otherwise.
+
+    A wide bind with ``auth_token == ""`` would serve every route to the
+    network with enforcement off, so the hub narrows itself to loopback and
+    logs why instead. An unreadable config is an unknown token, never "set",
+    so it narrows too.
+    """
+    if is_loopback_bind(bind_host):
+        return bind_host
+    try:
+        token = load().auth_token
+    except WebappConfigError as exc:
+        logger.error(
+            "❌ hub.bind_host is %s but webapp_config could not be loaded (%s): "
+            "binding %s only until the file is fixed",
+            bind_host, exc, LOOPBACK_BIND_HOST,
+        )
+        return LOOPBACK_BIND_HOST
+    if token:
+        return bind_host
+    logger.error(
+        "❌ hub.bind_host is %s but no auth_token is set in "
+        "config/webapp_config.json: binding %s only. Set a token (the "
+        "Windows tray mints one on boot) and restart the hub to serve "
+        "the network",
+        bind_host, LOOPBACK_BIND_HOST,
+    )
+    return LOOPBACK_BIND_HOST

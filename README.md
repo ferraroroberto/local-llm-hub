@@ -104,6 +104,8 @@ On macOS / Linux use `./run_hub.sh` and `./launchers/run_all.sh`. Open
 Code / Machines tabs). Launcher details, the tray, the Cloudflare tunnel and
 LAN access: [docs/running.md](docs/running.md).
 
+**Auth beyond loopback.** A hub whose `hub.bind_host` is not loopback serves the network only with a bearer token in `config/webapp_config.json` (`auth_token`). With no token, or an unreadable file, it binds `127.0.0.1` instead and logs a ❌ naming the fix. The Windows tray mints a token on boot; a Linux or macOS install sets one by hand before the hub can be reached from another machine.
+
 **Restart.** `tray.bat --restart` stops the tray and the hub, reclaims the hub
 port `:8000` by PID (scoped to this repo's `.venv`) and starts fresh. The
 backend servers keep running and the new hub inherits them
