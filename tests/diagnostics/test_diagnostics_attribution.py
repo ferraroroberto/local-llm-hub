@@ -340,8 +340,8 @@ def test_resolved_fleet_root_attributes_alongside_the_file_roots(tmp_path, monke
     root.mkdir()
     monkeypatch.setenv("FLEET_ROOT", str(root))
     attribution.set_rules_path(None)
-    cmd = f"{root}/photo-ocr/.venv/Scripts/python.exe -m src"
-    assert attribution.attribute("python.exe", cmd) == "photo-ocr"
+    cmd = f"{root}/sample-repo/.venv/Scripts/python.exe -m src"
+    assert attribution.attribute("python.exe", cmd) == "sample-repo"
 
 
 def test_foreign_platform_rules_ignore_this_hosts_fleet_root(tmp_path, monkeypatch):
