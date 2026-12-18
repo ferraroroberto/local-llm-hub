@@ -159,7 +159,8 @@ regardless (see [Multi-host topology](multi-host.md)):
   the hub's proxy at `:8000/v1/audio/speech` with `model="audio_speech"`
   (captured in the observability ring). Uses the standalone Piper binary plus
   ONNX voices in `models/piper/`; default voice is `amy`
-  (`en_US-amy-medium`; `ryan`, `ryan-high`, `lessac` remain selectable).
+  (`en_US-amy-medium`; `ryan`, `ryan-high`, `lessac` remain selectable, plus
+  Spanish `davefx`, `sharvard-f`, `sharvard-m` and Catalan `ona`).
   `piper.exe` runs **resident** (one process per
   voice+speed, ONNX voice loaded once and reused) so short phrases skip the
   per-request model-load tax: integrated latency for `Arming the perimeter.`

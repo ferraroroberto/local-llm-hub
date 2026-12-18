@@ -99,6 +99,30 @@ _PIPER_VOICES = {
         "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/"
         "en/en_US/lessac/medium/en_US-lessac-medium.onnx.json?download=true"
     ),
+    "es_ES-davefx-medium.onnx": (
+        "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/"
+        "es/es_ES/davefx/medium/es_ES-davefx-medium.onnx?download=true"
+    ),
+    "es_ES-davefx-medium.onnx.json": (
+        "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/"
+        "es/es_ES/davefx/medium/es_ES-davefx-medium.onnx.json?download=true"
+    ),
+    "es_ES-sharvard-medium.onnx": (
+        "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/"
+        "es/es_ES/sharvard/medium/es_ES-sharvard-medium.onnx?download=true"
+    ),
+    "es_ES-sharvard-medium.onnx.json": (
+        "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/"
+        "es/es_ES/sharvard/medium/es_ES-sharvard-medium.onnx.json?download=true"
+    ),
+    "ca_ES-upc_ona-medium.onnx": (
+        "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/"
+        "ca/ca_ES/upc_ona/medium/ca_ES-upc_ona-medium.onnx?download=true"
+    ),
+    "ca_ES-upc_ona-medium.onnx.json": (
+        "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/"
+        "ca/ca_ES/upc_ona/medium/ca_ES-upc_ona-medium.onnx.json?download=true"
+    ),
 }
 
 # CUDA torch override. requirements-tts.txt pulls the CPU torch wheel from

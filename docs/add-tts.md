@@ -15,7 +15,8 @@ whisper.cpp and llama.cpp both ship a native HTTP server `.exe`, so those
 backends are "drop a binary on a port". The good local TTS engines don't:
 
 - **Piper** (default) is a standalone local VITS TTS binary with ONNX voices.
-  It is the fast path for short assistant replies and Home Assistant.
+  It is the fast path for short assistant replies and Home Assistant, in
+  English, Spanish (Spain) and Catalan.
 - **Chatterbox** (Resemble AI, on demand) is a `chatterbox-tts` PyPI package
   (torch). Small (~0.5 B), has an emotion/"tone" dial (`exaggeration` +
   `cfg_weight`) and optional zero-shot voice cloning.
@@ -120,8 +121,20 @@ curl -s -X POST http://127.0.0.1:8000/v1/audio/speech \
   --output reply.wav
 ```
 
-Spanish uses the explicit Kokoro model and voice profile; it never routes
-through the English `audio_speech` default:
+Spanish and Catalan are fastest on Piper: the same `audio_speech` model with
+a Spanish or Catalan voice. The default voice stays English (`amy`), so the
+voice must be named:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/v1/audio/speech \
+  -H "Content-Type: application/json" \
+  -d '{"model":"audio_speech","input":"Hola, tu reserva está confirmada.","voice":"sharvard-f","response_format":"wav"}' \
+  --output spanish-piper.wav
+
+# Spanish male: "voice":"davefx" or "sharvard-m"; Catalan female: "voice":"ona"
+```
+
+Kokoro's Spanish profiles remain available through the explicit Kokoro model:
 
 ```bash
 curl -s -X POST http://127.0.0.1:8000/v1/audio/speech \
@@ -150,7 +163,11 @@ Chatterbox's `exaggeration` + `cfg_weight`. Defaults / notes:
 - **`voice`** — `default`/empty uses the engine's built-in voice. For Piper,
   `default`/`amy` maps to `en_US-amy-medium`, `ryan` is the standard Piper
   male voice (`ryan-high` trades a little latency for quality), and `lessac`
-  is the standard Piper female voice. For
+  is the standard Piper female voice. Spanish (Spain): `davefx` (male),
+  `sharvard-f` (female) and `sharvard-m` (male); Catalan: `ona` (female).
+  `sharvard` is one two-speaker voice file: the alias picks the speaker by its
+  name in the file's `speaker_id_map`, and each speaker gets its own resident
+  process. For
   Chatterbox, any other name maps to a reference clip
   `config/tts_voices/<voice>.wav` (gitignored) → zero-shot cloning. For
   Orpheus, `voice` selects a preset (`tara`, `leah`, `jess`, `leo`, `dan`,
@@ -248,7 +265,8 @@ The hub exposes every enabled TTS model on the same `/v1/audio/speech`
 route, addressed by `model`:
 
 - `model="audio_speech"` (or `model="piper-tts"`) → Piper on :8096
-  (the autostarted default). Default voice is `amy`. `piper.exe` runs
+  (the autostarted default). Default voice is `amy`; Spanish voices are
+  `davefx`, `sharvard-f`, `sharvard-m`, Catalan is `ona`. `piper.exe` runs
   resident (one process per voice+speed, ONNX voice loaded once), so short
   phrases skip the per-request model load: measured on the reference Windows
   box ~0.06 s direct to :8096 and ~0.06 s through the observable hub route for
@@ -268,6 +286,24 @@ disabled, and controls appear only for engines that honor them: speed for
 Piper/Kokoro, streaming for Orpheus, and tone controls for Chatterbox. Language
 is a Playground filter; the submitted OpenAI-compatible payload remains
 `model` + `voice`, so existing clients do not need a new field.
+
+### Piper voice sources and licences
+
+Every Piper voice comes from
+[`rhasspy/piper-voices`](https://huggingface.co/rhasspy/piper-voices) at the
+pinned `v1.0.0` revision; `scripts/install_tts.py` downloads them into
+`models/piper/`. The voice licence is the licence of its training dataset:
+
+| Voice | File | Licence |
+|---|---|---|
+| `davefx` | `es_ES-davefx-medium` | CC0 ([NabuCasa voice-datasets](https://github.com/NabuCasa/voice-datasets)) |
+| `sharvard-f`, `sharvard-m` | `es_ES-sharvard-medium` | CC BY 3.0 ([Sharvard corpus](https://datashare.ed.ac.uk/handle/10283/574), University of Edinburgh) |
+| `ona` | `ca_ES-upc_ona-medium` | CC BY-SA 3.0 ES ([UPC Festcat corpus](https://collectivat.cat/asr#upc-festcat-tts-corpora)) |
+
+CC BY and CC BY-SA need attribution wherever audio from those voices is
+published; the table above is that credit. Upstream has no medium-quality
+Catalan male voice (only the 16 kHz `upc_pau` x_low), so Catalan is
+female-only.
 
 ## VRAM note
 

@@ -458,6 +458,70 @@ def test_piper_engine_device_hardcoded_cpu_regardless_of_arg():
     assert eng.device_arg == "cuda"  # recorded, but load() below never reads it
 
 
+def test_piper_capabilities_list_spanish_and_catalan_voices():
+    capabilities = PiperEngine.capabilities()
+    assert capabilities["default_voice"] == "amy"
+    assert capabilities["default_language"] == "en-US"
+    assert {language["id"] for language in capabilities["languages"]} == {"en-US", "es", "ca"}
+    voices = {voice["id"]: (voice["language"], voice["gender"]) for voice in capabilities["voices"]}
+    assert voices["davefx"] == ("es", "male")
+    assert voices["sharvard-f"] == ("es", "female")
+    assert voices["sharvard-m"] == ("es", "male")
+    assert voices["ona"] == ("ca", "female")
+    assert set(capabilities["sample_text"]) == {"en-US", "es", "ca"}
+
+
+def _piper_with_voices(tmp_path):
+    """A PiperEngine pointed at stub voice files (no binary is ever spawned)."""
+    from types import SimpleNamespace
+
+    for name in ("en_US-amy-medium", "es_ES-davefx-medium", "ca_ES-upc_ona-medium"):
+        (tmp_path / f"{name}.onnx").write_bytes(b"")
+        (tmp_path / f"{name}.onnx.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "es_ES-sharvard-medium.onnx").write_bytes(b"")
+    (tmp_path / "es_ES-sharvard-medium.onnx.json").write_text(
+        '{"speaker_id_map": {"M": 0, "F": 1}}', encoding="utf-8"
+    )
+    eng = PiperEngine(SimpleNamespace(id="piper", tts_engine="piper", model_path=None))
+    eng.default_model = tmp_path / "en_US-amy-medium.onnx"
+    eng._out_dir = tmp_path
+    return eng
+
+
+def test_piper_resolves_spanish_and_catalan_voice_files_and_speakers(tmp_path):
+    eng = _piper_with_voices(tmp_path)
+    cases = {
+        "davefx": ("es_ES-davefx-medium.onnx", None),
+        "ona": ("ca_ES-upc_ona-medium.onnx", None),
+        "sharvard-f": ("es_ES-sharvard-medium.onnx", 1),
+        "sharvard-m": ("es_ES-sharvard-medium.onnx", 0),
+        "amy": ("en_US-amy-medium.onnx", None),
+    }
+    for voice, (filename, speaker) in cases.items():
+        model_path = eng._model_for_voice(voice)
+        assert model_path.name == filename
+        assert eng._speaker_for_voice(voice, eng._config_path(model_path)) == speaker
+        eng.validate_voice(voice)
+
+
+def test_piper_speaker_reaches_the_command_only_for_multi_speaker_voices(tmp_path):
+    eng = _piper_with_voices(tmp_path)
+    model = tmp_path / "es_ES-sharvard-medium.onnx"
+    cmd = eng._resident_cmd(model, eng._config_path(model), 1.0, speaker=1)
+    assert cmd[cmd.index("--speaker") + 1] == "1"
+    single = tmp_path / "es_ES-davefx-medium.onnx"
+    assert "--speaker" not in eng._resident_cmd(single, eng._config_path(single), 1.0)
+
+
+def test_piper_rejects_a_speaker_missing_from_the_voice_config(tmp_path):
+    eng = _piper_with_voices(tmp_path)
+    (tmp_path / "es_ES-sharvard-medium.onnx.json").write_text(
+        '{"speaker_id_map": {"M": 0}}', encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="speaker 'F'"):
+        eng.validate_voice("sharvard-f")
+
+
 # ---- Orpheus long-input chunking (#130) ----
 
 class _FakeResp:
