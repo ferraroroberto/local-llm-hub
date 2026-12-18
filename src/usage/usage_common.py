@@ -152,7 +152,7 @@ def period_since(period: str) -> Optional[date]:
 def encode_project_key(path: str) -> str:
     """Encode a raw filesystem path into the project-key form Claude Code uses.
 
-    ``E:\\automation\\local-llm-hub`` → ``E--automation-local-llm-hub``.
+    ``<drive>:\\<root>\\<repo>`` → ``<drive>--<root>-<repo>``.
     Shared so Codex records (whose source carries a raw ``cwd``) group under
     the same key as Claude records for the same project.
     """
@@ -169,14 +169,14 @@ def project_pretty(key: str) -> str:
     workspace-root segment so the per-project table reads as the folder name
     and fits on mobile without horizontal scroll::
 
-        E--automation-local-llm-hub → local-llm-hub
-        E--automation              → automation   (the workspace root itself)
-        C--Users-rober--some-path  → some-path    (not under automation: unchanged)
+        <drive>--automation-<repo>       → <repo>
+        <drive>--automation              → automation   (the workspace root itself)
+        <drive>--Users-<user>--some-path → some-path    (not under automation: unchanged)
     """
     # Drop the drive-letter prefix (up to and including the first "--").
     parts = key.split("--", 1)
     tail = parts[-1] if len(parts) > 1 else key
-    # Projects live under E:\automation\<name>; show just <name>. The bare
+    # Projects live under <drive>:\automation\<name>; show just <name>. The bare
     # workspace root keeps its own name.
     prefix = _WORKSPACE_ROOT_SEGMENT + "-"
     if tail.startswith(prefix):

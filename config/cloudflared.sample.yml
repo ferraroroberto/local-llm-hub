@@ -26,6 +26,7 @@
 tunnel: 00000000-0000-0000-0000-000000000000
 
 # Credentials JSON cloudflared wrote under %USERPROFILE%\.cloudflared\
+# machine-path-exempt: placeholder; cloudflared needs an absolute path here, so each machine writes its own
 credentials-file: C:\Users\YOU\.cloudflared\00000000-0000-0000-0000-000000000000.json
 
 # Routes — the tray surfaces the first hostname here.

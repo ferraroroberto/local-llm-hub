@@ -331,3 +331,23 @@ def test_scan_listening_ports_failure_is_blind_not_empty(monkeypatch):
 
     monkeypatch.setattr(attribution.psutil, "net_connections", _boom)
     assert attribution.scan_listening_ports([]) == ([], True)
+
+
+def test_resolved_fleet_root_attributes_alongside_the_file_roots(tmp_path, monkeypatch):
+    """The live host's fleet root comes from the resolver, so a checkout on a
+    drive the rules file does not name still attributes to its repo."""
+    root = tmp_path / "fleet"
+    root.mkdir()
+    monkeypatch.setenv("FLEET_ROOT", str(root))
+    attribution.set_rules_path(None)
+    cmd = f"{root}/sample-repo/.venv/Scripts/python.exe -m src"
+    assert attribution.attribute("python.exe", cmd) == "sample-repo"
+
+
+def test_foreign_platform_rules_ignore_this_hosts_fleet_root(tmp_path, monkeypatch):
+    root = tmp_path / "fleet"
+    root.mkdir()
+    monkeypatch.setenv("FLEET_ROOT", str(root))
+    attribution.set_rules_path(None)
+    foreign = attribution.load_rules("darwin")
+    assert str(root).replace("\\", "/").lower() not in foreign["fleet_roots"]

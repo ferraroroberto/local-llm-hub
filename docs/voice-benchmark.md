@@ -40,7 +40,7 @@ decide the GPU-freeing question. Same caveat and methodology as
 
 Clip WAVs are personal dictation audio — kept under the gitignored `.scratch/`
 and never committed. The set is reproducible from these archive session-ids
-under `E:\automation\voice-transcriber\archive\2026\06\21\`: `15-49-47-2db373ed`
+under the voice-transcriber repo's `archive\2026\06\21\`: `15-49-47-2db373ed`
 (6 s), `17-21-26-6f441e13` (12 s), `16-56-37-24ccb6f3` (22 s, wake phrase),
 `16-51-12-5bec3e3f` (32 s), `17-13-22-f2d22946` (44 s), `16-47-13-dfe89b79`
 (94 s), `15-50-17-abb7647b` (108 s).

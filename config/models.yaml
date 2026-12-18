@@ -703,7 +703,7 @@ models:
 
   # --- Local whisper.cpp ASR server (OpenAI-compatible audio endpoints) ---
   # Port 8090 is fixed by design — it is the mutual-exclusion lock shared
-  # with E:\automation\automation\audio\transcribe_voice. Only one of the
+  # with the voice-transcriber repo's audio/transcribe_voice. Only one of the
   # two projects can own the server at any time. The hub now proxies both
   # /v1/audio/transcriptions and /v1/audio/translations (src/server.py),
   # landing those requests in the observability ring. Clients may also POST
