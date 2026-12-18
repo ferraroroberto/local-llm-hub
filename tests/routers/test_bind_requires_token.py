@@ -8,10 +8,6 @@ through unchanged. Pinned with ``uvicorn.run`` stubbed and a synthetic config.
 
 from __future__ import annotations
 
-import os
-
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
-
 import logging
 from typing import Any
 
