@@ -23,19 +23,36 @@ import os
 import sys
 from pathlib import Path
 
-# Overridable so this script (and its master art) work outside this single
-# developer's machine layout — falls back to the historical absolute path
-# when the env var isn't set.
-SCAFFOLDING_ROOT = Path(
-    # no-drive-path-exempt: dev-machine default for a maintainer-only script; PROJECT_SCAFFOLDING_ROOT overrides it
-    os.environ.get("PROJECT_SCAFFOLDING_ROOT", r"E:\automation\project-scaffolding")
-)
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.fleet_paths import repo  # noqa: E402
+
+
+def _scaffolding_root() -> Path:
+    """``PROJECT_SCAFFOLDING_ROOT``, else the fleet's project-scaffolding checkout.
+
+    Stops with the resolver's reason when neither answers, rather than guessing
+    a drive layout.
+    """
+    override = os.environ.get("PROJECT_SCAFFOLDING_ROOT")
+    if override:
+        return Path(override)
+    found = repo("project-scaffolding")
+    if found.path is None:
+        raise SystemExit(
+            f"project-scaffolding location unknown ({found.reason}); "
+            "set PROJECT_SCAFFOLDING_ROOT"
+        )
+    return found.path
+
+
+SCAFFOLDING_ROOT = _scaffolding_root()
 SCAFFOLDING_SCRIPTS = SCAFFOLDING_ROOT / "scripts"
 sys.path.insert(0, str(SCAFFOLDING_SCRIPTS))
 
 from brand_gen import render_set  # noqa: E402
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = PROJECT_ROOT / "app_web" / "static"
 
 

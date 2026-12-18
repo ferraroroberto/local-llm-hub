@@ -178,6 +178,7 @@ local-llm-hub/
 │   ├── atomic_write.py       # atomic text-file write + tolerant JSON read for the hub's JSON config/state stores
 │   ├── no_window.py          # shared NO_WINDOW flag — suppresses the console flash on every windowless subprocess spawn (#450)
 │   ├── runtime_data.py       # one machine-stable path for an always-on service's SQLite state (project-scaffolding#243)
+│   ├── fleet_paths.py        # vendored resolver for the config home, fleet root and sibling repos (~/.fleet); never hand-edited
 │   ├── system_stats.py       # live RAM/CPU/GPU readings (consumed by Hub tab sparklines)
 │   ├── observability.py      # OpenTelemetry bootstrap: tracing + metrics → local Langfuse
 │   ├── async_fanout.py       # shared thread-safe asyncio pub/sub fan-out for SSE subscribers

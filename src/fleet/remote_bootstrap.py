@@ -50,7 +50,9 @@ _HEALTH_POLL_INTERVAL_S = 1.0
 
 
 def _ssh_key_path() -> Optional[str]:
-    return os.environ.get(_SSH_KEY_ENV)
+    raw = os.environ.get(_SSH_KEY_ENV)
+    # A leading ~ in .env means the home folder; dotenv does not expand it.
+    return os.path.expanduser(raw) if raw else raw
 
 
 def resolve_dialable(host_id: str) -> tuple[Optional[Any], Optional[str], Optional[Dict[str, Any]]]:

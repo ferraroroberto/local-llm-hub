@@ -204,7 +204,7 @@ def _decode_vscode_project_path(uri: str) -> Optional[str]:
     if parsed.scheme != "file" or not parsed.path:
         return None
     raw_path = unquote(parsed.path)
-    # "/e:/automation/oracle-to-gcp.code-workspace" -> "E:\automation\oracle-to-gcp.code-workspace"
+    # "/<drive>:/<root>/<repo>.code-workspace" -> "<DRIVE>:\<root>\<repo>.code-workspace"
     raw_path = raw_path.lstrip("/")
     if len(raw_path) < 2 or raw_path[1] != ":":
         return None

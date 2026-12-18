@@ -301,7 +301,7 @@ Single long lines, no hard wraps (rendered markdown).
    deduped) issue numbers in the step-10 summary.
 9. **Commit the run** — scoped to the artifacts only. Run each of these as
    **its own shell command**, in order, and confirm the `grant` succeeded
-   before the commit call:
+   before the commit call (machine-path-exempt: the config repo's `~/.fleet` junctions exist only on a machine its installer has run on):
    ```
    E:/automation/fleet-config/.venv/Scripts/python.exe E:/automation/fleet-config/skills/_lib/commit_guard/marker.py grant . --reason frontier-refresh --path docs/frontier/runs/
    ```

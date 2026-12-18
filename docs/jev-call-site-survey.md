@@ -2,7 +2,7 @@
 
 Fleet-wide survey of decision-shaped LLM call sites — classification, yes/no gating, choice-among-options, or rubric scoring, as opposed to open-ended generation — checked against whether they could be routed to TypeSafe's Jev decision model via local-llm-hub's `POST /v1/systemone` route. Jev's three question types: **Noul** (yes/no → probability), **Choice** (one of ≤255 options → choice + per-option probabilities + confidence), **Score** (ordered rubric levels → score + per-level probabilities + confidence).
 
-The content-management Stage A pilot's issue body asserted this scan had already happened ("Stage A was picked as the pilot from a fleet-wide scan of every decision-shaped LLM call site... most other candidate sites were ruled out by privacy or by the model's documented limits") without recording the results anywhere. This doc is that record, redone from scratch across all 44 of the user's active repos (`gh repo list ferraroroberto`), each surveyed on disk under `E:/automation/<repo>`.
+The content-management Stage A pilot's issue body asserted this scan had already happened ("Stage A was picked as the pilot from a fleet-wide scan of every decision-shaped LLM call site... most other candidate sites were ruled out by privacy or by the model's documented limits") without recording the results anywhere. This doc is that record, redone from scratch across all 44 of the user's active repos (`gh repo list ferraroroberto`), each surveyed on disk under `<fleet root>/<repo>`.
 
 The privacy read in every row is about the **content itself** leaving the machine to a US-hosted third-party cloud vendor — not about hub routing, which is already the fleet's standard path for LLM access ([[access-model-loopback-tailscale-only]]).
 

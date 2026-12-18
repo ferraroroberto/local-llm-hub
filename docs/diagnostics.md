@@ -119,7 +119,7 @@ both converge on the same store.
 it, in precedence order:
 
 1. **Fleet root** — a path under a configured automation root
-   (`E:/automation/<repo>/…`) attributes to `<repo>`. This catches every sister
+   (`<fleet root>/<repo>/…`) attributes to `<repo>`. This catches every sister
    project's `.venv` interpreter, which is how most of the fleet's Python
    processes launch. A sibling worktree (`<repo>-wt-315`) folds into its repo.
 2. **Known binary** — `llama-server`, `dockerd`, browsers, OS services…

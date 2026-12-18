@@ -29,5 +29,5 @@ if not "%WEEKPARITY_RC%"=="10" (
     exit /b 2
 )
 
-cd /d E:\automation\local-llm-hub
+cd /d "%~dp0..\..\.."
 claude -p "/frontier-refresh" --model claude-sonnet-5 --effort high --permission-mode bypassPermissions --verbose

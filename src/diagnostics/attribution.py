@@ -5,7 +5,7 @@ This module turns the former into the latter by reading each process's command
 line and deciding which *app* owns it:
 
   1. **fleet root** — a path under a configured automation root
-     (``E:/automation/<repo>/…``) attributes to ``<repo>``. This catches every
+     (``<fleet root>/<repo>/…``) attributes to ``<repo>``. This catches every
      sister project's ``.venv`` interpreter, which is how nearly all the
      fleet's Python processes actually launch.
   2. **known binary** — ``llama-server``, ``cloudflared``, ``dockerd``, browsers,
@@ -39,6 +39,7 @@ from typing import Any, Dict, List, Optional
 import psutil
 
 from ..atomic_write import read_json
+from ..fleet_paths import fleet_root
 
 logger = logging.getLogger(__name__)
 
@@ -122,8 +123,18 @@ def load_rules(platform: Optional[str] = None) -> Dict[str, Any]:
         ((_norm(k), str(v)) for k, v in _merge_for_platform(data, "path_prefixes", plat).items()),
         key=lambda kv: -len(kv[0]),
     )
+    fleet_roots = [_norm(r) for r in _merge_for_platform(data, "fleet_roots", plat) if r]
+    # The live host's own fleet root is whatever the resolver reports; the file's
+    # roots stay as the answer for machines with no resolver answer and for
+    # foreign runs, which this host's root says nothing about.
+    if platform is None and _rules_path is None:
+        resolved = fleet_root()
+        if resolved.path is not None:
+            local_root = _norm(str(resolved.path))
+            if local_root not in fleet_roots:
+                fleet_roots.append(local_root)
     built = {
-        "fleet_roots": [_norm(r) for r in _merge_for_platform(data, "fleet_roots", plat) if r],
+        "fleet_roots": fleet_roots,
         "binaries": {
             str(k).lower(): str(v) for k, v in _merge_for_platform(data, "binaries", plat).items()
         },
