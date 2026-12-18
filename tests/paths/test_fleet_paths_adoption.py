@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from src import fleet_paths
 from src.fleet import remote_bootstrap
 
@@ -22,7 +24,7 @@ def test_repo_is_unknown_when_its_folder_is_absent(tmp_path, monkeypatch):
 
 def test_ssh_key_path_expands_a_leading_tilde(monkeypatch, synthetic_host):
     monkeypatch.setenv("LOCAL_LLM_HUB_SSH_KEY", "~/.ssh/hub-key")
-    assert remote_bootstrap._ssh_key_path() == str(synthetic_host.home / ".ssh" / "hub-key")
+    assert Path(remote_bootstrap._ssh_key_path()) == synthetic_host.home / ".ssh" / "hub-key"
 
 
 def test_ssh_key_path_unset_stays_none(monkeypatch):
