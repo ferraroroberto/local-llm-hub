@@ -231,8 +231,7 @@ def create_app() -> FastAPI:
     # Added last so it wraps the auth layer too: Server-Timing and the slow-request
     # line then cover a request's whole stay. The sub-app sees the full mounted path.
     app.add_middleware(RequestTimingMiddleware, timed_prefix="/admin/api/")
-    # Outermost: the sub-app also runs unmounted (its own tests, a standalone launch), where the hub's layer is absent.
-    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)  # unmounted runs (tests, standalone) have no hub layer around it
 
     app.state.webapp_config = webapp_cfg
     app.state.login_lockout = auth.build_lockout()
