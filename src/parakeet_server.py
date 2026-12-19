@@ -43,6 +43,7 @@ from .event_loop import LOOP_FACTORY
 from .fsio.runtime_files import save_bytes
 from .no_window import NO_WINDOW
 from .process.backend_process import resolve_model_for_engine
+from .routes.security_headers import SecurityHeadersMiddleware
 
 log = logging.getLogger("parakeet_server")
 
@@ -179,6 +180,8 @@ def build_app(model_id: str = DEFAULT_MODEL_ID) -> FastAPI:
                 state.proc.terminate()
 
     app = FastAPI(lifespan=lifespan)
+    # Same header set as the hub: a browser can reach this listener, and none of its pages is meant to be framed.
+    app.add_middleware(SecurityHeadersMiddleware)
 
     @app.get("/health")
     async def health() -> dict:

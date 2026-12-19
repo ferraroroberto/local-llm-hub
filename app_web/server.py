@@ -28,6 +28,7 @@ from starlette.responses import Response
 from starlette.types import Scope
 
 from src.request_timing import RequestTimingMiddleware
+from src.routes.security_headers import SecurityHeadersMiddleware
 from src.runtime_data import runtime_data_dir, runtime_db_path
 from src.security_routes import security_router
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
@@ -230,6 +231,8 @@ def create_app() -> FastAPI:
     # Added last so it wraps the auth layer too: Server-Timing and the slow-request
     # line then cover a request's whole stay. The sub-app sees the full mounted path.
     app.add_middleware(RequestTimingMiddleware, timed_prefix="/admin/api/")
+    # Outermost: the sub-app also runs unmounted (its own tests, a standalone launch), where the hub's layer is absent.
+    app.add_middleware(SecurityHeadersMiddleware)
 
     app.state.webapp_config = webapp_cfg
     app.state.login_lockout = auth.build_lockout()

@@ -27,7 +27,7 @@ import base64
 import logging
 import tempfile
 import time
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Optional, Tuple
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
@@ -353,7 +353,8 @@ async def images_edits(
     )
     stash_trace_id_on_ctx(ctx, span)
 
-    suffix = Path(image.filename or "input.png").suffix or ".png"
+    # PurePath: only the extension of the client's file name is read; it never names a file this process opens.
+    suffix = PurePath(image.filename or "input.png").suffix or ".png"
     start_ns = time.monotonic_ns()
     tmp_path: Optional[Path] = None
     try:

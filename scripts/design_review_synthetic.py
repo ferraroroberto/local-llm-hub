@@ -65,6 +65,7 @@ def main() -> int:
                 logger.error("❌ synthetic hub exited early; log: %s", state_dir / "hub.log")
                 return 1
             try:
+                # security-exempt: base is the fixed loopback address of the synthetic hub this script spawned; only the port is a local int
                 if httpx.get(f"{base}/health", timeout=1.0).status_code == 200:
                     break
             except httpx.HTTPError:

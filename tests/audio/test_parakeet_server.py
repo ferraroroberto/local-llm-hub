@@ -152,3 +152,12 @@ def test_upload_path_is_fixed_name_in_dir(tmp_path, client_name, expected):
     p = parakeet_server._upload_path(str(tmp_path), client_name)
     assert p.parent == tmp_path
     assert p.name == expected
+
+
+def test_backend_answers_with_the_browser_hardening_headers(monkeypatch):
+    with _transcribe_client(monkeypatch, []) as client:
+        headers = client.get("/health").headers
+
+    assert headers["x-frame-options"] == "DENY"
+    assert headers["x-content-type-options"] == "nosniff"
+    assert headers["referrer-policy"] == "no-referrer"

@@ -145,3 +145,11 @@ def test_log_endpoint_subscription_backed_400(monkeypatch):
 
     resp = _admin_client().get("/api/models/claude_haiku/log")
     assert resp.status_code == 400
+
+
+def test_admin_sub_app_answers_with_the_browser_hardening_headers():
+    headers = _admin_client().get("/api/version").headers
+
+    assert headers["x-frame-options"] == "DENY"
+    assert headers["x-content-type-options"] == "nosniff"
+    assert headers["referrer-policy"] == "no-referrer"

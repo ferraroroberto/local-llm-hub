@@ -8,10 +8,8 @@ a ``vX.Y.Z`` tag carrying no binaries, while the builds ship on the numbered
 
 from __future__ import annotations
 
-import io
 import json
 import logging
-import urllib.request
 from pathlib import Path
 from typing import List
 
@@ -38,9 +36,8 @@ def run_install(monkeypatch, tmp_path):
         binary = tmp_path / "llama-server"
         installed: List[str] = []
 
-        def _urlopen(request, timeout):
-            body = releases[0] if request.full_url.endswith("/releases/latest") else releases
-            return io.BytesIO(json.dumps(body).encode())
+        def _fetch_release(url):
+            return releases[0] if url.endswith("/releases/latest") else releases
 
         def _extract(archive, dest_dir):
             installed.append(archive.name)
@@ -48,7 +45,7 @@ def run_install(monkeypatch, tmp_path):
 
         monkeypatch.setattr(install_llama_cpp.sys, "platform", system)
         monkeypatch.setattr(install_llama_cpp.platform, "machine", lambda: "arm64")
-        monkeypatch.setattr(urllib.request, "urlopen", _urlopen)
+        monkeypatch.setattr(install_llama_cpp, "fetch_release", _fetch_release)
         monkeypatch.setattr(install_llama_cpp, "VENDOR_DIR", tmp_path)
         monkeypatch.setattr(install_llama_cpp, "download", lambda url, dest: None)
         monkeypatch.setattr(install_llama_cpp, "extract", _extract)
