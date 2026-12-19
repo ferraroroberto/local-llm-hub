@@ -249,6 +249,55 @@ with open("clip.wav", "rb") as f:
 print(r.text)
 ```
 
+### Streaming transcription
+
+`WS /v1/audio/transcriptions/stream` returns partial transcripts while the
+person is still speaking, so a voice loop can stop waiting on a long silence
+and take the final text soon after the last word. The file endpoint above is
+unchanged.
+
+- **Query:** `language` (`es`, `ca`, `en`, …; `auto` or none lets whisper
+  detect per pass, which makes partials less stable) and optional `model`.
+  With no `model` (or a role alias) the stream takes the
+  `roles.audio.transcribe` chain, host chain included, narrowed to
+  `whisper-server` rows: only they return the word timestamps the window
+  needs and honour `language`, so Parakeet never serves a stream. An explicit
+  `model` that cannot stream is refused.
+- **Client → hub:** binary frames of 16 kHz mono s16le PCM (20–100 ms each,
+  64 KiB at most), then the text frame `{"type": "end"}` when speech stops.
+  A stream is capped at 120 s of audio.
+- **Hub → client:** `{"type": "partial", "text": ..., "stable_len": N}` after
+  each pass (the first `N` characters are committed and will not change),
+  then one `{"type": "final", "text": ..., "model": ..., "host": ...,
+  "latency_ms": ..., "audio_s": ...}` and a normal close. `latency_ms` is the
+  delay from `end` to the final. The transcription glossary is applied to the
+  final text, as on the file endpoint.
+- **Errors:** `{"type": "error", "code": ..., "detail": ...}` and a close:
+  `bad_request` (bad frame, too long), `no_streaming_backend` (nothing in the
+  chain can stream this, or none honours `language`), `not_served_here` (an
+  explicit model this host does not serve), `backend_down` (every candidate
+  unreachable), `backend_slow` (a pass took over 30 s), `backend_error` (a
+  backend 4xx).
+- **Auth:** the same bearer rules as HTTP: loopback passes, anything else
+  sends `Authorization: Bearer <token>` or `?token=`. Send `X-Client-Id` on
+  the handshake; each stream is one row in the observability ring.
+
+How it works: whisper-server cannot stream, so the hub keeps the audio and
+re-posts the uncommitted tail to the whisper backend every 0.5 s of new audio
+(one pass in flight at a time). Words two passes agree on, ending clear of
+the window's edge, are committed and their audio dropped, keeping about 1 s
+before the commit point as context, so a pass stays short however long the
+person speaks. Partial cadence and final latency are therefore one pass's
+cost on the serving host, plus one pass still in flight when `end` arrives.
+That cost is mostly fixed per call, not per second of audio: measured about
+1.8–2.1 s per pass through a LAN hop to the Mac's Metal whisper, which puts
+the final 1.8–2.9 s after the last frame there. Measure any hub with:
+
+```bash
+python scripts/bench_stream_asr.py --wav clip_es.wav --language es
+python scripts/bench_stream_asr.py --base-url ws://<hub-host>:8000 --wav clip_ca.wav --language ca
+```
+
 Synthesize speech (text → audio) via the TTS backend — through the hub's
 proxy at `:8000/v1/audio/speech` (captured in the observability ring) or
 directly to the backend port (lower overhead):

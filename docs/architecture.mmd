@@ -54,6 +54,7 @@ flowchart TB
     GEMINICLI["gemini_cli.py\nConPTY (pywinpty) -> agy"]
     OAIUP["openai_upstream.py\nhttpx -> llama-server /v1"]
     AUDIOR["audio/server_audio_asr.py + audio/server_audio_tts.py\n/v1/audio/* proxy"]
+    AUDIOSTREAM["audio/server_audio_stream.py + audio/stream_window.py\nWS /v1/audio/transcriptions/stream:\nre-posts the uncommitted tail to whisper,\npartials + final"]
     IMAGESR["images/server_images.py\n/v1/images/* proxy — dispatches on backend:\ngemini (Imagen) | comfyui (FLUX)"]
     COMFYCLI["images/comfyui_client.py\nhttpx -> ComfyUI prompt API:\nPOST /prompt -> poll /history -> GET /view;\ntwo graphs behind one ModelSpec:\nflux1 all-in-one · flux2 split-loader;\n>2 MP: sample native -> 4x upscale\n-> optional refine pass"]
     SYSONER["routes/server_systemone.py
@@ -68,6 +69,8 @@ unchanged, no retries, opt-in only"]
   SRV -->|chat_completions direct dispatch| GEMINICLI
   SRV -->|chat_completions direct dispatch| OAIUP
   SRV --> AUDIOR
+  SRV --> AUDIOSTREAM
+  AUDIOSTREAM -->|one pass per 0.5 s of audio, same transcribe chain| AUDIOR
   SRV --> IMAGESR
   SRV --> OTELRECV
   SRV --> SYSONER

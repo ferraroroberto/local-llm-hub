@@ -27,6 +27,8 @@ Shapes exposed:
   * POST /v1/audio/transcriptions, /v1/audio/translations
     GET  /v1/audio/health      - ASR proxy (`server_audio_asr.py`)
   * POST /v1/audio/speech      - TTS proxy (`server_audio_tts.py`)
+  * WS   /v1/audio/transcriptions/stream
+                               - streaming ASR, partial results (`server_audio_stream.py`)
   * POST /v1/images/generations, /v1/images/edits
                                - image gen/edit (`server_images.py`);
                                  edits are gemini-only
@@ -66,6 +68,7 @@ from fastapi import FastAPI
 from fastapi.responses import RedirectResponse, Response
 
 from . import gemini_cli
+from .audio import server_audio_stream as _server_audio_stream  # noqa: F401 — registers the streaming websocket onto _audio_router
 from .audio import server_audio_tts as _server_audio_tts  # noqa: F401 — registers /v1/audio/speech onto _audio_router
 from .audio.server_audio_asr import router as _audio_router
 from .compression import StreamSafeGZipMiddleware

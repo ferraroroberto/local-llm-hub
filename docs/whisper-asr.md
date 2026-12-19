@@ -25,6 +25,11 @@ new UI surface**.
   proxy (`:8000/v1/audio/*`) to land in the observability ring **and**
   get the glossary post-processing pass (below). Direct hits to the
   whisper port bypass both.
+- **Streaming rides on ordinary passes.** whisper-server has no streaming
+  route, so `WS /v1/audio/transcriptions/stream` re-posts the uncommitted
+  audio tail to a whisper row as `verbose_json` and commits the words two
+  passes agree on (contract: [api-usage.md](api-usage.md), "Streaming
+  transcription").
 - **`build_command` / `is_reachable` branch on `engine`.** A whisper row
   emits `--model <path>` (not llama's `-m`), and its health probe hits
   `GET /` for a 200 (whisper.cpp has no `/health`). The launcher extends
