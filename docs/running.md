@@ -55,8 +55,10 @@ Starts a resident system-tray icon (silent — no terminal window) that:
   live there.
 - Surfaces the **local URL**, the **LAN URL**, and (when configured)
   the **Cloudflare tunnel URL** as one-tap clipboard copies — the
-  Cloudflare one comes with `?token=<bearer>` appended, so a phone
-  loading a fresh tab can hand it back to the SPA without typing.
+  Cloudflare one comes with `?token=<bearer>` appended, which only the page's own
+  script reads: it stores the token and strips it from the address bar. The server
+  ignores a token in the query, so that link is a sign-in shortcut for the admin page
+  and opens no API on its own.
 
 Drop a shortcut to `tray.bat` in the Windows Startup folder
 (`shell:startup`) so the box behaves as an always-on local-LLM
@@ -103,7 +105,9 @@ cloudflared (you own its lifecycle); the tray only *reads* the config.
 The admin webapp's bearer token is generated on first tray boot and
 persisted to `config/webapp_config.json`. Loopback callers bypass it;
 anyone reaching the hub over the tunnel must present
-`Authorization: Bearer <token>` or `?token=…` on the URL.
+`Authorization: Bearer <token>` (or `x-api-key`). A URL that cannot carry a header (the
+admin page's live streams and terminal socket) opens on a single-use `?ticket=` the page
+mints first; the server never reads the token from the query string.
 
 The hub never serves the network without that token. When `hub.bind_host`
 is not loopback and `auth_token` is empty (or the file cannot be read), the

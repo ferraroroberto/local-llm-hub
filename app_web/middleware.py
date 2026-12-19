@@ -3,8 +3,9 @@
 Loopback callers (PC itself) bypass the bearer token. Non-loopback
 callers must present ``Authorization: Bearer <token>``, ``x-api-key:
 <token>`` (the Anthropic SDK's own credential header), or
-``?token=…`` on the URL (the last is what bookmarked / shared
-URLs use; the SPA strips it from ``window.location`` on first load).
+a single-use ``?ticket=…`` the page minted for the one URL it opens
+(an ``EventSource`` and a WebSocket cannot send a header; see
+:mod:`app_web.url_tickets`). The reusable token is never read from the URL.
 
 WebSocket handshakes are not seen by this middleware:
 ``BaseHTTPMiddleware`` only ever runs for ``http``-scope connections, so
@@ -35,6 +36,8 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.responses import Response
 
 from src.cors_policy import LOOPBACK_ORIGIN_REGEX
+
+from .url_tickets import redeem_from_query
 
 logger = logging.getLogger(__name__)
 
@@ -146,8 +149,8 @@ def is_pc_itself(client_host: str, headers, method: Optional[str]) -> bool:
     )
 
 
-def _presented_credential(headers, query_params) -> str:
-    """The credential this request carries, from any of the accepted places."""
+def _presented_credential(headers) -> str:
+    """The credential this request carries, from the headers that may hold one."""
     auth_header = headers.get("authorization", "")
     if auth_header.lower().startswith("bearer "):
         presented = auth_header[7:].strip()
@@ -161,7 +164,19 @@ def _presented_credential(headers, query_params) -> str:
     presented = (headers.get("x-api-key", "") or "").strip()
     if presented:
         return presented
-    return query_params.get("token", "").strip()
+    return ""
+
+
+def _ticket_admits(query_params, path: str, method: Optional[str]) -> bool:
+    """Spend the URL's single-use ticket; whether it admits this GET or handshake.
+
+    A ticket is minted only over an authenticated request, so a valid one stands
+    in for the bearer. It opens nothing but the path it was minted for, and only
+    a read (``method`` ``None`` is a socket handshake).
+    """
+    if method is not None and method.upper() not in SAFE_METHODS:
+        return False
+    return redeem_from_query(query_params, path)
 
 
 def _client_in_allowlist(client_host: str, allowlist: List[str]) -> bool:
@@ -184,6 +199,7 @@ def _caller_is_trusted(
     client_host: str,
     headers,
     query_params,
+    path: str,
     app_state,
     get_token,
     method: Optional[str] = None,
@@ -215,7 +231,7 @@ def _caller_is_trusted(
     """
     raw_token = get_token()
     token = (raw_token or "").strip()
-    presented = _presented_credential(headers, query_params)
+    presented = _presented_credential(headers)
 
     # The three trust rules below (no token configured, loopback, allowlisted
     # peer) all key off *where the connection came from* rather than what it
@@ -227,8 +243,10 @@ def _caller_is_trusted(
     if _is_foreign_origin_request(headers, method):
         return bool(
             token
-            and presented
-            and hmac.compare_digest(presented.encode(), token.encode())
+            and (
+                (presented and hmac.compare_digest(presented.encode(), token.encode()))
+                or _ticket_admits(query_params, path, method)
+            )
         )
 
     if not token and raw_token is not None:
@@ -240,9 +258,9 @@ def _caller_is_trusted(
     if _client_in_allowlist(client_host, extra):
         return True
 
-    return bool(
-        presented and hmac.compare_digest(presented.encode(), token.encode())
-    )
+    if presented and token and hmac.compare_digest(presented.encode(), token.encode()):
+        return True
+    return bool(token) and _ticket_admits(query_params, path, method)
 
 
 def admin_token_from_state(app_state) -> Optional[str]:
@@ -268,8 +286,8 @@ async def authorize_websocket(websocket, get_token) -> bool:
     ``@router.websocket(...)`` route is responsible for its own check.
     Applies the same trust rules as the HTTP path via
     :func:`_caller_is_trusted` (loopback bypass, proxied-loopback
-    detection, ``extra_allowlist``, then ``Authorization: Bearer`` or
-    ``?token=``).
+    detection, ``extra_allowlist``, then ``Authorization: Bearer`` or a
+    single-use ``?ticket=``).
 
     Returns ``True`` when the caller may proceed. Otherwise closes the
     socket with 1008 (policy violation) *without* accepting it and returns
@@ -280,6 +298,7 @@ async def authorize_websocket(websocket, get_token) -> bool:
         client_host=client_host,
         headers=websocket.headers,
         query_params=websocket.query_params,
+        path=websocket.url.path,
         app_state=websocket.app.state,
         get_token=get_token,
         method=None,  # a handshake is a GET, but the route it opens is not read-only
@@ -325,6 +344,7 @@ def _authenticate(
         client_host=request.client.host if request.client else "",
         headers=request.headers,
         query_params=request.query_params,
+        path=request.url.path,
         app_state=request.app.state,
         get_token=get_token,
         method=request.method,

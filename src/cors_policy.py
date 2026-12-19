@@ -25,7 +25,7 @@ Three deliberate choices, each of which is the security-relevant half:
   answer.
 - **Credentials are off.** The hub sets no cookies and uses no
   HTTP-auth realm; it authenticates from ``Authorization`` / ``x-api-key``
-  / ``?token=``, which a plain (non-credentialed) cross-origin ``fetch``
+  headers, which a plain (non-credentialed) cross-origin ``fetch``
   carries fine. Leaving ``allow_credentials`` off removes the
   credentialed-CORS risk class outright instead of relying on the origin
   list to contain it.

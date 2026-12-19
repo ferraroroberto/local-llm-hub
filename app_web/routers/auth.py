@@ -28,6 +28,7 @@ from src.runtime_data import runtime_data_dir
 from src.webapp_config import WebappConfig
 
 from ..middleware import LOOPBACK_HOSTS, is_pc_itself
+from ..url_tickets import TICKET_TTL_SECONDS, TICKETS, mintable_path, normalize_path
 from ._helpers import client_ip, loaded_webapp_config, maybe_json
 
 logger = logging.getLogger(__name__)
@@ -167,3 +168,18 @@ async def login(request: Request) -> Dict[str, Any]:
     lockout.reset(who)
     auth_logger.info(f"🔓 Password login from {who}")
     return {"token": cfg.auth_token}
+
+
+@router.post("/api/auth/ticket")
+async def mint_url_ticket(request: Request) -> Dict[str, Any]:
+    """A single-use ticket for one URL that cannot carry the bearer header.
+
+    The middleware has already authenticated this request by its header, so only
+    a caller that holds the credential gets one. The ticket opens the one path
+    named here, once, within ``TICKET_TTL_SECONDS``.
+    """
+    body = await maybe_json(request)
+    path = normalize_path(str(body.get("path") or ""))
+    if not mintable_path(path):
+        raise HTTPException(status_code=400, detail="no ticket is issued for that path")
+    return {"ticket": TICKETS.mint(path), "expires_in": TICKET_TTL_SECONDS}

@@ -5,7 +5,7 @@ frames it can trick a signed-in owner into clicking its controls (restart,
 reboot, stop). ``frame-ancestors 'none'`` plus ``X-Frame-Options: DENY`` refuse
 every framing parent; no fleet app embeds the admin. ``nosniff`` stops a
 browser from executing a response as a type its server did not declare, and
-``no-referrer`` keeps a ``?token=`` URL out of the ``Referer`` sent to any
+``no-referrer`` keeps a bookmarked ``?token=`` URL out of the ``Referer`` sent to any
 link the page opens.
 
 A pure ASGI layer rather than ``BaseHTTPMiddleware``: it only edits the
