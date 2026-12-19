@@ -8,10 +8,6 @@ here, as in the hub, so the paths a ticket is bound to are the real ones.
 
 from __future__ import annotations
 
-import os
-
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
-
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -28,7 +24,7 @@ _REMOTE = {"X-Forwarded-For": "203.0.113.5"}
 _TOKEN = "secret123"
 _BEARER = {**_REMOTE, "Authorization": f"Bearer {_TOKEN}"}
 _GET_PATH = "/admin/api/hub/status"
-_WS_PATH = "/admin/api/machines/tower/terminal"
+_WS_PATH = "/admin/api/machines/host-a/terminal"
 
 
 @pytest.fixture(autouse=True)
