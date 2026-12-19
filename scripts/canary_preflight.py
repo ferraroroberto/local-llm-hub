@@ -42,7 +42,8 @@ from typing import Dict, List, Optional
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from src.fsio.runtime_files import make_dirs, open_for_write, save_bytes, save_text  # noqa: E402
+from scripts._lib import download  # noqa: E402
+from src.fsio.runtime_files import make_dirs, save_bytes, save_text  # noqa: E402
 
 log = logging.getLogger("canary_preflight")
 
@@ -64,15 +65,7 @@ _POLISH_PROMPT = (
 # prepare
 # --------------------------------------------------------------------------- #
 def _download(url: str, dest: Path) -> None:
-    if dest.exists() and dest.stat().st_size > 0:
-        return
-    tmp = dest.with_suffix(dest.suffix + ".part")
-    with httpx.stream("GET", url, follow_redirects=True, timeout=600.0) as resp:
-        resp.raise_for_status()
-        with open_for_write(tmp, "wb") as fh:
-            for chunk in resp.iter_bytes():
-                fh.write(chunk)
-    tmp.replace(dest)
+    download(url, dest, skip_existing=True)
 
 
 def _read_tsv(path: Path) -> List[List[str]]:
@@ -134,6 +127,7 @@ def prepare(out: Path, short: int, long_: int) -> int:
 # --------------------------------------------------------------------------- #
 def _post_audio(base: str, path: str, wav: Path, data: Dict[str, str]) -> str:
     with wav.open("rb") as fh:
+        # security-exempt: base is the operator's own --base-url (the hub under test), typed on the command line; no request or stored setting reaches it
         resp = httpx.post(
             f"{base}{path}", files={"file": (wav.name, fh, "audio/wav")}, data=data, timeout=_HUB_TIMEOUT_S
         )
@@ -155,6 +149,7 @@ def _polish(base: str, model: str, es_text: str, think: bool) -> str:
         # A translate+polish call needs no reasoning; with it on, one clip took 140 s
         # and a capped reply came back as the model's reasoning instead of a translation.
         body["chat_template_kwargs"] = {"enable_thinking": False}
+    # security-exempt: base is the operator's own --base-url (the hub under test), typed on the command line; no request or stored setting reaches it
     resp = httpx.post(
         f"{base}/v1/chat/completions", json=body, headers=_CLIENT_ID_HEADERS, timeout=_HUB_TIMEOUT_S
     )

@@ -543,6 +543,7 @@ class TrayApp:
         """
         url = self.hub.base_url() + path
         try:
+            # security-exempt: base_url() is fixed loopback plus the configured hub port; path is a hub admin route built from a configured model id
             r = httpx.request(method, url, headers=_CLIENT_ID_HEADERS, timeout=15.0)
         except httpx.HTTPError as exc:
             return False, f"hub unreachable: {exc}", None

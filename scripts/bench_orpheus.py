@@ -138,6 +138,7 @@ def _wait_ready(port: int, proc: subprocess.Popen, deadline_s: float = 180.0) ->
         if proc.poll() is not None:
             raise SystemExit("scratch llama-server exited during startup")
         try:
+            # security-exempt: fixed loopback address of the scratch llama-server this script spawned; only the port is a local int
             if httpx.get(url, timeout=2.0).status_code == 200:
                 return
         except Exception:  # noqa: BLE001
@@ -162,12 +163,14 @@ def run_trial(port: int, text: str, voice: str, reps: int, greedy: bool) -> Dict
     prompt = _orpheus_prompt(text, voice)
     payload = _payload(prompt, greedy)
     # One warmup (compiles CUDA graphs / fills prompt cache) — not measured.
+    # security-exempt: fixed loopback address of the scratch llama-server this script spawned; only the port is a local int
     httpx.post(url, json=payload, timeout=300.0).raise_for_status()
     tok_s: List[float] = []
     walls: List[float] = []
     toks: List[int] = []
     for _ in range(reps):
         t0 = time.perf_counter()
+        # security-exempt: fixed loopback address of the scratch llama-server this script spawned; only the port is a local int
         r = httpx.post(url, json=payload, timeout=300.0)
         wall = (time.perf_counter() - t0) * 1000.0
         r.raise_for_status()

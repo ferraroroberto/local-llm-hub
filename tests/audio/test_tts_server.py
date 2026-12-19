@@ -667,3 +667,12 @@ def test_synthesize_stream_long_input_streams_past_cap(monkeypatch):
     # the long input streams strictly more segments than that ceiling.
     single_chunk_windows = (_N_PREDICT // 7) - 3
     assert len(out) > single_chunk_windows
+
+
+def test_backend_answers_with_the_browser_hardening_headers(tmp_path, monkeypatch):
+    with _client(tmp_path, monkeypatch, _FakeEngine()) as client:
+        headers = client.get("/health").headers
+
+    assert headers["x-frame-options"] == "DENY"
+    assert headers["x-content-type-options"] == "nosniff"
+    assert headers["referrer-policy"] == "no-referrer"

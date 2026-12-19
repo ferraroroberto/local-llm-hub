@@ -19,11 +19,11 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tarfile
-import urllib.request
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -33,6 +33,8 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 from src.fsio.runtime_files import copy_file, make_dirs, move, open_for_write, save_text  # noqa: E402,F401
+from src.safe_outbound import OutboundRefused
+from src.safe_outbound import fetch as safe_fetch
 
 log = logging.getLogger(__name__)
 
@@ -66,13 +68,63 @@ def detect_cuda_arch() -> str:
     return ""
 
 
+# GitHub's API refuses a request with no User-Agent; http.client sends none of its own.
+_USER_AGENT = "local-llm-hub-installer"
+# A releases listing is a few hundred KB; the cap only has to stop a runaway answer.
+_RELEASE_MAX_BYTES = 16 * 1024 * 1024
+# Each ranged request of a download buffers one chunk, so memory stays flat for a multi-hundred-MB archive.
+_DOWNLOAD_CHUNK = 8 * 1024 * 1024
+_CONTENT_RANGE = re.compile(r"bytes (\d+)-(\d+)/(\d+|\*)")
+
+
 def fetch_release(url: str) -> Any:
     """GET a GitHub releases API ``url`` and return the decoded JSON: one
     release object, or a list of them for a listing URL."""
     log.info("querying %s ...", url)
-    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    try:
+        resp = safe_fetch(
+            url,
+            headers={"Accept": "application/vnd.github+json", "User-Agent": _USER_AGENT},
+            timeout=30,
+            max_body=_RELEASE_MAX_BYTES,
+        )
+    except OutboundRefused as exc:
+        raise InstallError(f"release lookup refused: {exc}") from exc
+    if resp.status != 200:
+        raise InstallError(f"release lookup answered HTTP {resp.status} for {url}")
+    return json.loads(resp.body)
+
+
+def _ranged_chunks(url: str):
+    """Yield ``(chunk, total)`` pieces of ``url`` through the checked fetch, one ranged request each.
+
+    ``total`` is 0 when the server does not say. A server that ignores ``Range`` answers 200 with the
+    whole body; that is accepted while it fits in one chunk and refused (``body_too_large``) beyond it.
+    """
+    start = 0
+    while True:
+        try:
+            resp = safe_fetch(
+                url,
+                headers={"Range": f"bytes={start}-{start + _DOWNLOAD_CHUNK - 1}", "User-Agent": _USER_AGENT},
+                timeout=120,
+                max_body=_DOWNLOAD_CHUNK,
+            )
+        except OutboundRefused as exc:
+            raise InstallError(f"download refused: {exc}") from exc
+        if resp.status == 200 and start == 0:
+            yield resp.body, len(resp.body)
+            return
+        if resp.status != 206:
+            raise InstallError(f"download answered HTTP {resp.status} at byte {start} of {url}")
+        match = _CONTENT_RANGE.fullmatch(resp.headers.get("content-range", ""))
+        if match is None or int(match.group(1)) != start:
+            raise InstallError(f"download answered an unusable Content-Range at byte {start} of {url}")
+        total = 0 if match.group(3) == "*" else int(match.group(3))
+        yield resp.body, total
+        start += len(resp.body)
+        if not resp.body or (total and start >= total) or (not total and len(resp.body) < _DOWNLOAD_CHUNK):
+            return
 
 
 def server_binary(vendor_dir: Path, stem: str) -> Path:
@@ -128,22 +180,17 @@ def download(url: str, dest: Path, *, skip_existing: bool = False) -> None:
     tmp = dest.with_suffix(dest.suffix + ".tmp")
     log.info("downloading %s", url)
     log.info("       -> %s", dest)
+    seen = 0
     try:
-        with urllib.request.urlopen(url, timeout=120) as r:
-            total = int(r.headers.get("Content-Length", 0))
-            seen = 0
-            next_report = 0
-            with open_for_write(tmp, "wb") as f:
-                while True:
-                    chunk = r.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    f.write(chunk)
-                    seen += len(chunk)
-                    if total and seen >= next_report:
-                        pct = 100 * seen / total
-                        log.info("  %6.1f / %6.1f MB (%5.1f%%)", seen/1_048_576, total/1_048_576, pct)
-                        next_report = seen + total // 20
+        next_report = 0
+        with open_for_write(tmp, "wb") as f:
+            for chunk, total in _ranged_chunks(url):
+                f.write(chunk)
+                seen += len(chunk)
+                if total and seen >= next_report:
+                    pct = 100 * seen / total
+                    log.info("  %6.1f / %6.1f MB (%5.1f%%)", seen/1_048_576, total/1_048_576, pct)
+                    next_report = seen + total // 20
         tmp.replace(dest)
     except BaseException:
         tmp.unlink(missing_ok=True)

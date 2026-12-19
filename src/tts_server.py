@@ -37,6 +37,7 @@ from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
 from .event_loop import LOOP_FACTORY
 from .model_registry import Model
 from .process.backend_process import resolve_model_for_engine
+from .routes.security_headers import SecurityHeadersMiddleware
 from .tts_engines import SpeechRequest, TTSEngine, build_engine
 
 if TYPE_CHECKING:  # numpy is imported lazily at runtime (see encode_audio)
@@ -268,6 +269,8 @@ def build_app(model_id: str = DEFAULT_MODEL_ID, device: str = "auto") -> FastAPI
                     pass
 
     app = FastAPI(lifespan=lifespan)
+    # Same header set as the hub: a browser can reach this listener, and none of its pages is meant to be framed.
+    app.add_middleware(SecurityHeadersMiddleware)
 
     @app.get("/health")
     async def health() -> dict:
