@@ -244,7 +244,7 @@ async def machine_terminal(websocket: WebSocket, host_id: str) -> None:
     websocket, so this route carries the check itself rather than inheriting
     it. Same trust rules as every other admin route (loopback bypass,
     proxied-loopback detection, ``extra_allowlist``, then bearer header or
-    ``?token=`` — which is what the SPA already appends).
+    a single-use ``?ticket=`` — which is what the SPA appends).
 
     Creates the session upstream, then pumps frames both ways until either
     side closes. On any setup failure the socket is accepted just long

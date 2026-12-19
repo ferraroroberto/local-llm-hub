@@ -42,12 +42,12 @@ _POLLING_NOISE_PATHS = (
 )
 
 
-# Query parameters that carry a credential. The admin SPA's EventSource
-# streams and bookmarked admin URLs authenticate with ``?token=`` (a browser
-# EventSource cannot set headers), so uvicorn's access line would otherwise
-# write the bearer token into the Hub tab ring and any file stdout lands in.
+# Query parameters that carry a credential. A caller that still puts the bearer
+# on a URL (a stale bookmark, an old client) would otherwise have uvicorn's
+# access line write it into the Hub tab ring and any file stdout lands in; a
+# ticket is single-use but is redacted too, so a log never holds a live one.
 _CREDENTIAL_QUERY_RE = re.compile(
-    r"([?&](?:token|api_key|apikey|key|password)=)[^&#\s\"]*", re.IGNORECASE
+    r"([?&](?:token|ticket|api_key|apikey|key|password)=)[^&#\s\"]*", re.IGNORECASE
 )
 REDACTED = "<redacted>"
 

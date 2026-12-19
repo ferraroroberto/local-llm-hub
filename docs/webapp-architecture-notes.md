@@ -190,7 +190,7 @@ last week on gemini-pro?", you want the telemetry layer, not this ring.
   a 401 and a preflight included) refuses framing and MIME sniffing and
   sends no referrer. A header a route sets itself wins.
 - Access log: `src/hub_log.py`'s `CredentialRedactFilter` rewrites a
-  credential query value (the SPA's `?token=` streams) before any sink
+  credential query value (a stale bookmark or old client that still sends `?token=`) before any sink
   sees it.
 - Tailscale serve: not in this repo — the user runs
   `tailscale serve --bg --https=443 http://127.0.0.1:8000` once and

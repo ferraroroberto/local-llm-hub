@@ -28,12 +28,28 @@ export function authHeaders() {
 }
 export function writeToken(t) { if (t) localStorage.setItem(TOKEN_KEY, t); }
 
-export function urlWithToken(path) {
-  const token = readToken();
-  if (!token) return path;
-  const url = new URL(path, window.location.origin);
-  url.searchParams.set('token', token);
-  return url.pathname + url.search + url.hash;
+// A URL that cannot carry the bearer header (an EventSource, a WebSocket) gets a
+// ticket the page minted over an authenticated request: single-use, good for
+// that one path for seconds. The bearer itself never goes in a URL. One request
+// mints for every path the page is about to open.
+export async function urlsWithTickets(paths) {
+  const pathnames = paths.map(function (p) { return new URL(p, window.location.origin).pathname; });
+  const body = await jsonApi('/admin/api/auth/ticket', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ paths: pathnames }),
+  });
+  const urls = {};
+  paths.forEach(function (p, i) {
+    const url = new URL(p, window.location.origin);
+    url.searchParams.set('ticket', body.tickets[pathnames[i]]);
+    urls[p] = url.pathname + url.search + url.hash;
+  });
+  return urls;
+}
+
+export async function urlWithTicket(path) {
+  return (await urlsWithTickets([path]))[path];
 }
 
 // --------------------------------------------------------------- fetch
@@ -100,23 +116,73 @@ export function patchJson(path, payload) {
 }
 
 // --------------------------------------------------------------- SSE
-// EventSource doesn't support custom headers, so we attach the bearer
-// token via ?token=… (the BearerTokenMiddleware accepts that form).
-// Returns the EventSource — caller is responsible for .close().
-export function eventStream(path, handlers) {
-  const url = urlWithToken(path);
-  const es = new EventSource(url);
-  if (handlers && handlers.message) {
-    es.onmessage = function (ev) {
-      let data = ev.data;
-      try { data = JSON.parse(ev.data); } catch (_) { /* keep raw */ }
-      handlers.message(data, ev);
+// EventSource doesn't support custom headers, so each connection opens on a
+// single-use ticket. A ticket is spent by the first connection, so the
+// browser's own auto-reconnect (same URL) would be refused: on an error the
+// source is closed and a fresh ticket is minted for the next attempt.
+// Returns { close() } — the caller is responsible for close().
+const SSE_RETRY_MS = 3000;
+
+// `firstUrl` is the promise of the ticketed URL for the first connection (so
+// several streams can share one mint); every reconnect mints its own.
+function connectStream(path, handlers, firstUrl) {
+  let es = null;
+  let closed = false;
+  let retryTimer = null;
+  let pending = firstUrl;
+
+  function retry() {
+    if (closed || retryTimer) return;
+    retryTimer = setTimeout(function () { retryTimer = null; open(); }, SSE_RETRY_MS);
+  }
+
+  async function open() {
+    let url;
+    try {
+      url = await (pending || urlWithTicket(path));
+    } catch (exc) {
+      if (!isAuthError(exc)) retry();
+      return;
+    } finally {
+      pending = null;
+    }
+    if (closed) return;
+    es = new EventSource(url);
+    if (handlers && handlers.message) {
+      es.onmessage = function (ev) {
+        let data = ev.data;
+        try { data = JSON.parse(ev.data); } catch (_) { /* keep raw */ }
+        handlers.message(data, ev);
+      };
+    }
+    es.onerror = function (ev) {
+      if (handlers && handlers.error) handlers.error(ev);
+      if (es) es.close();
+      es = null;
+      retry();
     };
   }
-  if (handlers && handlers.error) {
-    es.onerror = handlers.error;
-  }
-  return es;
+
+  open();
+  return {
+    close: function () {
+      closed = true;
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      if (es) { es.close(); es = null; }
+    },
+  };
+}
+
+export function eventStream(path, handlers) {
+  return connectStream(path, handlers, urlWithTicket(path));
+}
+
+// Several streams opened together share one ticket request. Returns their controllers in order.
+export function eventStreams(specs) {
+  const urls = urlsWithTickets(specs.map(function (s) { return s.path; }));
+  return specs.map(function (s) {
+    return connectStream(s.path, s.handlers, urls.then(function (m) { return m[s.path]; }));
+  });
 }
 
 // --------------------------------------------------------------- sign-in

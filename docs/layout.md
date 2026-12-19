@@ -268,6 +268,7 @@ local-llm-hub/
 │   ├── server.py             #   create_app() — middleware, routers, static mount
 │   ├── js_bundle.py          #   vendored: bundles the ES modules with esbuild at start, expands the modulepreload marker
 │   ├── middleware.py         #   bearer-token gate (loopback bypasses)
+│   ├── url_tickets.py        #   single-use, path-bound tickets for URLs that cannot send a header (SSE, WebSocket); the bearer is never read from a query
 │   ├── admin_forward.py      #   forward a request into the /admin sub-app in-process
 │   ├── upstream_detail.py    #   readable reason out of a failed loopback answer, shared by routers
 │   ├── routers/              #   misc / version / auth / hub / install /

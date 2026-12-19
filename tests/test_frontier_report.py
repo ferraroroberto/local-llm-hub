@@ -55,13 +55,15 @@ def test_frontier_report_keeps_proxy_auth_enforcement(tmp_path, monkeypatch):
     (run_dir / "frontier.html").write_text("<html>frontier ok</html>", encoding="utf-8")
 
     denied = client.get("/frontier", headers={"x-forwarded-for": "192.168.1.50"})
+    in_url = client.get("/frontier?token=secret-token", headers={"x-forwarded-for": "192.168.1.50"})
     allowed = client.get(
-        "/frontier?token=secret-token",
-        headers={"x-forwarded-for": "192.168.1.50"},
+        "/frontier",
+        headers={"x-forwarded-for": "192.168.1.50", "Authorization": "Bearer secret-token"},
     )
 
     assert denied.status_code == 401
     assert denied.json()["detail"] == "missing or invalid bearer token"
+    assert in_url.status_code == 401  # the token is not read from the URL
     assert allowed.status_code == 200
     assert "frontier ok" in allowed.text
 

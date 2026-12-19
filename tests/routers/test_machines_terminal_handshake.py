@@ -83,13 +83,16 @@ def test_handshake_allowed_with_correct_bearer_token():
             assert ws.receive_json()["type"] == "error"
 
 
-def test_handshake_allowed_with_query_token():
-    """``?token=`` is what machines_terminal.js actually appends."""
+def test_handshake_refused_with_the_bearer_in_the_query():
+    """The reusable token never rides in the URL; the page presents a ticket instead
+    (tests/routers/test_url_tickets.py)."""
     with _client() as client:
-        with client.websocket_connect(
-            f"{_WS_PATH}?token={_TOKEN}", headers=_PROXY_HEADERS
-        ) as ws:
-            assert ws.receive_json()["type"] == "error"
+        with pytest.raises(WebSocketDisconnect) as excinfo:
+            with client.websocket_connect(
+                f"{_WS_PATH}?token={_TOKEN}", headers=_PROXY_HEADERS
+            ):
+                pass
+    assert excinfo.value.code == 1008
 
 
 def test_handshake_allowed_from_loopback_without_token():

@@ -20,7 +20,7 @@
 
 import { els } from './state.js';
 import { loadXterm } from './script_loader.js';
-import { jsonApi, urlWithToken, isAuthError } from './api.js';
+import { jsonApi, urlWithTicket, isAuthError } from './api.js';
 
 let currentTerm = null;
 let currentWs = null;
@@ -37,7 +37,7 @@ function sendResize(term, fit, ws) {
   try { ws.send(JSON.stringify({ type: 'resize', rows: term.rows, cols: term.cols })); } catch (_) { /* ignore */ }
 }
 
-function connectTerminal(id) {
+function connectTerminal(wsPath) {
   if (!window.Terminal || !window.FitAddon) {
     showUnavailable('Terminal renderer failed to load.');
     return;
@@ -62,7 +62,6 @@ function connectTerminal(id) {
   currentTerm = term;
 
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const wsPath = urlWithToken('/admin/api/machines/' + encodeURIComponent(id) + '/terminal');
   const ws = new WebSocket(proto + '//' + window.location.host + wsPath);
   currentWs = ws;
 
@@ -141,8 +140,17 @@ export async function openMachinesTerminal(id, displayName) {
     showUnavailable('Terminal renderer failed to load.');
     return;
   }
-  if (!els.machinesTerminalDialog.open) return; // closed while the renderer loaded
-  connectTerminal(id);
+  // A WebSocket cannot send the bearer header, so the URL carries a single-use ticket.
+  let wsPath;
+  try {
+    wsPath = await urlWithTicket('/admin/api/machines/' + encodeURIComponent(id) + '/terminal');
+  } catch (exc) {
+    if (isAuthError(exc)) { els.machinesTerminalDialog.close(); return; }
+    showUnavailable('Could not open a terminal connection.');
+    return;
+  }
+  if (!els.machinesTerminalDialog.open) return; // closed while the renderer loaded or the ticket was minted
+  connectTerminal(wsPath);
 }
 
 /* Tear down the live WS + xterm instance. Idempotent — safe to call before

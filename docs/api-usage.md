@@ -279,7 +279,7 @@ unchanged.
   unreachable), `backend_slow` (a pass took over 30 s), `backend_error` (a
   backend 4xx).
 - **Auth:** the same bearer rules as HTTP: loopback passes, anything else
-  sends `Authorization: Bearer <token>` or `?token=`. Send `X-Client-Id` on
+  sends `Authorization: Bearer <token>`; a browser, which cannot set a handshake header, opens the socket on a single-use `?ticket=` minted for `/v1/audio/transcriptions/stream` (see the header table). Send `X-Client-Id` on
   the handshake; each stream is one row in the observability ring.
 
 How it works: whisper-server cannot stream, so the hub keeps the audio and
@@ -376,7 +376,7 @@ What the hub reads off a request and what it writes back, so an
 | --- | --- |
 | `Authorization: Bearer <token>` | Authenticates a non-loopback caller. |
 | `x-api-key: <token>` | Same thing — the Anthropic SDK's own credential header, so `Anthropic(api_key="<hub token>", base_url=…)` authenticates with no `default_headers` special-casing. A wrong value is rejected exactly as a wrong bearer token is. |
-| `?token=<token>` | Same thing, on the URL (bookmarked/shared admin links). |
+| `?ticket=<ticket>` | A single-use ticket for one URL that cannot carry a header (an `EventSource`, a browser WebSocket). Mint it with `POST /admin/api/auth/ticket` and `{"paths": ["<each path you will open>"]}` (up to four) over an authenticated request, which answers `{"tickets": {"<path>": "<ticket>"}}`; a ticket opens its own path once, for 30 s, on a GET or a socket handshake, never a write. The reusable token is never read from the query string. |
 | `anthropic-version` | Echoed back. The hub does not vary its wire shape by version, so this is an acknowledgement, not a negotiation. |
 | `anthropic-beta` | Echoed back, **never honoured** — see the caveat below. |
 | `X-Trace-Id` | Bridged into a W3C `traceparent`, so repeat calls land in one Langfuse trace. |
@@ -454,8 +454,8 @@ dropped with a warning rather than honoured. `allow_origins: ["*"]` is
 precisely the shape that turns a loopback-trusting service into one any
 page in any tab can drive, and the hub declines to offer it. For the same
 reason `allow_credentials` is off: the hub sets no cookies and uses no
-HTTP-auth realm — it authenticates from `Authorization` / `x-api-key` /
-`?token=`, all of which a plain cross-origin `fetch` carries fine — so the
+HTTP-auth realm — it authenticates from the `Authorization` / `x-api-key`
+headers a plain cross-origin `fetch` carries fine — so the
 credentialed-CORS risk class is declined outright instead of being
 contained by the origin list.
 
