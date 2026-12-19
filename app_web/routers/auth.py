@@ -28,7 +28,13 @@ from src.runtime_data import runtime_data_dir
 from src.webapp_config import WebappConfig
 
 from ..middleware import LOOPBACK_HOSTS, is_pc_itself
-from ..url_tickets import MAX_PATHS_PER_MINT, TICKET_TTL_SECONDS, TICKETS, mintable_path, normalize_path
+from ..url_tickets import (
+    MAX_PATHS_PER_MINT,
+    TICKET_TTL_SECONDS,
+    TICKETS,
+    mintable_path,
+    normalize_path,
+)
 from ._helpers import client_ip, loaded_webapp_config, maybe_json
 
 logger = logging.getLogger(__name__)
