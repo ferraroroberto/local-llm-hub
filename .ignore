@@ -84,6 +84,7 @@
 /setup.bat
 /src/build_info.py
 /src/compression.py
+/src/fleet_paths.py
 /src/health_routes.py
 /src/installer.py
 /src/installer_declaration.py
@@ -98,16 +99,20 @@
 /src/request_timing.py
 /src/restart_check.py
 /src/runtime_data.py
+/src/safe_outbound.py
 /src/schema_routes.py
 /src/security_routes.py
 /src/self_restart.py
 /src/self_update.py
 /src/usage_log.py
+/src/webhook_replay.py
 /tests/background/_join_background.py
 /tests/e2e/_geometry.py
 /tests/e2e/_paced_browser.py
 /tests/e2e/_surface.py
 /tests/e2e/budget/_request_budget.py
 /tests/host/_synthetic_host.py
+/tests/security/_security_contract.py
+/tests/security/test_security_contract.py.template
 /tray/single_instance.py
 # END vendored-copies
