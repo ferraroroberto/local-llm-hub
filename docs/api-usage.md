@@ -376,7 +376,7 @@ What the hub reads off a request and what it writes back, so an
 | --- | --- |
 | `Authorization: Bearer <token>` | Authenticates a non-loopback caller. |
 | `x-api-key: <token>` | Same thing — the Anthropic SDK's own credential header, so `Anthropic(api_key="<hub token>", base_url=…)` authenticates with no `default_headers` special-casing. A wrong value is rejected exactly as a wrong bearer token is. |
-| `?ticket=<ticket>` | A single-use ticket for one URL that cannot carry a header (an `EventSource`, a browser WebSocket). Mint it with `POST /admin/api/auth/ticket` and `{"path": "<the path you will open>"}` over an authenticated request; it opens that path once, for 30 s, on a GET or a socket handshake, never a write. The reusable token is never read from the query string. |
+| `?ticket=<ticket>` | A single-use ticket for one URL that cannot carry a header (an `EventSource`, a browser WebSocket). Mint it with `POST /admin/api/auth/ticket` and `{"paths": ["<each path you will open>"]}` (up to four) over an authenticated request, which answers `{"tickets": {"<path>": "<ticket>"}}`; a ticket opens its own path once, for 30 s, on a GET or a socket handshake, never a write. The reusable token is never read from the query string. |
 | `anthropic-version` | Echoed back. The hub does not vary its wire shape by version, so this is an acknowledgement, not a negotiation. |
 | `anthropic-beta` | Echoed back, **never honoured** — see the caveat below. |
 | `X-Trace-Id` | Bridged into a W3C `traceparent`, so repeat calls land in one Langfuse trace. |

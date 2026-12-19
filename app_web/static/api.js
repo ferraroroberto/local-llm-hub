@@ -30,16 +30,26 @@ export function writeToken(t) { if (t) localStorage.setItem(TOKEN_KEY, t); }
 
 // A URL that cannot carry the bearer header (an EventSource, a WebSocket) gets a
 // ticket the page minted over an authenticated request: single-use, good for
-// that one path for seconds. The bearer itself never goes in a URL.
-export async function urlWithTicket(path) {
+// that one path for seconds. The bearer itself never goes in a URL. One request
+// mints for every path the page is about to open.
+export async function urlsWithTickets(paths) {
+  const pathnames = paths.map(function (p) { return new URL(p, window.location.origin).pathname; });
   const body = await jsonApi('/admin/api/auth/ticket', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path: new URL(path, window.location.origin).pathname }),
+    body: JSON.stringify({ paths: pathnames }),
   });
-  const url = new URL(path, window.location.origin);
-  url.searchParams.set('ticket', body.ticket);
-  return url.pathname + url.search + url.hash;
+  const urls = {};
+  paths.forEach(function (p, i) {
+    const url = new URL(p, window.location.origin);
+    url.searchParams.set('ticket', body.tickets[pathnames[i]]);
+    urls[p] = url.pathname + url.search + url.hash;
+  });
+  return urls;
+}
+
+export async function urlWithTicket(path) {
+  return (await urlsWithTickets([path]))[path];
 }
 
 // --------------------------------------------------------------- fetch
@@ -113,10 +123,13 @@ export function patchJson(path, payload) {
 // Returns { close() } — the caller is responsible for close().
 const SSE_RETRY_MS = 3000;
 
-export function eventStream(path, handlers) {
+// `firstUrl` is the promise of the ticketed URL for the first connection (so
+// several streams can share one mint); every reconnect mints its own.
+function connectStream(path, handlers, firstUrl) {
   let es = null;
   let closed = false;
   let retryTimer = null;
+  let pending = firstUrl;
 
   function retry() {
     if (closed || retryTimer) return;
@@ -126,10 +139,12 @@ export function eventStream(path, handlers) {
   async function open() {
     let url;
     try {
-      url = await urlWithTicket(path);
+      url = await (pending || urlWithTicket(path));
     } catch (exc) {
       if (!isAuthError(exc)) retry();
       return;
+    } finally {
+      pending = null;
     }
     if (closed) return;
     es = new EventSource(url);
@@ -156,6 +171,18 @@ export function eventStream(path, handlers) {
       if (es) { es.close(); es = null; }
     },
   };
+}
+
+export function eventStream(path, handlers) {
+  return connectStream(path, handlers, urlWithTicket(path));
+}
+
+// Several streams opened together share one ticket request. Returns their controllers in order.
+export function eventStreams(specs) {
+  const urls = urlsWithTickets(specs.map(function (s) { return s.path; }));
+  return specs.map(function (s) {
+    return connectStream(s.path, s.handlers, urls.then(function (m) { return m[s.path]; }));
+  });
 }
 
 // --------------------------------------------------------------- sign-in

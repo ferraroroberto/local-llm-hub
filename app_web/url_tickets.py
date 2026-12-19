@@ -27,6 +27,9 @@ TICKET_TTL_SECONDS = 30.0
 # grow the store without bound; the oldest go first.
 MAX_OUTSTANDING = 1000
 
+# One request names every URL the page is about to open; a handful, never a bulk mint.
+MAX_PATHS_PER_MINT = 4
+
 QUERY_PARAM = "ticket"
 
 

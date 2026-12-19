@@ -28,7 +28,7 @@ from src.runtime_data import runtime_data_dir
 from src.webapp_config import WebappConfig
 
 from ..middleware import LOOPBACK_HOSTS, is_pc_itself
-from ..url_tickets import TICKET_TTL_SECONDS, TICKETS, mintable_path, normalize_path
+from ..url_tickets import MAX_PATHS_PER_MINT, TICKET_TTL_SECONDS, TICKETS, mintable_path, normalize_path
 from ._helpers import client_ip, loaded_webapp_config, maybe_json
 
 logger = logging.getLogger(__name__)
@@ -172,14 +172,17 @@ async def login(request: Request) -> Dict[str, Any]:
 
 @router.post("/api/auth/ticket")
 async def mint_url_ticket(request: Request) -> Dict[str, Any]:
-    """A single-use ticket for one URL that cannot carry the bearer header.
+    """Single-use tickets, one per URL named in ``paths``, for URLs that cannot carry the bearer header.
 
     The middleware has already authenticated this request by its header, so only
-    a caller that holds the credential gets one. The ticket opens the one path
-    named here, once, within ``TICKET_TTL_SECONDS``.
+    a caller that holds the credential gets any. Each ticket opens its own path,
+    once, within ``TICKET_TTL_SECONDS``. The page names every URL it is about to
+    open in one request (the Hub tab's two streams), so a return to the
+    foreground costs one read.
     """
     body = await maybe_json(request)
-    path = normalize_path(str(body.get("path") or ""))
-    if not mintable_path(path):
-        raise HTTPException(status_code=400, detail="no ticket is issued for that path")
-    return {"ticket": TICKETS.mint(path), "expires_in": TICKET_TTL_SECONDS}
+    raw = body.get("paths")
+    paths = [normalize_path(str(p)) for p in raw] if isinstance(raw, list) else []
+    if not paths or len(paths) > MAX_PATHS_PER_MINT or not all(mintable_path(p) for p in paths):
+        raise HTTPException(status_code=400, detail="no ticket is issued for those paths")
+    return {"tickets": {p: TICKETS.mint(p) for p in paths}, "expires_in": TICKET_TTL_SECONDS}

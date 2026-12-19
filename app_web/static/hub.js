@@ -20,7 +20,7 @@
 
 import { startPoll } from './poll.js';
 import { els, state, HUB_STATS_POLL_MS, HUB_LOG_MAX_LINES } from './state.js';
-import { jsonApi, postJson, eventStream, toast, escapeHtml, fmtClock, fmtDuration, renderCounterTable, shortGpu, modelLabelText, applyListFilter, isAuthError, tokPair } from './api.js';
+import { jsonApi, postJson, eventStreams, toast, escapeHtml, fmtClock, fmtDuration, renderCounterTable, shortGpu, modelLabelText, applyListFilter, isAuthError, tokPair } from './api.js';
 import { langfuseTraceUrl, langfuseUiBase, fetchOtelHealth, hydrateTraceDetail, postFeedback } from './langfuse.js';
 import { icon } from './_vendored/icons/icons.js';
 import { row, chip, setHeadLine, setFilterTrigger, defineInfo } from './rows.js';
@@ -265,17 +265,21 @@ function appendLogLine(line) {
 // --------------------------------------------------------- streams
 export function startHubStreams() {
   stopHubStreams();
-  state.hubStreamCtl = eventStream('/admin/api/hub/requests/stream', {
-    message: function (data) {
-      if (!data || typeof data !== 'object') return;
-      prependRequest(data);
-    },
-  });
-  state.hubLogStreamCtl = eventStream('/admin/api/hub/log/tail', {
-    message: function (data) {
-      if (typeof data === 'string') appendLogLine(data);
-    },
-  });
+  const ctls = eventStreams([
+    { path: '/admin/api/hub/requests/stream', handlers: {
+      message: function (data) {
+        if (!data || typeof data !== 'object') return;
+        prependRequest(data);
+      },
+    } },
+    { path: '/admin/api/hub/log/tail', handlers: {
+      message: function (data) {
+        if (typeof data === 'string') appendLogLine(data);
+      },
+    } },
+  ]);
+  state.hubStreamCtl = ctls[0];
+  state.hubLogStreamCtl = ctls[1];
 }
 
 export function stopHubStreams() {

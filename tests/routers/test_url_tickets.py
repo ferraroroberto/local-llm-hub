@@ -45,21 +45,31 @@ def client() -> TestClient:
 
 
 def _mint(client: TestClient, path: str, headers=_BEARER) -> str:
-    res = client.post("/admin/api/auth/ticket", json={"path": path}, headers=headers)
+    res = client.post("/admin/api/auth/ticket", json={"paths": [path]}, headers=headers)
     assert res.status_code == 200, res.text
-    return res.json()["ticket"]
+    return res.json()["tickets"][path]
 
 
 def test_minting_needs_the_bearer(client):
-    res = client.post("/admin/api/auth/ticket", json={"path": _GET_PATH}, headers=_REMOTE)
+    res = client.post("/admin/api/auth/ticket", json={"paths": [_GET_PATH]}, headers=_REMOTE)
     assert res.status_code == 401
 
 
 def test_a_path_outside_the_hub_api_gets_no_ticket(client):
-    res = client.post("/admin/api/auth/ticket", json={"path": "/etc/passwd"}, headers=_BEARER)
-    assert res.status_code == 400
-    res = client.post("/admin/api/auth/ticket", json={}, headers=_BEARER)
-    assert res.status_code == 400
+    for body in ({"paths": ["/etc/passwd"]}, {"paths": [_GET_PATH, "/etc/passwd"]}, {"paths": []}, {}):
+        assert client.post("/admin/api/auth/ticket", json=body, headers=_BEARER).status_code == 400, body
+    too_many = {"paths": [f"/admin/api/hub/status?n={i}" for i in range(5)]}
+    assert client.post("/admin/api/auth/ticket", json=too_many, headers=_BEARER).status_code == 400
+
+
+def test_one_request_mints_a_ticket_per_path(client):
+    paths = ["/admin/api/hub/requests/stream", "/admin/api/hub/log/tail"]
+    res = client.post("/admin/api/auth/ticket", json={"paths": paths}, headers=_BEARER)
+    tickets = res.json()["tickets"]
+    assert sorted(tickets) == sorted(paths)
+    assert len(set(tickets.values())) == 2
+    # each ticket opens its own path only
+    assert client.get(f"{paths[0]}?ticket={tickets[paths[1]]}", headers=_REMOTE).status_code == 401
 
 
 def test_the_bearer_in_the_query_string_is_not_read(client):
