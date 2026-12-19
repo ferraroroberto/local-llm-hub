@@ -100,6 +100,8 @@ local-llm-hub/
 │   │   ├── server_audio_asr.py       #   /v1/audio/{transcriptions,translations,health} — whisper proxy + failover
 │   │   ├── server_audio_tts.py       #   /v1/audio/speech — TTS proxy, routes onto server_audio_asr's router
 │   │   ├── server_audio_common.py    #   header-safety + upstream-error helpers shared by the two above
+│   │   ├── server_audio_stream.py    #   WS /v1/audio/transcriptions/stream — partial results over whisper passes, routes onto server_audio_asr's router
+│   │   ├── stream_window.py          #   the streaming window: PCM tail, commit-on-agreement, seam matching (pure state)
 │   │   ├── language_routing.py       #   skips/refuses a transcription model that cannot honour the request's language
 │   │   ├── audio_normalize.py        #   decode browser WebM/Ogg uploads to 16 kHz mono wav (ffmpeg) before an ASR backend sees them
 │   │   ├── audio_proxy.py            #   shared multipart bridging + default-language lookup for the whisper transcribe/translate paths
@@ -303,6 +305,7 @@ local-llm-hub/
 │   ├── gen_icons.py          # thin caller onto project-scaffolding's shared brand_gen.py (hub master)
 │   ├── bench_orpheus.py      # measure Orpheus llama-server throughput (tok/s, e2e)
 │   ├── bench_voice.py        # STT+TTS bench on any hub (RTFx/WER/latency) — placement decisions
+│   ├── bench_stream_asr.py   # streams a clip to the streaming ASR websocket at real time, prints partial and final latency
 │   ├── canary_preflight.py   # ES→EN translate comparison on public FLEURS clips: Canary vs whisper_translate vs two-stage
 │   ├── download_models.py    # huggingface_hub → models/
 │   ├── detect_machine_specs.py   # populate config/machine_specs.yaml
