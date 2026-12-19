@@ -4,8 +4,8 @@ Streams a WAV clip to ``WS /v1/audio/transcriptions/stream`` at real time (or
 faster with ``--speed``), in ``--frame-ms`` frames, and prints when each
 partial arrived and how long the final took after the last frame:
 
-    python scripts/bench_stream_asr.py --wav clip_es.wav --language es
-    python scripts/bench_stream_asr.py --base-url ws://192.168.1.11:8000 --wav clip_ca.wav --language ca
+    .venv/Scripts/python.exe scripts/bench_stream_asr.py --wav clip_es.wav --language es
+    .venv/Scripts/python.exe scripts/bench_stream_asr.py --base-url ws://192.168.1.11:8000 --wav clip_ca.wav --language ca
 
 Any mono or stereo 16-bit WAV works; it is mixed down and resampled to the
 16 kHz mono PCM the endpoint takes. Clips are personal audio: keep them out of
