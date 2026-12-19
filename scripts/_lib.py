@@ -33,7 +33,8 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 from src.fsio.runtime_files import copy_file, make_dirs, move, open_for_write, save_text  # noqa: E402,F401
-from src.safe_outbound import OutboundRefused, fetch as safe_fetch  # noqa: E402
+from src.safe_outbound import OutboundRefused
+from src.safe_outbound import fetch as safe_fetch
 
 log = logging.getLogger(__name__)
 
