@@ -86,6 +86,7 @@ async def _fetch_day(
     client: httpx.AsyncClient, pat: str, username: str, d: date
 ) -> List[Dict[str, Any]]:
     """Return the raw ``usageItems`` for one calendar day."""
+    # security-exempt: host is the pinned _API_BASE constant (api.github.com); the username only fills a path segment, never the host
     resp = await client.get(
         f"{_API_BASE}/users/{username}/settings/billing/ai_credit/usage",
         headers=_headers(pat),

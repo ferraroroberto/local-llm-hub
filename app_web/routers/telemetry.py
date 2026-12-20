@@ -96,6 +96,7 @@ async def _resolve_project_id(client: httpx.AsyncClient) -> str:
     if not auth:
         return ""
     try:
+        # security-exempt: host is the operator's own LANGFUSE_HOST env value (default loopback); no request or stored setting reaches it
         r = await client.get(
             f"{_langfuse_host()}/api/public/projects",
             headers={"Authorization": auth},

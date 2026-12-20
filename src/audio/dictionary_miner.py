@@ -130,6 +130,7 @@ async def fetch_transcripts(
     base = base_url.rstrip("/")
     try:
         async with httpx.AsyncClient(verify=not _is_loopback_url(base), timeout=_TRANSCRIPT_FETCH_TIMEOUT_S) as client:
+            # security-exempt: base is voice_transcriber_base_url from the owner-edited config/dictionary_miner.json (loopback sibling); no request reaches it
             resp = await client.get(
                 f"{base}/api/sessions/transcripts", params={"days": days}
             )
@@ -137,6 +138,7 @@ async def fetch_transcripts(
             body = resp.json()
             sha = None
             try:
+                # security-exempt: same owner-configured voice_transcriber_base_url as the transcript fetch above; no request reaches it
                 vresp = await client.get(f"{base}/api/version")
                 if vresp.is_success:
                     sha = vresp.json().get("git_sha")
@@ -269,6 +271,7 @@ async def llm_cluster_replacements(
     base = hub_base_url.rstrip("/")
     try:
         async with httpx.AsyncClient(timeout=_LLM_CLUSTER_TIMEOUT_S) as client:
+            # security-exempt: hub_base_url is built from this hub's own port on 127.0.0.1; only the port is a local int
             resp = await client.post(
                 f"{base}/v1/messages", json=payload, headers=_CLIENT_ID_HEADERS
             )
