@@ -963,3 +963,4 @@ enabled = true
 enabled  = true
 baseline = ".ratchets/security.json"
 tools    = ["ruff", "semgrep", "pip-audit"]
+require_contract = true
