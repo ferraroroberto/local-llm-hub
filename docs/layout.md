@@ -363,6 +363,7 @@ local-llm-hub/
 │   ├── health/               # health-watch classifier, leaking-process probe, endpoint
 │   ├── ratchets/             # pre-ship gate stages, e2e routing, static JS lints
 │   ├── e2e_harness/          # unit tests of the e2e harness itself (the port-pool failure label)
+│   ├── temp_guard/           # the per-run temp root conftest redirects TEMP to, its leak check and removal
 │   └── e2e/                  # Playwright smoke tests: tab-level coverage
 │                             #   for Code Usage, Fleet Placement, Machines, Roles, Telemetry;
 │                             #   the test hub boots via _isolated_hub.py — cut off from live

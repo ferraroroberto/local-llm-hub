@@ -11,7 +11,9 @@ their own unit tests against the disabled-mode no-ops.
 
 from __future__ import annotations
 
+import atexit
 import os
+import sys
 import tempfile
 from pathlib import Path
 
@@ -26,11 +28,16 @@ os.environ["LLM_HUB_JS_BUNDLE"] = "0"
 # The hub checks its own remote once per start; no test should fetch it (the e2e hub inherits this).
 os.environ["LLM_HUB_STARTUP_UPDATE_CHECK"] = "0"
 
-# The login password hash (src/password.py) is read on every login, so a run
-# must never see the live config/app_password.json: point it at a file that
-# does not exist. Assigned, not defaulted, so no outer value reaches the live
-# file; servers the suite spawns inherit it.
-os.environ["APP_PASSWORD_FILE"] = str(Path(tempfile.mkdtemp(prefix="local-llm-hub-password-")) / "app_password.json")
+# Every file a test or a server it spawns puts in the temp folder lands in one per-run root, so a
+# folder left behind is attributable to this run and the root is removed with it. Redirecting
+# ``tempfile.tempdir`` and ``TEMP``/``TMP``/``TMPDIR`` covers this process and its children alike.
+# A pytest this one spawns (``test_placement_fixture``) builds its own root beside this one, in the
+# system temp folder it records here, so roots never nest into paths too long for git on Windows.
+_SYSTEM_TEMP = os.environ.setdefault("LLM_HUB_TEST_SYSTEM_TEMP", tempfile.gettempdir())
+_TEST_TEMP_ROOT = Path(tempfile.mkdtemp(prefix="llm-hub-tests-", dir=_SYSTEM_TEMP))
+for _temp_var in ("TEMP", "TMP", "TMPDIR"):
+    os.environ[_temp_var] = str(_TEST_TEMP_ROOT)
+tempfile.tempdir = str(_TEST_TEMP_ROOT)
 
 import shutil  # noqa: E402
 
@@ -38,8 +45,22 @@ import pytest  # noqa: E402
 import yaml  # noqa: E402
 
 from tests.host._synthetic_host import synthetic_host  # noqa: E402,F401 -- registers the fixture
+from tests.temp_guard.guard import leftovers, remove_tree  # noqa: E402
+
+# Interrupted runs skip ``pytest_unconfigure``; the exit hook is the fallback that still removes the root.
+atexit.register(remove_tree, _TEST_TEMP_ROOT)
+
+# The login password hash (src/password.py) is read on every login, so a run
+# must never see the live config/app_password.json: point it at a file that
+# does not exist. Assigned, not defaulted, so no outer value reaches the live
+# file; servers the suite spawns inherit it.
+_PASSWORD_DIR = _TEST_TEMP_ROOT / "password"
+_PASSWORD_DIR.mkdir()
+os.environ["APP_PASSWORD_FILE"] = str(_PASSWORD_DIR / "app_password.json")
 
 _PINNED_CONFIG_DIR: Path | None = None
+# The two folders this file owns directly under the root; the leak check ignores them.
+_OWNED_TEMP_DIRS = ("password", "pinned-config")
 
 
 def pytest_configure(config) -> None:
@@ -60,7 +81,8 @@ def pytest_configure(config) -> None:
     from src import host_profile
     from tests._placement_fixture import committed_config_path, pin_placement_text
 
-    _PINNED_CONFIG_DIR = Path(tempfile.mkdtemp(prefix="llm-hub-pinned-config-"))
+    _PINNED_CONFIG_DIR = _TEST_TEMP_ROOT / "pinned-config"
+    _PINNED_CONFIG_DIR.mkdir()
     pinned = _PINNED_CONFIG_DIR / "models.yaml"
     pinned.write_text(
         pin_placement_text(committed_config_path().read_text(encoding="utf-8")),
@@ -80,11 +102,25 @@ def pytest_configure(config) -> None:
     os.environ[app_dir_env_var("local-llm-hub")] = str(_PINNED_CONFIG_DIR / "runtime-data")
 
 
+def pytest_sessionfinish(session, exitstatus) -> None:
+    """Fail the run when a test or conftest helper left a folder in the per-run temp root.
+
+    Fixtures and spawned servers are already torn down here, so anything still present was
+    leaked. The exit status is forced non-zero, which fails the gate.
+    """
+    left = leftovers(_TEST_TEMP_ROOT, _OWNED_TEMP_DIRS)
+    if left:
+        print(
+            f"\n❌ temp leak: {len(left)} folder(s) left in the per-run temp root: " + ", ".join(left),
+            file=sys.stderr,
+        )
+        if session.exitstatus == 0:
+            session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
 def pytest_unconfigure(config) -> None:
-    if _PINNED_CONFIG_DIR is not None and _PINNED_CONFIG_DIR.name.startswith(
-        "llm-hub-pinned-config-"
-    ):
-        shutil.rmtree(_PINNED_CONFIG_DIR, ignore_errors=True)
+    if not remove_tree(_TEST_TEMP_ROOT):
+        print(f"❌ temp leak: could not remove the per-run temp root {_TEST_TEMP_ROOT}", file=sys.stderr)
 
 
 @pytest.fixture(autouse=True)
