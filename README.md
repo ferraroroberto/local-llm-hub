@@ -130,6 +130,8 @@ Mac Mini ([docs/ci-e2e-decision.md](docs/ci-e2e-decision.md)).
 
 The last stdout line of a gate run is `GATE-RESULT: PASS` or `GATE-RESULT: FAIL`; never pipe the gate when its exit code matters (`... | tail` reports `tail`'s status, so a red run reads green), and treat a run with no such line as not passed.
 
+Every pytest run (unit and e2e) puts its temp files in one per-run folder under the system temp folder (`tests/conftest.py`, `tests/temp_guard/`) and removes it on exit. A folder a test leaves directly in that root fails the run and is named on stderr, so a test that needs scratch space uses `tmp_path` and one that spawns a process waits for it to exit.
+
 Unit tests alone (fast, no real `claude` / GPU calls):
 
 ```bat
