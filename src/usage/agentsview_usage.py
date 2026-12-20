@@ -361,6 +361,7 @@ def _fetch_agent_sessions(client: httpx.Client, agent: str) -> None:
 
 
 def _fetch_session_usage(client: httpx.Client, session_id: str) -> dict:
+    # security-exempt: the client's base_url is the operator's own AGENTSVIEW_BASE_URL env value; session_id only fills a path segment, never the host
     resp = client.get(
         f"/api/v1/sessions/{session_id}/usage", params={"breakdown": "true"}
     )
