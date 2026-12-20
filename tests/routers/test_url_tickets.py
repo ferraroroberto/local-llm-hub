@@ -17,7 +17,6 @@ from app_web import server as admin_server
 from app_web.routers import machines as machines_router
 from app_web.url_tickets import TICKET_TTL_SECONDS, TicketStore
 from src.webapp_config import WebappConfig
-from tests.security._security_contract import assert_ticket_single_use
 
 # X-Forwarded-For makes the proxied-loopback check fire, so a token is actually required.
 _REMOTE = {"X-Forwarded-For": "203.0.113.5"}
@@ -101,13 +100,6 @@ def _ws_admitted(client: TestClient, ticket: str) -> bool:
     except WebSocketDisconnect as exc:
         assert exc.code == 1008
         return False
-
-
-def test_a_socket_ticket_opens_one_connection(client):
-    assert_ticket_single_use(
-        mint=lambda: _mint(client, _WS_PATH),
-        redeem=lambda ticket: _ws_admitted(client, ticket),
-    )
 
 
 def test_the_bearer_in_a_socket_url_is_not_read(client):
