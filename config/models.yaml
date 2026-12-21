@@ -228,22 +228,22 @@ models:
   # aliases, so repointing display_name would otherwise make a caller that
   # sends the previous raw id (e.g. `claude-haiku-4-5`) fail. When you bump a
   # row, append the display_name you are replacing to its `aliases` — the
-  # caller then gets the newest model, and /v1/models still lists one entry
-  # per row.
+  # caller then gets the newest model. The row stays one model; /v1/models
+  # lists each of its names, so the replaced id shows there as an alias.
   claude_haiku:
     display_name: claude-haiku-5-5
     backend: claude
     aliases: ["claude_haiku", "claude-haiku-4-5"]
 
   claude_sonnet:
-    display_name: claude-sonnet-5-5
+    display_name: claude-sonnet-5-6
     backend: claude
-    aliases: ["claude_sonnet", "claude-sonnet-4-6"]
+    aliases: ["claude_sonnet", "claude-sonnet-4-6", "claude-sonnet-5-5"]
 
   claude_opus:
-    display_name: claude-opus-5-5
+    display_name: claude-opus-5-6
     backend: claude
-    aliases: ["claude_opus", "claude-opus-4-8"]
+    aliases: ["claude_opus", "claude-opus-4-8", "claude-opus-5-5"]
 
   claude_fable:
     display_name: claude-fable-5-2

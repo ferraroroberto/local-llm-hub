@@ -609,7 +609,9 @@ def test_shipped_claude_rows_keep_previous_version_ids_as_aliases():
     old_ids = {
         "claude-haiku-4-5": "claude_haiku",
         "claude-sonnet-4-6": "claude_sonnet",
+        "claude-sonnet-5-5": "claude_sonnet",
         "claude-opus-4-8": "claude_opus",
+        "claude-opus-5-5": "claude_opus",
         "claude-fable-5": "claude_fable",
         "claude-fable-5-1": "claude_fable",
     }
