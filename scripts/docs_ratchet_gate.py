@@ -20,7 +20,7 @@ from pathlib import Path
 from scripts import static_ratchet_gate as _shared
 
 REPO_ROOT = _shared.REPO_ROOT
-SCRIPT = static_ratchet_gate.RATCHETS / "docs_ratchet.py"
+SCRIPT = _shared.RATCHETS / "docs_ratchet.py"
 
 EXIT_PASS, EXIT_NEW, EXIT_CONFIG, EXIT_NOT_CONFIRMED = 0, 1, 2, 3
 
