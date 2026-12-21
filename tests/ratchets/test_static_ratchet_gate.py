@@ -108,11 +108,8 @@ def test_the_pre_ship_gate_calls_the_wrapper_not_the_script() -> None:
     assert "static_ratchet.py" not in calls[0]
 
 
-def test_the_ratchet_is_declared_and_its_script_is_vendored() -> None:
+def test_the_ratchet_is_declared() -> None:
     fleet = tomllib.loads((REPO_ROOT / ".fleet.toml").read_text(encoding="utf-8"))
     assert fleet["static_ratchet"]["enabled"] is True
     baseline = REPO_ROOT / fleet["static_ratchet"]["baseline"]
     assert baseline.is_file()
-    entry = fleet["vendored"]["static_ratchet"]
-    assert entry["dest"] == "scripts/static_ratchet.py"
-    assert (REPO_ROOT / entry["dest"]).is_file()

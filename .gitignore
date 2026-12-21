@@ -147,5 +147,5 @@ config/*.bak-*
 config/health_watch.local.json
 
 # The UX surface map page is generated from docs/ux-surfaces.yaml, never committed
-# (scripts/ux_surface_map.py writes it).
+# (fleet_ratchets.ux_surface_map writes it).
 docs/ux-surface-map.md

@@ -21,10 +21,15 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+import fleet_ratchets
+
 from src.no_window import NO_WINDOW
 
+#: The installed package's folder: the wrappers run its modules by path.
+RATCHETS = Path(fleet_ratchets.__path__[0])
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = REPO_ROOT / "scripts" / "static_ratchet.py"
+SCRIPT = RATCHETS / "static_ratchet.py"
 
 EXIT_PASS, EXIT_NEW, EXIT_CONFIG, EXIT_NOT_CONFIRMED = 0, 1, 2, 3
 
