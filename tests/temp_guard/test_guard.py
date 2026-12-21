@@ -25,7 +25,14 @@ def test_remove_tree_of_a_missing_path_is_a_success(tmp_path: Path) -> None:
 
 
 def test_leftovers_names_strays_and_skips_owned_and_tool_caches(tmp_path: Path) -> None:
-    for name in ("password", "pinned-config", "pytest-of-someone", "node-compile-cache", "stray-dir"):
+    for name in (
+        "password",
+        "pinned-config",
+        "pytest-of-someone",
+        "node-compile-cache",
+        "playwright-pytest-abc123",
+        "stray-dir",
+    ):
         (tmp_path / name).mkdir()
     (tmp_path / "stray-file.txt").write_text("x", encoding="utf-8")
 
