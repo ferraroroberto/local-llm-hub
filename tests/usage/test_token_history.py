@@ -68,7 +68,7 @@ def test_cold_read_is_empty_unknown_and_never_zero(sources):
 def test_read_is_served_from_cache_with_its_age(sources):
     sources.native = [
         _rec("claude", "2026-06-09", i=10, o=20, cw=5, cr=1000, requests=2),
-        _rec("claude", "2026-06-09", i=1, o=2, model="claude-sonnet-5-5"),
+        _rec("claude", "2026-06-09", i=1, o=2, model="claude-sonnet-5-6"),
     ]
     sources.pi = [_rec("pi", "2026-06-10", i=7, o=9, cr=300, cw=40, model="gpt-5.5")]
     assert token_history._refresh_body() is True

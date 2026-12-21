@@ -185,7 +185,7 @@ def test_messages_routes_gemini_alias(monkeypatch):
 
 
 def test_messages_routes_claude_alias(monkeypatch):
-    """`claude_sonnet` alias resolves to display_name `claude-sonnet-5-5`."""
+    """`claude_sonnet` alias resolves to display_name `claude-sonnet-5-6`."""
     captured = {}
 
     def fake_call(prompt, *, model=None, system=None, attachments=None, timeout=600.0):
@@ -204,7 +204,7 @@ def test_messages_routes_claude_alias(monkeypatch):
     )
     assert r.status_code == 200
     # Alias → CLI receives the real model version, not the alias.
-    assert captured["model"] == "claude-sonnet-5-5"
+    assert captured["model"] == "claude-sonnet-5-6"
 
 
 def test_chat_completions_routes_gemini(monkeypatch):
