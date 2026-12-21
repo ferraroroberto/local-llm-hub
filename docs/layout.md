@@ -2,7 +2,7 @@
 
 ## Where code goes
 
-The structure ratchet (`scripts/structure_ratchet.py`, configured in `.fleet.toml`) declares this repo as `shape = "service"`: `src/`, `tests/`, `app_web/` and `tray/` are required, `scripts/`, `config/`, `launchers/` and `assets/` are allowed, and `docs/`, `.github/` and hidden folders always are. There is no layer pair because `src/` mounts `app_web/` by design.
+The structure ratchet (`fleet_ratchets.structure_ratchet`, configured in `.fleet.toml`) declares this repo as `shape = "service"`: `src/`, `tests/`, `app_web/` and `tray/` are required, `scripts/`, `config/`, `launchers/` and `assets/` are allowed, and `docs/`, `.github/` and hidden folders always are. There is no layer pair because `src/` mounts `app_web/` by design.
 
 | Folder | Holds |
 | --- | --- |
@@ -316,23 +316,8 @@ local-llm-hub/
 │   ├── install_comfyui.py       # ComfyUI clone + isolated venv + torch cu130 (sm_120 verified) → vendor/comfyui/
 │   ├── portable_capture.py      # standalone psutil sampler, SSH-delivered to hub-less machines
 │   ├── port_trace.ps1           # owner-run, elevated: arm/disarm the circular socket trace + its SYSTEM save task (docs/health-watch.md)
-│   ├── static_ratchet.py         # vendored from project-scaffolding: fails on a NEW duplicate block / unused import
 │   ├── static_ratchet_gate.py    #   the gate's wrapper: exit 3 (detector could not run) = NOT CONFIRMED, never a pass
-│   ├── docs_ratchet.py           # vendored from project-scaffolding: fails on a NEW history marker in README/docs or a README past its size baseline
 │   ├── docs_ratchet_gate.py      #   the gate's wrapper: exit 3 (a doc could not be read) = NOT CONFIRMED, never a pass
-│   ├── structure_ratchet.py      # vendored from project-scaffolding: fails on a NEW oversized file/function/flat directory or a root folder outside the declared shape
-│   ├── instruction_ratchet.py    # vendored from project-scaffolding: fails on a NEW prompt-audit rule hit or size-cap breach in CLAUDE.md / AGENTS.md / skills
-│   ├── doc_refs_ratchet.py       # vendored from project-scaffolding: fails on a NEW doc reference to a repo path, module, relative link or loopback port that does not exist
-│   ├── ux_surface_ratchet.py     # vendored from project-scaffolding: fails on a NEW surface root without a `data-surface` id, an id with no map entry, a stale or duplicate entry, a dangling link or a stale generated page
-│   ├── ux_surface_map.py         #   vendored: reads docs/ux-surfaces.yaml, generates its never-committed page
-│   ├── design_lint_ratchet.py    # vendored: fails on a new design contract finding or an in-app edit of a vendored UI file
-│   ├── request_budget_ratchet.py # vendored from project-scaffolding: fails on a NEW fixed-rate poll, sub-2 s poll, undeclared fast server loop, handler directory walk, default-pool submit or missing timing middleware
-│   ├── request_budget_scan.py    #   vendored: the JS and Python readers it loads
-│   ├── windows_only_ratchet.py   # vendored from project-scaffolding: fails on a NEW test that uses a Windows-only module, attribute, environment variable or planted .exe install lookup without the `windows_only` marker
-│   ├── probe_fake_ratchet.py     # vendored from project-scaffolding: fails on a process/port/listener probe module with no per-platform fake test, or changed with no change to a test reaching it
-│   ├── install_standard_ratchet.py # vendored from project-scaffolding: fails on a NEW missing or stale installer module, unparseable migration table or lost playbook section
-│   ├── glossary_ratchet.py     # vendored from project-scaffolding: fails on a new use of a word the glossaries avoid
-│   ├── personal_data_ratchet.py # vendored from project-scaffolding: fails on a NEW local user path, personal email, owner handle or listed term in a tracked file
 │   ├── classify_e2e.py           # vendored from project-scaffolding: maps the diff to an e2e tier via .fleet.toml [e2e]
 │   ├── e2e_route.py              #   the gate's wrapper: an unreadable verdict runs the full suite, never less
 │   └── verify-before-ship.ps1    # byte-compile + static/docs/comment/structure/instruction/doc-refs/dead-code ratchets + pytest + diff-routed Playwright on Chromium

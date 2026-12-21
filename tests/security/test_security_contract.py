@@ -1,6 +1,6 @@
 """Remote-control security contract: this hub's redirect, replay and ticket behaviour.
 
-The checks live in tests/security/_security_contract.py; each test below drives the hub's own code
+The checks live in fleet_ratchets.security_contract; each test below drives the hub's own code
 path. The hub serves no webhook, so the replay control is exempt (marker below). Contract:
 docs/security-ratchet.md ("Safe remote control").
 """
@@ -8,6 +8,11 @@ docs/security-ratchet.md ("Safe remote control").
 from __future__ import annotations
 
 import functools
+
+from fleet_ratchets.security_contract import (
+    assert_redirect_to_metadata_refused,
+    assert_ticket_single_use,
+)
 
 from scripts import _lib
 from src.safe_outbound import OutboundRefused
@@ -18,10 +23,6 @@ from tests.routers.test_url_tickets import (  # noqa: F401 - fixtures pytest inj
     _never_dial_upstream,
     _ws_admitted,
     client,
-)
-from tests.security._security_contract import (
-    assert_redirect_to_metadata_refused,
-    assert_ticket_single_use,
 )
 
 # security-contract-exempt: replay: the hub exposes no webhook route; every POST it serves is a

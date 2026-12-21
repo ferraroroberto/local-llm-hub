@@ -16,17 +16,20 @@ import sys
 import tomllib
 from pathlib import Path
 
+import fleet_ratchets
 import pytest
 
 from src.no_window import NO_WINDOW
 
+_RATCHETS = __import__("pathlib").Path(fleet_ratchets.__path__[0])
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
-VENDORED = REPO_ROOT / "scripts" / "conventions_ratchet.py"
+VENDORED = _RATCHETS / "conventions_ratchet.py"
 # The ratchet loads these siblings from beside itself, so a throwaway copy needs all four.
 VENDORED_SIBLINGS = (
-    REPO_ROOT / "scripts" / "conventions_readers.py",
-    REPO_ROOT / "scripts" / "conventions_state.py",
-    REPO_ROOT / "scripts" / "ratchet_baseline.py",
+    _RATCHETS / "conventions_readers.py",
+    _RATCHETS / "conventions_state.py",
+    _RATCHETS / "ratchet_baseline.py",
 )
 
 EXIT_NOT_CONFIRMED = 3
@@ -128,18 +131,15 @@ def test_the_pre_ship_gate_calls_the_script_after_dead_code_and_before_unit_test
     assert step("dead-code ratchet") < stage < step("pytest (unit)")
     body = lines[stage + 1 : lines.index("}", stage)]
     calls = [line.strip() for line in body if line.strip().startswith("&")]
-    assert calls == ["& $Python scripts/conventions_ratchet.py"]
+    assert calls == ["& $Python -m fleet_ratchets.conventions_ratchet"]
 
 
-def test_the_ratchet_is_declared_and_its_script_is_vendored() -> None:
+def test_the_ratchet_is_declared() -> None:
     fleet = tomllib.loads((REPO_ROOT / ".fleet.toml").read_text(encoding="utf-8"))
     table = fleet["conventions_ratchet"]
     assert table["enabled"] is True
     assert (REPO_ROOT / table["baseline"]).is_file()
     # No shared helper exists for either, so the helper-gated rules stay off.
     assert not {"secret-compare", "git-wrapper"} & set(table["rules"])
-    entry = fleet["vendored"]["conventions_ratchet"]
-    assert entry["dest"] == "scripts/conventions_ratchet.py"
-    assert (REPO_ROOT / entry["dest"]).is_file()
     rules = fleet["e2e"]["rule"]
     assert {"tier": "none", "path": table["baseline"]} in rules

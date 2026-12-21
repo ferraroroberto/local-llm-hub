@@ -3,7 +3,7 @@
 # Every screen, drill-in, menu, sheet, dialog, popover, Settings row, state, gesture and key a person can
 # reach in the hub's admin app, one entry per surface. The convention is project-scaffolding's
 # docs/ux-surface-map.md. Edit this file, never the generated page; to read the
-# diagrams, run `python scripts/ux_surface_map.py`.
+# diagrams, run `python -m fleet_ratchets.ux_surface_map`.
 #
 # A change that adds, removes, renames or reshapes a user-visible surface updates its entry here in the same
 # change, and adds or removes the matching `data-surface` attribute in the code.
