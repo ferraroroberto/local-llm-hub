@@ -19,7 +19,15 @@ log = logging.getLogger(__name__)
 
 # Tool singletons that live in the temp folder by design and go away with the root;
 # they are not test leaks. Anything else directly under the root is a leak.
-TOOL_CACHE_PREFIXES: tuple[str, ...] = ("pytest-of-", "node-compile-cache", "semgrep-mcp", "torchinductor_")
+# ``playwright-pytest-`` is pytest-playwright's artifacts folder: its newer releases delete it at
+# config cleanup, after ``pytest_sessionfinish`` runs the leak check, so it is still present then.
+TOOL_CACHE_PREFIXES: tuple[str, ...] = (
+    "pytest-of-",
+    "node-compile-cache",
+    "semgrep-mcp",
+    "torchinductor_",
+    "playwright-pytest-",
+)
 
 _REMOVE_ATTEMPTS = 6
 
