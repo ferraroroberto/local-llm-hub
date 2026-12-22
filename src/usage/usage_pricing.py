@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from pathlib import Path
 from typing import Dict, Tuple
 
@@ -20,11 +21,19 @@ _log = logging.getLogger(__name__)
 
 _PROJECT_ROOT: Path = Path(__file__).resolve().parents[2]
 
-# Anthropic API list prices (USD per million tokens), keyed by model family.
-# Loaded once from config/claude_pricing.json — the single source of truth. A
-# missing or unreadable file logs a warning and prices at zero (unknown), which
-# ``record_costs`` already treats as "no fabricated cost".
+# Anthropic API list prices (USD per million tokens): per-version ``models``
+# rates with a ``families`` fallback for family-only records (e.g. OTel deltas)
+# or releases not yet listed. Loaded once from config/claude_pricing.json — the
+# single source of truth. A missing or unreadable file logs a warning and prices
+# at zero (unknown), which ``record_costs`` already treats as "no fabricated cost".
 _PRICING_PATH: Path = _PROJECT_ROOT / "config" / "claude_pricing.json"
+
+# Matches a Claude family + major(.minor) release token while rejecting 8-digit
+# snapshot dates (e.g. ``claude-opus-4-20250514`` -> ``claude-opus-4``).
+_CLAUDE_MODEL_RE = re.compile(
+    r"\b(fable|opus|sonnet|haiku)[-\s](\d{1,2})(?!\d)(?:[-.](\d{1,2})(?!\d))?",
+    re.IGNORECASE,
+)
 
 # OpenAI API list prices (USD per million tokens), keyed by display model id
 # (what model_display returns for a Codex model, e.g. "GPT-5.5").  Used to
@@ -83,9 +92,30 @@ def _load_priced_table(
     return pricing
 
 
+def claude_model_key(model: str) -> str:
+    """Normalize a Claude model id to its canonical version key, or "" if none.
+
+    Strips dated snapshot suffixes (``-20251001``), context qualifiers
+    (``[1m]``), provider prefixes and dot/space separators so every form of a
+    release maps to its key in ``config/claude_pricing.json`` (e.g.
+    ``claude-haiku-4-5-20251001`` -> ``claude-haiku-4-5``).  Family-only names
+    such as ``Opus`` return ``""`` so callers fall back to the family table.
+    """
+    m = _CLAUDE_MODEL_RE.search(model)
+    if not m:
+        return ""
+    family, major, minor = m.group(1).lower(), m.group(2), m.group(3)
+    return f"claude-{family}-{major}-{minor}" if minor else f"claude-{family}-{major}"
+
+
 def load_pricing() -> Dict[str, Dict[str, float]]:
-    """Return the per-family Claude price table, loaded once from config and cached."""
+    """Return the per-family Claude fallback price table, loaded once and cached."""
     return _load_priced_table(_PRICING_PATH, "families", "claude")
+
+
+def load_claude_model_pricing() -> Dict[str, Dict[str, float]]:
+    """Return the per-version Claude price table, loaded once and cached."""
+    return _load_priced_table(_PRICING_PATH, "models", "claude_models")
 
 
 def load_openai_pricing() -> Dict[str, Dict[str, float]]:
@@ -125,8 +155,13 @@ def record_costs(r: "UsageRecord") -> Tuple[float, float, float]:
     period is summed correctly.  Unknown models price at zero (no fabricated
     cost).  The cost maps into the same three tiles the SPA shows.
 
-    Claude: input-tile cost folds in cache-creation tokens (5-min cache-write
-    rate) to mirror the tile (``input + cache_creation``).
+    Claude: matched against per-version rates in ``config/claude_pricing.json``
+    (``models``) first so history on older releases keeps its real rates,
+    falling back to the current family row (``families``) for family-only
+    records or newer releases not yet listed.  Input-tile cost folds in
+    cache-creation tokens (5-min cache-write rate) to mirror the tile
+    (``input + cache_creation``).  Haiku 5.5's >100K long-context tier is not
+    modelled (rolled-up history does not retain per-request prompt length).
 
     Codex: ``cached_input`` tokens are a *subset* of ``input_tokens``, so the
     non-cached remainder is priced at the input rate and the cached portion at
@@ -177,7 +212,10 @@ def record_costs(r: "UsageRecord") -> Tuple[float, float, float]:
         )
         return input_cost, output_cost, cache_read_cost
 
-    rates = load_pricing().get(model_display(r.model))
+    key = claude_model_key(r.model)
+    rates = (
+        load_claude_model_pricing().get(key) if key else None
+    ) or load_pricing().get(model_display(r.model))
     if not rates:
         return 0.0, 0.0, 0.0
     input_cost = (

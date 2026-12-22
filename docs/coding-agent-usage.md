@@ -109,7 +109,8 @@ the input rate and the cached portion at the cheaper cached rate), and
 reasoning" tooltip on the output tile's figure (no extra line on the card, so
 the four cards stay one height), never added on top.  Claude's
 `cache_read` tokens, by contrast, are reported separately/additively.  The
-OpenAI >272K long-context surcharge (2× input / 1.5× output) is not modelled.
+OpenAI >272K (2× input / 1.5× output) and Claude Haiku 5.5 >100K (5× base)
+long-context surcharges are not modelled.
 
 A **Trend** card
 draws the metric of the counter last tapped (input tokens, output tokens,
