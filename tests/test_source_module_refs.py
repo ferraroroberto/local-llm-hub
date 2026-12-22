@@ -18,6 +18,8 @@ import tomllib
 from pathlib import Path
 from typing import Iterator, List, Set
 
+import fleet_helpers
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOTS = ("src", "app_web", "tray")
 
@@ -35,6 +37,12 @@ def _tracked_py_files() -> Set[str]:
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     ).stdout
     return {line.strip() for line in out.splitlines() if line.strip()}
+
+
+def _shared_helpers() -> Set[str]:
+    """The modules the pinned fleet-helpers package serves as ``src/<name>.py``."""
+    root = Path(fleet_helpers.MODULES)
+    return {f"src/{p.relative_to(root).as_posix()}" for p in root.rglob("*.py")}
 
 
 def _vendored_files() -> Set[str]:
@@ -62,6 +70,7 @@ def _resolves(ref: str, tracked: Set[str]) -> bool:
 
 def test_cited_python_modules_exist():
     tracked = _tracked_py_files()
+    known = tracked | _shared_helpers()
     vendored = _vendored_files()
     dangling: List[str] = []
     for path in sorted(tracked):
@@ -70,6 +79,6 @@ def test_cited_python_modules_exist():
         source = (REPO_ROOT / path).read_text(encoding="utf-8")
         for text in _comment_and_docstring_text(source):
             for ref in _REF.findall(text):
-                if not _resolves(ref, tracked):
+                if not _resolves(ref, known):
                     dangling.append(f"{path}: `{ref}`")
     assert not dangling, "comments cite modules that do not exist:\n" + "\n".join(sorted(set(dangling)))

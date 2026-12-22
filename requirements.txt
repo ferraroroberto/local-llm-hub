@@ -43,3 +43,6 @@ opentelemetry-instrumentation-fastapi>=0.48b0
 opentelemetry-instrumentation-httpx>=0.48b0
 opentelemetry-instrumentation-logging>=0.48b0
 langfuse>=4.0
+
+# The shared src/ helpers (project-scaffolding docs/helpers-package.md); src/__init__.py puts them on `src`.
+fleet-helpers @ https://github.com/ferraroroberto/project-scaffolding/releases/download/helpers-v1.0.0/fleet_helpers-1.0.0-py3-none-any.whl
