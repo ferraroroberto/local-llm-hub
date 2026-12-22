@@ -262,13 +262,9 @@ path = ".ratchets/personal-data.json"
 # `/propagate-vendored <key>`; never edit a copy here — fix it in the scaffold
 # and propagate. `sha` is the scaffold commit the current bytes came from.
 [vendored]
-webhook_replay = { src = "src/webhook_replay.py", sha = "6eb88a26d3de361324c6af0d2e617a7de18a4b1c", dest = "src/webhook_replay.py" }
-safe_outbound = { src = "src/safe_outbound.py", sha = "6eb88a26d3de361324c6af0d2e617a7de18a4b1c", dest = "src/safe_outbound.py" }
 security_ratchet_doc = { src = "docs/security-ratchet.md", sha = "ed092e26e7588cd77ae80a376ab73d7d0eb663cf", dest = "docs/security-ratchet.md" }
 join_background = { src = "tests/background/_join_background.py", sha = "adbee1bb5cb91ec62955d6aa37a9fce6c3636b32", dest = "tests/background/_join_background.py" }
 design_lint_ratchet_doc = { src = "docs/design-lint-ratchet.md", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "docs/design-lint-ratchet.md" }
-runtime_data  = { src = "src/runtime_data.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/runtime_data.py" }
-fleet_paths   = { src = "src/fleet_paths.py", sha = "fad1f61d4cc401b6873df32d5e6423fc33375544", dest = "src/fleet_paths.py" }
 classify_e2e  = { src = "scripts/classify_e2e.py", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "scripts/classify_e2e.py" }
 button        = { src = "app/webapp/static/_vendored/button", sha = "480893038d0adb33031aa7cb388617cce0f39ea7", dest = "app_web/static/_vendored/button" }
 card          = { src = "app/webapp/static/_vendored/card", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/card" }
@@ -290,27 +286,14 @@ icon-button = { src = "app/webapp/static/_vendored/icon-button", sha = "a43dfb7c
 action-row  = { src = "app/webapp/static/_vendored/action-row", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/action-row" }
 segmented   = { src = "app/webapp/static/_vendored/segmented", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/segmented" }
 usage-log    = { src = "app/webapp/static/_vendored/usage-log", sha = "6c8ae06472edc4c7448a767656060cd2b79cefe9", dest = "app_web/static/_vendored/usage-log" }
-compression  = { src = "src/compression.py", sha = "d930466848d17d47261261c490c4e9c1cce9399e", dest = "src/compression.py" }
-schema_routes = { src = "src/schema_routes.py", sha = "b2aee10ff3db033495dc535e6993ec6a331b98b6", dest = "src/schema_routes.py" }
 data-structure = { src = "app/webapp/static/_vendored/data-structure", sha = "b2aee10ff3db033495dc535e6993ec6a331b98b6", dest = "app_web/static/_vendored/data-structure" }
-usage_log    = { src = "src/usage_log.py", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "src/usage_log.py" }
 request_budget_probe = { src = "tests/e2e/budget/_request_budget.py", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "tests/e2e/budget/_request_budget.py" }
 webkit_budget_check = { src = "scripts/tools/webkit_budget_check.py", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "scripts/tools/webkit_budget_check.py" }
-request_timing = { src = "src/request_timing.py", sha = "4952ab7d1b1528548ebedaff72e2222fb0c27447", dest = "src/request_timing.py" }
 poll = { src = "app/webapp/static/_vendored/poll", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/poll" }
-notify      = { src = "src/notify", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/notify" }
-build_info  = { src = "src/build_info.py", sha = "db08b78dabcd817616ca4fc2954035466d2435d7", dest = "src/build_info.py" }
-health_routes = { src = "src/health_routes.py", sha = "732c304a4735d4e654f5acb3b6f53b7db67d47ef", dest = "src/health_routes.py" }
-restart_check = { src = "src/restart_check.py", sha = "f8c2f66eae7a69f3c834386579702ed5b747d7af", dest = "src/restart_check.py" }
 surface_capture = { src = "tests/e2e/_surface.py", sha = "c52594aa8229d12e99c71e7553bb392eae65ec15", dest = "tests/e2e/_surface.py" }
 synthetic_host = { src = "tests/host/_synthetic_host.py", sha = "160b54e2e0bcf76541d0a5f9bb4d6265dd493c31", dest = "tests/host/_synthetic_host.py" }
 paced_browser = { src = "tests/e2e/_paced_browser.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "tests/e2e/_paced_browser.py" }
 geometry = { src = "tests/e2e/_geometry.py", sha = "3af2ddd093e691c69e931df6c9414ca5471161cc", dest = "tests/e2e/_geometry.py" }
-login_lockout = { src = "src/login_lockout.py", sha = "849acbe6f263a59799079863d6d5d6d1f4b78ba1", dest = "src/login_lockout.py" }
-login_alert = { src = "src/login_alert.py", sha = "ce64203b017ba636c82737ee7f768c9ef6f422cd", dest = "src/login_alert.py" }
-password = { src = "src/password.py", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "src/password.py" }
-security_routes = { src = "src/security_routes.py", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "src/security_routes.py" }
-no_window = { src = "src/no_window.py", sha = "fe8cc1bdbd038ed65947186248df13072eceb25a", dest = "src/no_window.py" }
 single_instance = { src = "app/tray/single_instance.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "tray/single_instance.py" }
 toast = { src = "app/webapp/static/_vendored/toast", sha = "8d158466f990d070308b1d1a66fc80b295ea4a86", dest = "app_web/static/_vendored/toast" }
 js_bundle = { src = "src/js_bundle.py", sha = "a592025570c170c016e8af40a2d109c23523c53c", dest = "app_web/js_bundle.py" }
@@ -331,8 +314,6 @@ setup_bat = { src = "scripts/templates/setup.bat", sha = "3edf826135cbc9e5fbf37c
 # vendored admin-SPA components (copies by design), vendor/ (third-party ComfyUI) and
 # the gitignored data/ and models/ trees. Procedure + limits: project-scaffolding
 # docs/static-ratchet.md.
-self_restart = { src = "src/self_restart.py", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "src/self_restart.py" }
-self_update  = { src = "src/self_update.py", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "src/self_update.py" }
 fleet_glossary = { src = "docs/fleet-glossary.md", sha = "c1db5cbeafae0131e5fd1b8cc5288eaaf8f7af4a", dest = "docs/fleet-glossary.md" }
 tray_lifecycle = { src = "scripts/tray_lifecycle.ps1", sha = "af465ff6e291e033f2f1343fe58c8828e9b17cda", dest = "scripts/tray_lifecycle.ps1" }
 comment_ratchet_doc = { src = "docs/comment-ratchet.md", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "docs/comment-ratchet.md" }
@@ -941,3 +922,12 @@ remote     = "origin"
 base       = "main"
 requirements = "requirements-dev.txt"
 gate       = ["{python}", "-m", "fleet_ratchets.run_ratchets"]
+
+# Bumps the fleet-helpers pin; project-scaffolding's docs/helpers-package.md.
+[helpers_update]
+enabled    = true
+auto_merge = false
+forge      = "github"
+remote     = "origin"
+base       = "main"
+gate       = ["{python}", "-m", "pytest", "-q", "tests", "--ignore=tests/e2e"]

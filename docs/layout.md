@@ -178,23 +178,14 @@ local-llm-hub/
 │   ├── on_demand.py          # spawn-on-first-request / unload-when-idle model lifecycle
 │   ├── host_profile.py       # pick active host row
 │   ├── atomic_write.py       # atomic text-file write + tolerant JSON read for the hub's JSON config/state stores
-│   ├── no_window.py          # shared NO_WINDOW flag — suppresses the console flash on every windowless subprocess spawn (#450)
-│   ├── runtime_data.py       # one machine-stable path for an always-on service's SQLite state (project-scaffolding#243)
-│   ├── fleet_paths.py        # vendored resolver for the config home, fleet root and sibling repos (~/.fleet); never hand-edited
 │   ├── system_stats.py       # live RAM/CPU/GPU readings (consumed by Hub tab sparklines)
 │   ├── observability.py      # OpenTelemetry bootstrap: tracing + metrics → local Langfuse
 │   ├── async_fanout.py       # shared thread-safe asyncio pub/sub fan-out for SSE subscribers
 │   ├── trace_id_middleware.py  # X-Trace-Id contract + request-id / anthropic-* response headers
 │   ├── anthropic_headers.py  # anthropic-version / anthropic-beta parity decisions
-│   ├── compression.py        # vendored stream-safe gzip middleware; the outermost layer on the hub app
 │   ├── cors_policy.py        # CORS policy — loopback-by-default origins, SDK request headers,
 │   │                         #   exposed response headers; installed outside the bearer gate
 │   ├── event_loop.py         # Windows proactor-loop shim so uvicorn survives client aborts
-│   ├── build_info.py         # vendored scaffold helper: build_identity() -> git_sha + built_at
-│   ├── health_routes.py      # vendored scaffold router: GET /healthz + GET /api/version
-│   ├── restart_check.py      # vendored scaffold helper: one-command tray restart (`python -m src.restart_check restart --port N --version-path P`) that fails unless a new process serves HEAD
-│   ├── request_timing.py     # vendored scaffold middleware: Server-Timing + slow/in-flight logging, TimedExecutor named pools (mounted on the admin sub-app)
-│   ├── notify/               # vendored Telegram sender (stdlib only); the alert fallback when fleet-config's notify_send.py is absent
 │   ├── concurrency/          # bounded thread pools for blocking work, and hot reads served from memory
 │   │   ├── pools.py              #   one named pool per class (hot-poll, heavy-read, action, fan-out, background, media) + run_on; nothing uses the shared default pool
 │   │   ├── pool_sizes.py         #   the six default sizes, bounds, and config/worker_pools.json load/validate/save
@@ -245,13 +236,6 @@ local-llm-hub/
 │   ├── installer_declaration.py # vendored parser of [install.migrate] / [install.endpoint]
 │   ├── installer_inplace.py  #   vendored `-Replace` / `-InPlace`: stop, rename to a dated backup, move the fresh clone in, migrate
 │   ├── ports_scan.py         #   vendored from project-scaffolding, never edited here: which TCP ports have a listener (a refused, timed-out or partial scan is unknown, not free), read by `-MigrateFrom` / `-Replace` / `-InPlace` through installer_migrate.py
-│   ├── usage_log.py          # vendored usage-log router (admin UI view/tap log)
-│   ├── schema_routes.py      # vendored, never edited here: a SQLite file's tables and links read-only, never a row, nothing written beside it
-│   ├── login_lockout.py      # vendored per-client lock-out + guessing alert for the /admin password route
-│   ├── password.py           # vendored app password: hash in config/app_password.json, `python -m src.password set`
-│   ├── security_routes.py    #   vendored, never edited here: `GET`/`POST /api/security/password`, the Settings Set password sheet's route; mounted in app_web/server.py
-│   ├── self_restart.py       #   vendored, never edited here: the `POST /api/restart` and update check/pull routes; mounted in app_web/server.py
-│   ├── self_update.py        #   vendored, never edited here: the fast-forward pull self_restart.py loads, also `python -m src.self_update pull`
 │   ├── run_backend.py        # hub|qwen35_4b|gemma4_26b|whisper|… dispatcher
 │   ├── parakeet_server.py    # OpenAI-shape ASR server wrapping the FluidAudio Parakeet CoreML worker
 │   ├── tts_server.py            # FastAPI shim for /v1/audio/speech (engine: tts-server)
