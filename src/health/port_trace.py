@@ -368,8 +368,9 @@ class PortTrace:
         return min(found)[1] if found else None
 
     def attribute(self, event: Dict[str, Any], *, now: float, ports: Dict[str, Any],
-                  name_of: NameOf, label_of: LabelOf) -> Dict[str, Any]:
-        """The ``trace`` block for ``event``. Blocking: call it off the event loop."""
+                  name_of: NameOf, label_of: LabelOf, scan: bool = True) -> Dict[str, Any]:
+        """The ``trace`` block for ``event``. Blocking: call it off the event loop. ``scan=False``
+        never reads a saved file: one that has landed stays ``pending``."""
         window = float(ports["trace_window_s"])
         # The failed reservation that comes with an event lands up to a few seconds after the System log's
         # stamp, so the read runs past the event; the burst is still counted only up to it.
@@ -385,6 +386,8 @@ class PortTrace:
             waited = now - event["ts"]
             state = TraceState.PENDING if waited < float(ports["trace_wait_s"]) else TraceState.NOT_SAVED
             return {**out, "state": state.value}
+        if not scan:
+            return {**out, "state": TraceState.PENDING.value}
         try:
             xml_text = self._query(path, out["from"], out["to"] + after, int(ports["trace_max_events"]))
         except TraceReadTimeout as exc:

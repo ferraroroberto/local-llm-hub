@@ -6,7 +6,7 @@
     "System rules: watch/act limits; below=true means a low value is the bad one.",
     "Handles are file descriptors on macOS/Linux; commit and pool counters exist only on Windows.",
     "resource: the one-minute RAM / free-disk / per-disk latency watch with Telegram alerts (docs/health-watch.md). A sample is one minute, so sustain_samples is minutes. alert_below / alert_above_ms are the limits; min_ios is the fewest operations a window must complete to be judged for latency. disk_load: a physical disk that is busy, queued and slow all at once for the sustained samples is watch, then alert. alert.script null = ~/.claude/hooks/notify_send.py.",
-    "ports: the 30 s port watch (docs/health-watch.md). tcp_percent / udp_percent are the share of each protocol's dynamic range in use, judged on the worst sample in hold_minutes. A Tcpip 4231/4266 event in the System log is act for event_hold_hours, or watch when a kernel trace shows no allocation burst and every port reading is under event_quiet_percent of the range less its excluded ports; a 4227 is watch unless port use around it was at the act line. The burst window tallies every window_interval_s while the newest sample reaches window_arm_percent of either range (or no fresh sample says otherwise), every window_idle_interval_s below it. window_confirm_percent is the share of a range one process must rise by inside the window to be named the holder of a Tcpip 4231/4266 event; a smaller rise is reported as the largest rise, too small to exhaust the range.",
+    "ports: the 30 s port watch (docs/health-watch.md). tcp_percent / udp_percent are the share of each protocol's dynamic range in use, judged on the worst sample in hold_minutes. A Tcpip 4231/4266 event in the System log is act for event_hold_hours, or watch when a kernel trace shows no allocation burst and every port reading is under event_quiet_percent of the range less its excluded ports, and held at watch for up to trace_hold_s while the trace read is pending and those readings are low; a 4227 is watch unless port use around it was at the act line. The burst window tallies every window_interval_s while the newest sample reaches window_arm_percent of either range (or no fresh sample says otherwise), every window_idle_interval_s below it. window_confirm_percent is the share of a range one process must rise by inside the window to be named the holder of a Tcpip 4231/4266 event; a smaller rise is reported as the largest rise, too small to exhaust the range.",
     "docker_disk: the Docker Desktop WSL data disk watch (docs/telemetry-langfuse.md, Docker data disk). Once every interval_s it reads docker_data.vhdx's size on the host and, while Docker runs, the use inside it; the file past watch_percent / act_percent of the cap is watch / act. cap_gb null = the virtual disk's own size; vhdx_path null = Docker Desktop's default location. A size it cannot read is unknown."
   ],
   "enabled": true,
@@ -134,6 +134,7 @@
     "trace_window_s": 5,
     "trace_after_s": 5,
     "trace_wait_s": 600,
+    "trace_hold_s": 420,
     "trace_max_events": 200000,
     "trace_burst_ports": 4096,
     "tcp_percent": {

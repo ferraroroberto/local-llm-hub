@@ -122,18 +122,20 @@ class PortWatch:
                 e["snapshot"] = {**snapshot, "delay_s": round(max(0.0, snapshot["ts"] - e["ts"]), 1)}
                 logger.info("ℹ️ port watch: holder snapshot taken %s s after Tcpip %s", e["snapshot"]["delay_s"],
                             e["event_id"])
-            e["trace"] = self._read_trace(e, ports, now)
+            # No file is read here: the event must be graded as pending while its trace is scanned.
+            e["trace"] = self._read_trace(e, ports, now, scan=False)
             peak = e["peak"]
             logger.info("ℹ️ port watch: Tcpip %s window of %s s, %s readable samples, peak holder %s", e["event_id"],
                         round((peak["to"] or 0) - (peak["from"] or 0)), peak["samples"],
                         f"{peak['holders'][0]['name']} ({peak['holders'][0]['peak']})" if peak["confirmed"]
                         else f"not confirmed (largest rise {peak['largest_rise']})")
 
-    def _read_trace(self, event: Dict[str, Any], ports: Dict[str, Any], now: float) -> Dict[str, Any]:
+    def _read_trace(self, event: Dict[str, Any], ports: Dict[str, Any], now: float,
+                    scan: bool = True) -> Dict[str, Any]:
         """The socket trace's counts for ``event``; a reader that raised is ``failed``, never lost."""
         try:
             trace = self._trace.attribute(event, now=now, ports=ports, name_of=self._probe.name_of,
-                                          label_of=self._probe.label_of)
+                                          label_of=self._probe.label_of, scan=scan)
         except Exception as exc:  # noqa: BLE001 — a broken trace read must not lose the event itself
             logger.warning("⚠️ port watch: trace read failed: %s", exc)
             trace = {"state": TraceState.FAILED.value, "from": event["ts"] - float(ports["trace_window_s"]), "to": event["ts"],
@@ -143,8 +145,8 @@ class PortWatch:
         return trace
 
     def _retrace_pending(self, ports: Dict[str, Any], now: float) -> None:
-        """Read the trace again for each stored event whose save had not landed yet, and store the
-        result: the SYSTEM task saves the trace seconds after the event, maybe after the first read."""
+        """Read the trace for each event still pending and store the result: the SYSTEM task saves
+        the trace seconds after the event, maybe after the first read, and the scan takes minutes."""
         with self._lock:
             pending = [dict(e) for e in self._events.values()
                        if (e.get("trace") or {}).get("state") == TraceState.PENDING]
@@ -168,7 +170,6 @@ class PortWatch:
         if lookback is not None and self._read_events is not None:
             events = self._read_events(lookback)
             self._attach_snapshot(events, ports, now)
-            self._retrace_pending(ports, now)
         try:
             self._store.add_sample(sample, keep_hours=float(ports["history_hours"]))
             if events:
@@ -192,6 +193,8 @@ class PortWatch:
                         continue  # a re-read of a known event carries no snapshot; keep the one taken
                     logger.warning("🚨 port watch: Windows logged %s (Tcpip %s)", e["reason"], e["event_id"])
                     self._events[e["record_id"]] = e
+        if lookback is not None and self._read_events is not None:
+            self._retrace_pending(ports, now)  # after the new events are visible to the verdict
         return sample
 
     def window_interval(self, ports: Dict[str, Any], now: Optional[float] = None) -> float:
