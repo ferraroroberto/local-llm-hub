@@ -40,7 +40,7 @@ def test_default_langfuse_host_is_ipv4_loopback(monkeypatch):
 def test_env_example_langfuse_host_matches_default():
     from pathlib import Path
 
-    example = Path(__file__).resolve().parents[1] / ".env.example"
+    example = Path(__file__).resolve().parents[3] / ".env.example"
     lines = example.read_text(encoding="utf-8").splitlines()
     host = [ln for ln in lines if ln.startswith("LANGFUSE_HOST=")]
     assert host == [f"LANGFUSE_HOST={obs.DEFAULT_LANGFUSE_HOST}"]

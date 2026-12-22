@@ -6,7 +6,7 @@ name imported into ``tray.tray``) rather than spawning real subprocesses —
 ``HubProcess``'s own job is wiring ``already_running``/``reachable``/
 ``build_spawn_spec``/``set_process`` correctly and passing the supervisor's
 typed outcome through; the supervisor's internal escalation logic is
-covered by ``tests/backends/test_process_supervisor.py``. The tray workers
+covered by ``tests/unit/process/test_process_supervisor.py``. The tray workers
 below branch on that outcome's kind, never on its detail text.
 """
 

@@ -14,7 +14,7 @@ rest of the ``src`` package still imports cleanly; only the empty
 
 A real module rather than an inline string fed to ``python -c``: covered by
 this project's byte-compile gate, and its pure helpers are unit-tested
-directly (``tests/backends/test_respawn_watchdog.py``).
+directly (``tests/unit/process/test_respawn_watchdog.py``).
 """
 
 from __future__ import annotations

@@ -26,7 +26,7 @@ import pytest
 from src.no_window import NO_WINDOW
 from src.process import backend_process as bp
 
-_REPO = Path(__file__).resolve().parents[2]
+_REPO = Path(__file__).resolve().parents[3]
 # host-identity-exempt: the live check runs the installed shared helper that tray.bat calls
 _HELPER = Path.home() / ".claude" / "tray" / "tray_lifecycle.ps1"
 _POWERSHELL = Path(os.environ.get("SystemRoot", "")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"

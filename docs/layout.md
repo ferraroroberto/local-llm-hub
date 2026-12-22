@@ -325,11 +325,10 @@ local-llm-hub/
 │   ├── chat/                 # /v1/messages + /v1/chat/completions: routing, streaming,
 │   │                         #   think stripping, tool use, headers, images
 │   ├── audio/                # ASR proxy + failover, whisper args, TTS, glossary
-│   ├── backends/             # backend process control, supervision, lifecycle, job objects
+│   ├── unit/                 # unit tests by domain: concurrency, core, fleet, health, install, process
 │   ├── routers/              # admin /admin/api routers and the auth middleware
 │   ├── usage/                # Code-tab usage parsers, history and OTel receivers
 │   ├── diagnostics/          # machine diagnostics capture, rules, report
-│   ├── health/               # health-watch classifier, leaking-process probe, endpoint
 │   ├── ratchets/             # pre-ship gate stages, e2e routing, static JS lints
 │   ├── e2e_harness/          # unit tests of the e2e harness itself (the port-pool failure label)
 │   ├── temp_guard/           # the per-run temp root conftest redirects TEMP to, its leak check and removal

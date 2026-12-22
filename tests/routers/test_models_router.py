@@ -215,7 +215,7 @@ def test_host_budgets_block_is_gone(monkeypatch):
 # --------------------------------------------------------------------- #
 # Editable placement (#424) — the config block on GET and the PUT
 # write endpoint's guard rails. The git transaction itself is covered in
-# tests/test_config_write.py; here the router contract is the unit.
+# tests/unit/core/test_config_write.py; here the router contract is the unit.
 # --------------------------------------------------------------------- #
 
 def test_get_models_carries_config_block(monkeypatch):

@@ -15,7 +15,7 @@ from pathlib import Path
 from src import installer, installer_declaration
 from src.no_window import NO_WINDOW
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 WEBAPP_SAMPLE = "config/webapp_config.sample.json"
 WEBAPP_TARGET = "config/webapp_config.json"
 # Their samples hold placeholder vocabulary or placeholder peers, so a created copy would act as real data;

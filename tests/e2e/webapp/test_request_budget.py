@@ -36,7 +36,7 @@ from tests.e2e.budget._request_budget import (
     visible_budget,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 _STREAMS = ("**/admin/api/hub/requests/stream", "**/admin/api/hub/log/tail")
 # The same two streams as path prefixes: WebKit announces their `request` event after the load

@@ -17,7 +17,7 @@ import pytest
 
 from scripts import install_llama_cpp
 
-FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "llama_cpp_releases.json"
+FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "llama_cpp_releases.json"
 
 
 def _recorded() -> List[dict]:

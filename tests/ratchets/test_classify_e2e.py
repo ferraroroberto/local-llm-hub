@@ -37,7 +37,7 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier("app_web/static/_vendored/card/card.css") == "full"
 
     # The e2e suite itself + its boot conftest -> full.
-    assert tier("tests/e2e/test_smoke.py") == "surface"
+    assert tier("tests/e2e/webapp/test_smoke.py") == "surface"
     assert tier("tests/e2e/conftest.py") == "full"
 
     # Inert static assets -> static.
@@ -47,7 +47,7 @@ def test_real_rules_route_representative_paths() -> None:
     # Backend / tray / tests / docs / markdown -> skip.
     assert tier("src/process/server_process.py") == "skip"
     assert tier("tray/tray.py") == "skip"
-    assert tier("tests/backends/test_server_process.py") == "skip"
+    assert tier("tests/unit/process/test_server_process.py") == "skip"
     assert tier("tests/fixtures/llama_cpp_releases.json") == "skip"
     assert tier("docs/architecture.mmd") == "skip"
     assert tier("README.md") == "skip"

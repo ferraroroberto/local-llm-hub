@@ -58,10 +58,10 @@ BAD_EDITS = {
 # editor's line-exact tests.
 AFFECTED_MODULES = [
     "tests/audio/test_audio_translate_bridge.py",
-    "tests/test_config_write.py",
+    "tests/unit/core/test_config_write.py",
     "tests/routers/test_fleet_placement_router.py",
     "tests/routers/test_models_router.py",
-    "tests/backends/test_on_demand.py",
+    "tests/unit/process/test_on_demand.py",
 ]
 
 
