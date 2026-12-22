@@ -93,6 +93,9 @@ DEFAULTS: Dict[str, Any] = {
         "trace_window_s": 5,
         "trace_after_s": 5,
         "trace_wait_s": 600,
+        # How long a 4231/4266 with low port readings stays watch while its trace is pending: two event
+        # reads plus a scan of up to 180 s for a 512 MB save, with a minute to spare.
+        "trace_hold_s": 420,
         "trace_max_events": 200000,
         "trace_burst_ports": 4096,
         "tcp_percent": {"watch": 50, "act": 80},

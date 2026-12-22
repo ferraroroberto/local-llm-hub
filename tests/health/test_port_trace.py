@@ -435,7 +435,7 @@ def test_a_4266_with_no_burst_and_low_usage_is_watch_and_names_the_trigger(rig, 
     assert seen["finding"]["fix"] is None
     assert "trigger: failed port reservation by steady.exe (UDP)" in seen["finding"]["reason"]
     assert seen["verdict"]["verdict"] == "watch"
-    assert seen["verdict"]["alerts"] == []  # no act alert is raised
+    assert watch.WATCH.current(now=T0 + 90)["alerts"] == []  # no act alert is raised
 
 
 @pytest.mark.parametrize("case", [
@@ -459,3 +459,71 @@ def test_a_4266_whose_snapshot_could_not_read_its_table_stays_act(rig, monkeypat
 
     seen = _graded(rig, monkeypatch, tmp_path, connections=udp_denied)
     assert seen["finding"]["level"] == "act" and seen["verdict"]["verdict"] == "act"
+
+
+# --- the grade is held while the trace is read ---
+
+
+def _held_rig(rig, monkeypatch, tmp_path, *, udp: int = 7, xml: Optional[str] = QUIET_XML, saved: bool = False):
+    """A 4266 at ``T0 - 4`` to be read with the trace armed; unless ``saved``, the save lands when the test says."""
+    fake = FakeTrace(tmp_path, xml=xml)
+    fake.arm(T0 - 3600)
+    if saved:
+        fake.save(T0, capture="kernel")
+    pw = _traced(rig, fake)
+    monkeypatch.setattr(port_watch, "WATCH", pw)
+    rig.table.set(udp=_endpoints(101, udp))
+    rig.events.append(_event(95, T0 - 4, 4266))
+    return fake, pw, _cfg(trace_burst_ports=50)
+
+
+def test_a_pending_trace_holds_the_alert_then_a_no_burst_read_keeps_it_watch(rig, monkeypatch, tmp_path):
+    fake, pw, cfg = _held_rig(rig, monkeypatch, tmp_path)
+    pw.tick(cfg, now=T0 + 30)
+    held = watch.WATCH.refresh_alerts(now=T0 + 30)
+    assert held["verdict"] == "watch" and watch.WATCH.current(now=T0 + 30)["alerts"] == []
+    assert "not graded yet, waiting for the trace read" in _finding(pw, T0 + 30, 4266)["reason"]
+
+    fake.save(T0, capture="kernel")
+    pw.tick(cfg, now=T0 + 100)
+    read = watch.WATCH.refresh_alerts(now=T0 + 100)
+    assert read["verdict"] == "watch" and watch.WATCH.current(now=T0 + 100)["alerts"] == []
+    assert _finding(pw, T0 + 100, 4266)["reason"].startswith(
+        "one random-port bind refused by steady.exe, range not full (Windows logged ")
+
+
+def test_the_grade_holds_while_the_scan_runs_and_not_past_the_bound(rig, monkeypatch, tmp_path):
+    fake, pw, cfg = _held_rig(rig, monkeypatch, tmp_path, saved=True)
+    seen = {}
+
+    def slow_scan(path, start, end, max_events):
+        seen["during"] = _finding(pw, T0 + 200, 4266)["level"]
+        seen["past_bound"] = _finding(pw, T0 - 4 + cfg["ports"]["trace_hold_s"], 4266)["level"]
+        return fake.xml
+
+    fake.query = slow_scan
+    pw = _traced(rig, fake)
+    pw.tick(cfg, now=T0 + 30)
+    assert seen == {"during": "watch", "past_bound": "act"}
+
+
+def test_a_save_that_never_lands_alerts_once_the_hold_ends(rig, monkeypatch, tmp_path):
+    _, pw, cfg = _held_rig(rig, monkeypatch, tmp_path)
+    pw.tick(cfg, now=T0 + 30)
+    pw.tick(cfg, now=T0 + 420)
+    verdict = watch.WATCH.refresh_alerts(now=T0 + 420)
+    assert verdict["verdict"] == "act" and [a["kind"] for a in watch.WATCH.current(now=T0 + 420)["alerts"]] == ["act"]
+
+
+@pytest.mark.parametrize("udp", [10, 90], ids=["at-quiet-line", "high"])
+def test_a_pending_trace_never_holds_high_usage(rig, monkeypatch, tmp_path, udp):
+    _, pw, cfg = _held_rig(rig, monkeypatch, tmp_path, udp=udp)
+    pw.tick(cfg, now=T0 + 30)
+    assert _finding(pw, T0 + 30, 4266)["level"] == "act"
+
+
+def test_a_saved_trace_that_could_not_be_read_alerts(rig, monkeypatch, tmp_path):
+    _, pw, cfg = _held_rig(rig, monkeypatch, tmp_path, xml=None, saved=True)
+    pw.tick(cfg, now=T0 + 30)
+    found = _finding(pw, T0 + 30, 4266)
+    assert found["level"] == "act" and found["trace"]["state"] == "failed"

@@ -7,7 +7,9 @@ whoever looks a few minutes later, and the reason says when it peaked. A
 logged exhaustion event holds the verdict for ``event_hold_hours`` after it, even
 when no sample caught the burst. 4231 and 4266 (the dynamic range ran out) are
 ``act`` unless the event's own readings show a failed call and no drained range
-(``_quiet``), which is ``watch``; a 4227 (a port still in TIME_WAIT could not be reused) is connection
+(``_quiet``), which is ``watch``. While the event's trace is still pending and its
+port readings are low, the grade is held at ``watch`` for ``trace_hold_s`` (``_held``).
+A 4227 (a port still in TIME_WAIT could not be reused) is connection
 churn, so it is ``watch`` unless the samples around it were at the ``act`` line.
 """
 
@@ -296,20 +298,17 @@ def _trace_finding(trace: Dict[str, Any], holders: Sequence[Dict[str, Any]], eve
     return "; ".join(part for part in (text, trigger, _in_use_text(trace, event)) if part)
 
 
-def _quiet(event: Dict[str, Any], history: Sequence[Dict[str, Any]], cfg: Dict[str, Any]) -> bool:
-    """Whether a 4231/4266 is positively shown to be a failed call and not a drained range: a kernel
-    trace with no allocation burst, no confirmed peak, and every reading of the protocol's ports
-    (the snapshot, the samples from ``hold_minutes`` before the event on, the window's peaks) under
-    ``event_quiet_percent`` of the effective range. Anything not read is not quiet."""
-    trace = event.get("trace") or {}
+def _ports_low(event: Dict[str, Any], history: Sequence[Dict[str, Any]], cfg: Dict[str, Any],
+               trace: Dict[str, Any]) -> bool:
+    """Whether no peak is confirmed and every reading of the protocol's ports (the snapshot, the
+    samples from ``hold_minutes`` before the event on, the window's peaks) is under
+    ``event_quiet_percent`` of the range less ``trace``'s excluded ports. Anything not read is not low."""
     peak = event.get("peak") or {}
-    if trace.get("state") != TraceState.OK or trace.get("finding") != TraceFinding.NO_BURST or peak.get("confirmed"):
-        return False
     protocol = event.get("protocol")
     snap = event.get("snapshot") or {}
     reading = snap.get(protocol) or {}
     used, bounds = reading.get("used"), reading.get("range")
-    if (snap.get("probes") or {}).get(protocol) != "ok" or used is None or not bounds:
+    if peak.get("confirmed") or (snap.get("probes") or {}).get(protocol) != "ok" or used is None or not bounds:
         return False
     effective = _effective_ports(trace, protocol, bounds)
     if effective is None or effective <= 0:
@@ -321,16 +320,49 @@ def _quiet(event: Dict[str, Any], history: Sequence[Dict[str, Any]], cfg: Dict[s
     return 100.0 * max(readings) / effective < float(cfg["event_quiet_percent"])
 
 
+def _quiet(event: Dict[str, Any], history: Sequence[Dict[str, Any]], cfg: Dict[str, Any]) -> bool:
+    """Whether a 4231/4266 is positively shown to be a failed call and not a drained range: a kernel
+    trace with no allocation burst and low port readings."""
+    trace = event.get("trace") or {}
+    if trace.get("state") != TraceState.OK or trace.get("finding") != TraceFinding.NO_BURST:
+        return False
+    return _ports_low(event, history, cfg, trace)
+
+
+def _held(event: Dict[str, Any], history: Sequence[Dict[str, Any]], cfg: Dict[str, Any], now: float) -> bool:
+    """Whether the grade waits for the trace: its read is pending, the event is younger than
+    ``trace_hold_s`` and the port readings are low. The excluded ranges arrive with the save, so
+    the whole range stands in for the effective one until then."""
+    if (event.get("trace") or {}).get("state") != TraceState.PENDING:
+        return False
+    if now - event["ts"] >= float(cfg["trace_hold_s"]):
+        return False
+    return _ports_low(event, history, cfg, {"excluded_ranges": {event.get("protocol"): []}})
+
+
+def _refused_text(trigger: Optional[Dict[str, Any]]) -> str:
+    if not trigger:
+        return "a port allocation was refused (process not recorded), range not full"
+    count = trigger["count"]
+    binds = "one random-port bind" if count == 1 else f"{fmt_count(count)} random-port binds"
+    return f"{binds} refused by {who(trigger)}, range not full"
+
+
 def _event_finding(event: Dict[str, Any], history: Sequence[Dict[str, Any]],
-                   cfg: Dict[str, Any]) -> Dict[str, Any]:
+                   cfg: Dict[str, Any], now: float) -> Dict[str, Any]:
     event_id = event["event_id"]
     level, process, fix = "act", None, RUNBOOK_FIX
+    logged = f"Windows logged {event['reason']} (Tcpip {event_id}) at {_clock(event['ts'])}"
+    reason = logged
     if event_id == _CHURN_EVENT and not _churn_at_act_line(history, cfg, event["ts"]):
         level = "watch"
     elif event_id in SNAPSHOT_EVENTS and _quiet(event, history, cfg):
         trigger = _trigger(event["trace"], event.get("protocol"))
         level, process, fix = "watch", trigger["name"] if trigger else None, None
-    reason = f"Windows logged {event['reason']} (Tcpip {event_id}) at {_clock(event['ts'])}"
+        reason = f"{_refused_text(trigger)} ({logged})"
+    elif event_id in SNAPSHOT_EVENTS and _held(event, history, cfg, now):
+        level, fix = "watch", None
+        reason = f"not graded yet, waiting for the trace read: {logged}"
     if event_id in SNAPSHOT_EVENTS:
         reason += f"; {snapshot_text(event)}; {peak_text(event)}; {trace_text(event)}"
     return {"level": level, "kind": "system", "metric": f"tcpip_{event_id}", "value": event_id,
@@ -342,7 +374,7 @@ def _event_findings(events: Sequence[Dict[str, Any]], history: Sequence[Dict[str
                     cfg: Dict[str, Any], now: float) -> List[Dict[str, Any]]:
     since = now - float(cfg["event_hold_hours"]) * _HOUR
     recent = sorted((e for e in events if e["ts"] >= since), key=lambda e: e["ts"], reverse=True)
-    return [_event_finding(e, history, cfg) for e in recent]
+    return [_event_finding(e, history, cfg, now) for e in recent]
 
 
 def _probe_findings(latest: Dict[str, Any], events_probe: Optional[str]) -> List[Dict[str, Any]]:
