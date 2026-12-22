@@ -8,7 +8,7 @@ Lives apart from ``server.py`` so the startup/shutdown event bodies and the
 ``server.py`` wires these on with ``app.add_event_handler(...)`` (the
 non-decorator form of ``@app.on_event``) rather than decorating them here,
 so the functions stay plain, directly-callable, and directly-testable —
-``tests/backends/test_restart_keepalive.py`` calls ``stop_backend_children()``
+``tests/unit/process/test_restart_keepalive.py`` calls ``stop_backend_children()``
 straight, with no FastAPI app in the loop.
 """
 
@@ -480,7 +480,7 @@ def register(app) -> None:
     return value) rather than using ``@app.on_event(...)`` sugar directly
     on these functions, so the handlers themselves stay plain module-level
     callables — importable and directly testable without needing a
-    FastAPI app (``tests/backends/test_restart_keepalive.py`` calls
+    FastAPI app (``tests/unit/process/test_restart_keepalive.py`` calls
     ``stop_backend_children()`` straight). Starlette's ``Router`` dropped
     ``add_event_handler`` in favor of lifespan context managers; ``on_event``
     is FastAPI's still-supported (if deprecated) escape hatch for the

@@ -134,13 +134,13 @@ e2e          = ["tests/e2e"]
 # Rules are evaluated top-to-bottom; first match wins. Unmatched paths fall
 # through to `full` by design — see the doc before narrowing this table.
 [e2e]
-static_pytest_target = "tests/e2e/test_smoke.py"
+static_pytest_target = "tests/e2e/webapp/test_smoke.py"
 static_browsers       = ["chromium"]
 full_pytest_target    = "tests/e2e"
 # Suite-size ratchet in collected pytest nodes, read by fleet-config's /e2e
 # budget step (not classify_e2e.py): one test per user-visible flow (the
 # scaffold's 15) plus the request-budget runtime check on the admin main page
-# (tests/e2e/test_request_budget.py). Lower it as the suite trims;
+# (tests/e2e/webapp/test_request_budget.py). Lower it as the suite trims;
 # /e2e-audit re-fires when the count exceeds it.
 test_budget           = 16
 # Timing source for /e2e-audit: the gate (scripts/verify-before-ship.ps1) writes
@@ -637,7 +637,7 @@ interval_s = 2
 why        = "the tray icon's color is always on screen, so its hub-health read is always watched; a loopback probe"
 
 # [request_budget] -- what the admin main page may read in a visible minute, checked by
-# tests/e2e/test_request_budget.py on a fake clock (hidden must stay at zero). 79 is the
+# tests/e2e/webapp/test_request_budget.py on a fake clock (hidden must stay at zero). 79 is the
 # measured minute on the Hub tab: stats 24, status 15, telemetry metrics 15, services 12,
 # telemetry health 12, usage log 1; its pollers all pause while hidden. A poll that gets
 # faster raises the count and needs a reason here; a missing key is reported as not

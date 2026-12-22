@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 import pytest
 
-from tests.e2e.test_layout import _SWEEP_ATTEMPTS, _settled
+from tests.e2e.webapp.test_layout import _SWEEP_ATTEMPTS, _settled
 
 
 def _failing(times: int) -> tuple[list, Callable[[], None]]:

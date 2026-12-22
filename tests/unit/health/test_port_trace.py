@@ -17,8 +17,15 @@ import psutil
 import pytest
 
 from src.health import port_probe, port_trace, port_watch, watch
-from tests.health import test_port_watch as watch_tests
-from tests.health.test_port_watch import NAMES, RANGES, T0, _cfg, _endpoints, _event
+from tests.unit.health import test_port_watch as watch_tests
+from tests.unit.health.test_port_watch import (
+    NAMES,
+    RANGES,
+    T0,
+    _cfg,
+    _endpoints,
+    _event,
+)
 
 # The port watch's own rig: a fake endpoint table, a temp store and the event list a test fills.
 rig = watch_tests.rig
@@ -274,7 +281,7 @@ def test_nothing_in_the_hub_arms_the_trace_or_changes_a_machine_port_setting():
     """Arming the trace and the port settings are the owner's machine-level calls: the hub only reads."""
     forbidden = re.compile(r"logman|schtasks|ScheduledTask|\bwpr\b|xperf|tracelog|TcpTimedWaitDelay"
                            r"|set\s+dynamicport", re.IGNORECASE)
-    root = Path(port_trace.__file__).resolve().parents[2]
+    root = Path(port_trace.__file__).resolve().parents[3]
     hits = [f"{path.relative_to(root)}:{n}" for folder in ("src/health", "app_web", "tray")
             for path in (root / folder).rglob("*.py")
             for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1) if forbidden.search(line)]

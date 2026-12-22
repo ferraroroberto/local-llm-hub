@@ -70,7 +70,7 @@ def test_frontier_report_keeps_proxy_auth_enforcement(tmp_path, monkeypatch):
 
 def test_latest_frontier_page_pins_the_babel_major():
     """The unpinned CDN build emits `import` statements and the page stays blank."""
-    runs = Path(__file__).resolve().parent.parent / "docs" / "frontier" / "runs"
+    runs = Path(__file__).resolve().parents[3] / "docs" / "frontier" / "runs"
     latest = (runs / "LATEST").read_text(encoding="utf-8").strip()
     html = (runs / latest / "frontier.html").read_text(encoding="utf-8")
 
@@ -79,7 +79,7 @@ def test_latest_frontier_page_pins_the_babel_major():
 
 def test_latest_frontier_page_cdn_scripts_carry_integrity():
     """Every CDN script pins an exact version and its SRI hash, so a swapped file never runs."""
-    runs = Path(__file__).resolve().parent.parent / "docs" / "frontier" / "runs"
+    runs = Path(__file__).resolve().parents[3] / "docs" / "frontier" / "runs"
     latest = (runs / "LATEST").read_text(encoding="utf-8").strip()
     html = (runs / latest / "frontier.html").read_text(encoding="utf-8")
 

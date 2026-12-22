@@ -5,7 +5,7 @@ The local gate runs the e2e suite on **Chromium only**. Full WebKit coverage com
 | Where | Engine | What runs |
 | --- | --- | --- |
 | Local gate (`scripts/verify-before-ship.ps1`) | Chromium | the e2e slice the diff routes to |
-| Local gate, request-budget stage | WebKit | `tests/e2e/test_request_budget.py` only |
+| Local gate, request-budget stage | WebKit | `tests/e2e/webapp/test_request_budget.py` only |
 | Mac nightly (`[ci.nightly]` in `.fleet.toml`) | WebKit, iPhone projection | the whole `tests/e2e` suite, after the unit suite without its `windows_only` tests |
 
 ## Why

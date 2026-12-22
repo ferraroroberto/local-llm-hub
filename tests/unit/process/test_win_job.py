@@ -28,7 +28,7 @@ import pytest
 from src.no_window import NO_WINDOW
 from src.process import win_job
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "win32", reason="Job Objects are a Windows-only API"

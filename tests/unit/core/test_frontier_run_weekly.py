@@ -28,7 +28,7 @@ from src.no_window import NO_WINDOW
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows batch file")
 
-SKILL_DIR = Path(__file__).resolve().parent.parent / ".claude" / "skills" / "frontier-refresh"
+SKILL_DIR = Path(__file__).resolve().parents[3] / ".claude" / "skills" / "frontier-refresh"
 STUB_MARKER = "STUB_CLAUDE_RAN"
 
 
