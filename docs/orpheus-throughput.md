@@ -26,15 +26,15 @@ streaming work (perceived latency).
 
 ## How to reproduce
 
-`scripts/bench_orpheus.py` is the committed harness.
+`scripts/bench/bench_orpheus.py` is the committed harness.
 
 ```powershell
 # Flag sweep — spawns a scratch llama-server per flag set on :18099,
 # hits /completion with the canonical Orpheus prompt, reports tok/s.
-.venv\Scripts\python.exe scripts\bench_orpheus.py --reps 5
+.venv\Scripts\python.exe scripts\bench\bench_orpheus.py --reps 5
 
 # End-to-end — times the live hub's POST /v1/audio/speech (:8000).
-.venv\Scripts\python.exe scripts\bench_voice.py tts --base-url http://127.0.0.1:8000 --model orpheus
+.venv\Scripts\python.exe scripts\bench\bench_voice.py tts --base-url http://127.0.0.1:8000 --model orpheus
 ```
 
 The phrase defaults to `"this is a test"` (a ~1.8 s clip).
@@ -136,5 +136,5 @@ with the model fully offloaded and flash attention already on. No
 violates the quality bar. The correct lever for user-perceived latency
 is **streaming** (first audio in ~1 s while the rest generates),
 not engine flags. A code change was deliberately *not* made beyond an
-explanatory comment in `_spawn_llama`; re-run `scripts/bench_orpheus.py`
+explanatory comment in `_spawn_llama`; re-run `scripts/bench/bench_orpheus.py`
 after any future model or GPU swap to re-check the floor.

@@ -14,7 +14,7 @@ is excluded by requiring the `#` not be immediately preceded by `:` — every
 colour literal in this file's dialect follows a `key:` prefix, an issue
 reference never does.
 
-Usage: ``python scripts/mmd_history_check.py``
+Usage: ``python scripts/gates/mmd_history_check.py``
 Exit codes: 0 clean, 1 a reference was found, 3 a file could not be read
 (NOT CONFIRMED, never folded into a pass).
 """
@@ -25,7 +25,7 @@ import re
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 ISSUE_RE = re.compile(r"(?<![:\w])#\d{2,4}\b")
 
 

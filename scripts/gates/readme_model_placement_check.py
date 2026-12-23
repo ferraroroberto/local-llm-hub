@@ -23,7 +23,7 @@ always a reword (replace the list with one line pointing at
 `config/models.yaml`'s `enabled:` list), never a legitimate addition to
 track.
 
-Usage: ``python scripts/readme_model_placement_check.py``
+Usage: ``python scripts/gates/readme_model_placement_check.py``
 Exit codes: 0 clean, 1 a restated size list was found, 3 README.md could not
 be read (NOT CONFIRMED, never folded into a pass).
 """
@@ -34,7 +34,7 @@ import re
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 README = REPO_ROOT / "README.md"
 SIZE_RE = re.compile(r"\(~\d+(?:\.\d+)?\s*(?:GB|MB)\)")
 SECTION_START_RE = re.compile(r"^## Setup\s*$")

@@ -5,14 +5,14 @@ live and to re-verify after a ``/swap-model`` or a host/GPU swap.
 It targets a hub by ``--base-url``, so the *same* tool measures any machine:
 
     # STT — whisper on the tower vs the gaming satellite (same clip set)
-    python scripts/bench_voice.py stt --base-url http://127.0.0.1:8000  --model whisper  --clips-dir .scratch/voice-bench
-    python scripts/bench_voice.py stt --base-url http://192.168.1.13:8000 --model whisper  --clips-dir .scratch/voice-bench
+    python scripts/bench/bench_voice.py stt --base-url http://127.0.0.1:8000  --model whisper  --clips-dir .scratch/voice-bench
+    python scripts/bench/bench_voice.py stt --base-url http://192.168.1.13:8000 --model whisper  --clips-dir .scratch/voice-bench
     # STT — parakeet on the Mac Mini
-    python scripts/bench_voice.py stt --base-url http://192.168.1.11:8000 --model parakeet --clips-dir .scratch/voice-bench
+    python scripts/bench/bench_voice.py stt --base-url http://192.168.1.11:8000 --model parakeet --clips-dir .scratch/voice-bench
 
     # TTS — orpheus on the tower vs gaming
-    python scripts/bench_voice.py tts --base-url http://127.0.0.1:8000  --model orpheus
-    python scripts/bench_voice.py tts --base-url http://192.168.1.13:8000 --model orpheus
+    python scripts/bench/bench_voice.py tts --base-url http://127.0.0.1:8000  --model orpheus
+    python scripts/bench/bench_voice.py tts --base-url http://192.168.1.13:8000 --model orpheus
 
 Both modes hit the hub's OpenAI-shaped endpoints (``/v1/audio/transcriptions``
 and ``/v1/audio/speech``) so the numbers are end-to-end through the hub — the
@@ -31,7 +31,7 @@ WER vs the archived reference transcript, and domain-jargon survival.
 
 **TTS metrics.** Per sentence: wall-clock (median of ``--reps`` warm requests),
 synthesized audio duration, and RTF (audio / wall — >1 is faster than real
-time). Generalises scripts/bench_orpheus.py --hub-e2e to any model/host.
+time). Generalises scripts/bench/bench_orpheus.py --hub-e2e to any model/host.
 
 Clip WAVs are personal dictation audio — keep them under a gitignored dir
 (.scratch/); this script never writes them into the tree.
@@ -53,7 +53,7 @@ from typing import Dict, List, Optional, Tuple
 
 import httpx
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from src.fsio.runtime_files import save_text  # noqa: E402
 
 log = logging.getLogger("bench_voice")

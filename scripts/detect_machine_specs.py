@@ -30,7 +30,7 @@ logger = logging.getLogger("detect_machine_specs")
 
 # UTF-8 stdout so emoji log lines don't throw under a captured/redirected run
 # on Windows (cp1252 fallback otherwise raises UnicodeEncodeError) — same
-# guard as scripts/bench_voice.py and scripts/bench_orpheus.py.
+# guard as scripts/bench/bench_voice.py and scripts/bench/bench_orpheus.py.
 try:
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
     sys.stderr.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]

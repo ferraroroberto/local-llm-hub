@@ -20,7 +20,7 @@ from pathlib import Path
 import fleet_ratchets
 import pytest
 
-from scripts import docs_ratchet_gate as gate
+from scripts.gates import docs_ratchet_gate as gate
 from src.no_window import NO_WINDOW
 
 _RATCHETS = __import__("pathlib").Path(fleet_ratchets.__path__[0])
@@ -138,7 +138,7 @@ def test_the_pre_ship_gate_calls_the_wrapper_not_the_script() -> None:
     body = lines[stage[0] + 1 : lines.index("}", stage[0])]
     calls = [line for line in body if line.strip().startswith("&")]
     assert len(calls) == 1
-    assert "-m scripts.docs_ratchet_gate" in calls[0]
+    assert "-m scripts.gates.docs_ratchet_gate" in calls[0]
     assert "docs_ratchet.py" not in calls[0]
 
 

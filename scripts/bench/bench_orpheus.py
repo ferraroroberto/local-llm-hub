@@ -13,10 +13,10 @@ named flag set in ``SWEEP``, POSTs the canonical Orpheus prompt to
 server is torn down before the next. This is pure llama-server — it does not
 touch the running hub.
 
-    .venv\\Scripts\\python scripts/bench_orpheus.py
+    .venv\\Scripts\\python scripts/bench/bench_orpheus.py
 
 For the live hub's end-to-end ``POST /v1/audio/speech`` time, use
-``scripts/bench_voice.py tts --model orpheus`` instead.
+``scripts/bench/bench_voice.py tts --model orpheus`` instead.
 
 The phrase defaults to "this is a test" (the ~1.8 s clip the issue measured).
 """
@@ -37,9 +37,9 @@ import httpx
 
 log = logging.getLogger(__name__)
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 # UTF-8 stdout so the table renders under captured/redirected runs on Windows
 # (cp1252 fallback otherwise throws on the box-drawing chars).

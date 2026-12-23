@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "Prompt set for scripts/bench_agentic.py. Committed so a run is reproducible.",
+    "Prompt set for scripts/bench/bench_agentic.py. Committed so a run is reproducible.",
     "",
     "Allocation matches /frontier-refresh's FIXED quality weights, so a composite",
     "computed from these rows is comparable with the frontier reports:",

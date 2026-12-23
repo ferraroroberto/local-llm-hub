@@ -13,7 +13,7 @@ separately.
 
 ## How it was measured
 
-All numbers come from the reusable harness `scripts/bench_voice.py`, which hits
+All numbers come from the reusable harness `scripts/bench/bench_voice.py`, which hits
 each hub's OpenAI-shaped endpoints end-to-end (`/v1/audio/transcriptions`,
 `/v1/audio/speech`) — the same path real clients take, not a private backend
 port. A hub is selected by `--base-url`, so the same tool measures any machine
@@ -130,12 +130,12 @@ not for anything interactive.
 
 ```bash
 # STT — same clip set, any host
-.venv/Scripts/python.exe scripts/bench_voice.py stt --base-url http://127.0.0.1:8000  --model whisper  --clips-dir .scratch/voice-bench --json .scratch/stt-tower.json
-.venv/Scripts/python.exe scripts/bench_voice.py stt --base-url http://<gaming address>:8000 --model whisper  --clips-dir .scratch/voice-bench --json .scratch/stt-gaming.json
-.venv/Scripts/python.exe scripts/bench_voice.py stt --base-url http://<mac-mini-m4 address>:8000 --model parakeet --clips-dir .scratch/voice-bench
+.venv/Scripts/python.exe scripts/bench/bench_voice.py stt --base-url http://127.0.0.1:8000  --model whisper  --clips-dir .scratch/voice-bench --json .scratch/stt-tower.json
+.venv/Scripts/python.exe scripts/bench/bench_voice.py stt --base-url http://<gaming address>:8000 --model whisper  --clips-dir .scratch/voice-bench --json .scratch/stt-gaming.json
+.venv/Scripts/python.exe scripts/bench/bench_voice.py stt --base-url http://<mac-mini-m4 address>:8000 --model parakeet --clips-dir .scratch/voice-bench
 
 # TTS — any model/host
-.venv/Scripts/python.exe scripts/bench_voice.py tts --base-url http://127.0.0.1:8000  --model piper   --voice amy
-.venv/Scripts/python.exe scripts/bench_voice.py tts --base-url http://127.0.0.1:8000  --model orpheus --voice tara
-.venv/Scripts/python.exe scripts/bench_voice.py tts --base-url http://<gaming address>:8000 --model orpheus --voice tara
+.venv/Scripts/python.exe scripts/bench/bench_voice.py tts --base-url http://127.0.0.1:8000  --model piper   --voice amy
+.venv/Scripts/python.exe scripts/bench/bench_voice.py tts --base-url http://127.0.0.1:8000  --model orpheus --voice tara
+.venv/Scripts/python.exe scripts/bench/bench_voice.py tts --base-url http://<gaming address>:8000 --model orpheus --voice tara
 ```

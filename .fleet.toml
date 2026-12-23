@@ -341,7 +341,7 @@ exclude  = ["**/_vendored/**", "vendor/**", "data/**", "models/**"]
 
 # [docs_ratchet] -- the scaffold's baseline-and-ratchet for the README and docs/
 # convention. The gate (scripts/verify-before-ship.ps1) runs fleet_ratchets.docs_ratchet
-# through scripts/docs_ratchet_gate.py, which fails when README.md grows past 40 KiB
+# through scripts/gates/docs_ratchet_gate.py, which fails when README.md grows past 40 KiB
 # or past its baselined size, or when README.md or a docs/**/*.md file gains an issue
 # reference, a dated heading or a changelog heading beyond .docs-ratchet-baseline.json.
 # Excluded: docs/frontier/runs/ holds the frontier-refresh skill's generated per-run

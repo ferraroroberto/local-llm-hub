@@ -1,16 +1,16 @@
 """Benchmark chat/agentic backends on any hub, for role-swap decisions.
 
-The text-lane counterpart to ``scripts/bench_voice.py``: one reusable harness
+The text-lane counterpart to ``scripts/bench/bench_voice.py``: one reusable harness
 for deciding which model should own ``agentic_light`` / ``agentic_heavy``, and
 for re-verifying after a ``/swap-model`` or a host/GPU change. It targets a hub
 by ``--base-url``, so the *same* tool measures any machine::
 
     # one arm
-    python scripts/bench_agentic.py run --base-url http://127.0.0.1:8000 \
+    python scripts/bench/bench_agentic.py run --base-url http://127.0.0.1:8000 \
         --model qwen35_4b --out .scratch/nemotron-spike
 
     # a whole bake-off, arms measured back to back
-    python scripts/bench_agentic.py run --base-url http://127.0.0.1:8000 \
+    python scripts/bench/bench_agentic.py run --base-url http://127.0.0.1:8000 \
         --model qwen35_4b --model qwen35_4b_nothink \
         --model nemotron4b --model nemotron4b_nothink \
         --out .scratch/nemotron-spike --blind
@@ -88,9 +88,9 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 log = logging.getLogger("bench_agentic")
 
@@ -104,7 +104,7 @@ except Exception:  # noqa: BLE001
 
 from _lib import make_dirs, no_window_flags, save_text  # noqa: E402
 
-DEFAULT_PROMPTS = Path(__file__).resolve().parent / "bench_agentic_prompts.json"
+DEFAULT_PROMPTS = Path(__file__).resolve().parents[1] / "bench_agentic_prompts.json"
 
 # Deterministic filler for the long-context haystack. A fixed seed keeps the
 # synthesised prompt byte-identical across runs and machines, so a long-context

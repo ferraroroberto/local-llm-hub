@@ -13,7 +13,7 @@ NVIDIA's Canary-1b-v2 translates speech directly (Spanish audio in, English text
 
 ## Method
 
-Run `python scripts/canary_preflight.py` (`prepare`, `hub`, `report`; its docstring has the exact calls).
+Run `python scripts/bench/canary_preflight.py` (`prepare`, `hub`, `report`; its docstring has the exact calls).
 
 - **Audio:** 16 Spanish clips from the public FLEURS test set (`es_419`, CC-BY-4.0): 12 of at most 15 s and 4 longer (16.6 to 30.3 s), picked with a fixed seed, one speaker per sentence. Canary's decode window is 15 s, so the long clips exercise its VAD pause-splitting path.
 - **Reference:** FLEURS' own English text for the same sentence id. One human reference per clip.
@@ -47,7 +47,7 @@ Only the last gap excludes zero. With the two clips where `whisper_translate` an
 - **Canary memory:** 0.6 GB resident after load, 2.19 GB at the peak across all clips. Loading took about 25 s. The Canary and Silero VAD models add to FluidAudio's shared model cache on the Mac.
 - **`whisper_translate` latency** includes a CPU-only whisper-medium on the satellite, so its figure moves with that machine's load.
 - **Two-stage latency** is warm GPU for both models. `gemma4_26b` is on-demand: a cold start adds tens of seconds, and about 13.4 GB of tower VRAM while loaded.
-- **Thinking matters for the two-stage path.** With the stage-2 model's thinking left on, the same 16 clips took a median 32 s each, one took 140 s, and capped replies came back as the model's reasoning instead of a translation (3.5 BLEU). `scripts/canary_preflight.py hub` turns thinking off unless given `--think`.
+- **Thinking matters for the two-stage path.** With the stage-2 model's thinking left on, the same 16 clips took a median 32 s each, one took 140 s, and capped replies came back as the model's reasoning instead of a translation (3.5 BLEU). `scripts/bench/canary_preflight.py hub` turns thinking off unless given `--think`.
 
 ### What the outputs look like
 

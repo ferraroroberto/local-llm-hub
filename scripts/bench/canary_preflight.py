@@ -8,9 +8,9 @@ FLEURS' own English text for the same sentence:
   * The two-stage default through the hub: whisper transcribes Spanish, then
     ``gemma4_26b`` translates and polishes the transcript.
 
-    python scripts/canary_preflight.py prepare --out <dir>
-    python scripts/canary_preflight.py hub     --out <dir> [--base-url http://127.0.0.1:8000]
-    python scripts/canary_preflight.py report  --out <dir> --canary <canary.jsonl>
+    python scripts/bench/canary_preflight.py prepare --out <dir>
+    python scripts/bench/canary_preflight.py hub     --out <dir> [--base-url http://127.0.0.1:8000]
+    python scripts/bench/canary_preflight.py report  --out <dir> --canary <canary.jsonl>
 
 ``prepare`` downloads FLEURS ``es_419`` / ``en_us`` test data (CC-BY-4.0,
 public) into ``--out``, which belongs outside the tree. The Canary leg runs on
@@ -41,7 +41,7 @@ from typing import Dict, List, Optional
 
 import httpx
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from scripts._lib import download  # noqa: E402
 from src.fsio.runtime_files import make_dirs, save_bytes, save_text  # noqa: E402
 

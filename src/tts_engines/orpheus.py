@@ -160,7 +160,7 @@ class OrpheusEngine(TTSEngine):
         # is memory-bandwidth bound, NOT a missing flag — the model is fully
         # offloaded (-ngl 99) and llama.cpp already auto-enables flash
         # attention, so --flash-attn / -b/-ub batch / --no-mmap leave the rate
-        # unchanged (measured: scripts/bench_orpheus.py). ~150 tok/s is ~65% of
+        # unchanged (measured: scripts/bench/bench_orpheus.py). ~150 tok/s is ~65% of
         # this card's bandwidth ceiling for a ~1.94 GB resident model; the only
         # faster route is a lower quant, which would regress SNAC audio quality.
         # Perceived latency is handled by streaming. Full analysis +

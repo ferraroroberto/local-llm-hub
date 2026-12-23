@@ -288,10 +288,11 @@ local-llm-hub/
 │   │                         #   vendor-binary install scripts
 │   ├── smoke_test.py
 │   ├── gen_icons.py          # thin caller onto project-scaffolding's shared brand_gen.py (hub master)
-│   ├── bench_orpheus.py      # measure Orpheus llama-server throughput (tok/s, e2e)
-│   ├── bench_voice.py        # STT+TTS bench on any hub (RTFx/WER/latency) — placement decisions
-│   ├── bench_stream_asr.py   # streams a clip to the streaming ASR websocket at real time, prints partial and final latency
-│   ├── canary_preflight.py   # ES→EN translate comparison on public FLEURS clips: Canary vs whisper_translate vs two-stage
+│   ├── bench/                   # benchmark and comparison runs
+│   │   ├── bench_orpheus.py      # measure Orpheus llama-server throughput (tok/s, e2e)
+│   │   ├── bench_voice.py        # STT+TTS bench on any hub (RTFx/WER/latency) — placement decisions
+│   │   ├── bench_stream_asr.py   # streams a clip to the streaming ASR websocket at real time, prints partial and final latency
+│   │   ├── canary_preflight.py   # ES→EN translate comparison on public FLEURS clips: Canary vs whisper_translate vs two-stage
 │   ├── download_models.py    # huggingface_hub → models/
 │   ├── detect_machine_specs.py   # populate config/machine_specs.yaml
 │   ├── install_llama_cpp.py      # CUDA-Windows / Metal-macOS release
@@ -300,8 +301,9 @@ local-llm-hub/
 │   ├── install_comfyui.py       # ComfyUI clone + isolated venv + torch cu130 (sm_120 verified) → vendor/comfyui/
 │   ├── portable_capture.py      # standalone psutil sampler, SSH-delivered to hub-less machines
 │   ├── port_trace.ps1           # owner-run, elevated: arm/disarm the circular socket trace + its SYSTEM save task (docs/health-watch.md)
-│   ├── static_ratchet_gate.py    #   the gate's wrapper: exit 3 (detector could not run) = NOT CONFIRMED, never a pass
-│   ├── docs_ratchet_gate.py      #   the gate's wrapper: exit 3 (a doc could not be read) = NOT CONFIRMED, never a pass
+│   ├── gates/                   # gate wrappers and repo-specific checks
+│   │   ├── static_ratchet_gate.py    #   the gate's wrapper: exit 3 (detector could not run) = NOT CONFIRMED, never a pass
+│   │   ├── docs_ratchet_gate.py      #   the gate's wrapper: exit 3 (a doc could not be read) = NOT CONFIRMED, never a pass
 │   ├── classify_e2e.py           # vendored from project-scaffolding: maps the diff to an e2e tier via .fleet.toml [e2e]
 │   ├── e2e_route.py              #   the gate's wrapper: an unreadable verdict runs the full suite, never less
 │   └── verify-before-ship.ps1    # byte-compile + static/docs/comment/structure/instruction/doc-refs/dead-code ratchets + pytest + diff-routed Playwright on Chromium
