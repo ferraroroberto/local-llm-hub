@@ -16,7 +16,7 @@ The hub is one HTTP server that takes Anthropic-shaped and OpenAI-shaped request
 | Langfuse, SearXNG | `start_langfuse.bat`, `start_searxng.bat` (Docker); the hub can start Langfuse | Telemetry store, web search |
 | AgentsView | the hub, when enabled | Optional source for the Code tab |
 
-A model row marked `startup: eager` comes up with the hub; `on_demand` loads on its first request and can unload when idle ([model-lifecycle.md](model-lifecycle.md)). Quitting the tray stops the hub and its model servers. A restart leaves the model servers running, and the new hub inherits them ([running.md](running.md#tray-launcher-windows)).
+A model row marked `startup: eager` comes up with the hub; `on_demand` loads on its first request and can unload when idle ([model-lifecycle.md](models/model-lifecycle.md)). Quitting the tray stops the hub and its model servers. A restart leaves the model servers running, and the new hub inherits them ([running.md](operations/running.md#tray-launcher-windows)).
 
 ## Ports
 
@@ -65,11 +65,11 @@ The hub's log is held in memory and streamed on the **Hub** tab. A tray crash wr
 
 ## Go deeper
 
-- Request flow at a glance: [architecture-overview.md](architecture-overview.md); component map: [architecture.mmd](architecture.mmd); per-backend sequences: [project-structure.md](project-structure.md).
-- Models, roles and aliases: [models-and-roles.md](models-and-roles.md).
-- Other machines, placement and failover: [multi-host.md](multi-host.md).
-- Launchers, tray, adoption of running servers, tunnel, LAN: [running.md](running.md).
-- The admin webapp: [admin-console.md](admin-console.md).
+- Request flow at a glance: [architecture-overview.md](architecture/architecture-overview.md); component map: [architecture.mmd](architecture.mmd); per-backend sequences: [project-structure.md](architecture/project-structure.md).
+- Models, roles and aliases: [models-and-roles.md](models/models-and-roles.md).
+- Other machines, placement and failover: [multi-host.md](operations/multi-host.md).
+- Launchers, tray, adoption of running servers, tunnel, LAN: [running.md](operations/running.md).
+- The admin webapp: [admin-console.md](webapp/admin-console.md).
 - Install, update, migrate, uninstall: [install.md](install.md).
-- What the hub does not do: [limitations.md](limitations.md).
+- What the hub does not do: [limitations.md](operations/limitations.md).
 - Where code goes: [layout.md](layout.md).

@@ -68,7 +68,7 @@ git pull --ff-only
 - Every other config is yours: the installer neither creates nor rewrites it.
 - A second run reports `unchanged` and writes nothing.
 
-`tray.bat --restart` stops the tray and the hub and starts fresh ones. Running backend servers stay up ([what stays up](running.md#tray-launcher-windows)), so Stop and Start a model on the Models tab when the update changed its row, its server binary or its shim code. The restart needs a fleet-config checkout whose tray helper knows `-SpareMatch`; an older one fails with that parameter's name. Confirm the new build at `http://127.0.0.1:8000/admin/api/version`: its `git_sha` is the one you pulled.
+`tray.bat --restart` stops the tray and the hub and starts fresh ones. Running backend servers stay up ([what stays up](operations/running.md#tray-launcher-windows)), so Stop and Start a model on the Models tab when the update changed its row, its server binary or its shim code. The restart needs a fleet-config checkout whose tray helper knows `-SpareMatch`; an older one fails with that parameter's name. Confirm the new build at `http://127.0.0.1:8000/admin/api/version`: its `git_sha` is the one you pulled.
 
 The pull is a fast-forward only while the tracked tree is clean. The one tracked file the hub writes itself is `config/models.yaml`, which the admin's placement cards commit and push from the one host named by `hub.config_write_host`, so the tree stays clean.
 

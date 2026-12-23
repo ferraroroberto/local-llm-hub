@@ -185,7 +185,7 @@ async def launch_agentsview() -> Dict[str, Any]:
             "name": "agentsview",
             "status": "error",
             "detail": (
-                "agentsview not installed — see docs/code-usage-agentsview.md "
+                "agentsview not installed — see docs/clients/code-usage-agentsview.md "
                 "(.venv-agentsview or `pipx install agentsview`)"
             ),
         })

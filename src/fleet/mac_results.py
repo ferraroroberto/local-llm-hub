@@ -7,7 +7,7 @@ read-only forced-command SSH key (``assets/deploy/mac/bin/hub-results-pull.sh``)
 run as delivered only after every send is confirmed. A run whose ``READY`` says
 ``audit=miss`` also has its ``audit.json`` copied and handed to project-scaffolding's
 ``routing_audit.py file``, which owns the adopter issue (the Mac holds no ``gh``).
-Nothing is written back to the Mac. Setup and the forced-command key: ``docs/mac-results.md``.
+Nothing is written back to the Mac. Setup and the forced-command key: ``docs/models/mac-results.md``.
 
 The run folder is data produced by adopter code, so every value that crosses
 SSH is re-validated here: names and ids against strict patterns before a

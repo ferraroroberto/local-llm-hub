@@ -1,5 +1,5 @@
 """Scoring helpers of scripts/bench/canary_preflight.py: the numbers in
-docs/canary-translate-preflight.md come from these, so pin their behaviour."""
+docs/audio/canary-translate-preflight.md come from these, so pin their behaviour."""
 
 from __future__ import annotations
 

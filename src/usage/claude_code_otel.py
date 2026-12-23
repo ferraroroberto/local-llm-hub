@@ -39,7 +39,7 @@ Design notes:
   this automatically from the current git repo — see that repo's
   ``docs/otel-project-attribution.md`` for the mechanism (deliberately not
   duplicated here: this repo is just the one consumer of an attribute a
-  different repo is responsible for setting). ``docs/telemetry-langfuse.md``
+  different repo is responsible for setting). ``docs/operations/telemetry-langfuse.md``
   covers the manual fallback for invocations outside an interactive shell.
 - **Plain JSONL, no DB** — matches the rest of this repo's usage-tracking
   (Claude Code's own session logs, ``code_usage.py``'s parser). No rotation;

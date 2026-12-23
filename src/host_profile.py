@@ -91,14 +91,14 @@ class HostProfile:
     # section with defaults; ``None`` means the machine hosts no runner. It
     # names a repo and a registered runner, so it is overlay-only.
     actions_runner: Optional[Dict[str, Any]] = None
-    # Discrete-GPU VRAM ceiling in MB, promoted from docs/machines.md's
+    # Discrete-GPU VRAM ceiling in MB, promoted from docs/operations/machines.md's
     # prose hardware facts. The fleet placement grid sums a host's placed
     # models' ``est_vram_mb`` and warns (advisory only, never blocks) when the
     # total exceeds this. Unset on hosts with no discrete-VRAM notion to check
     # against — the Apple-silicon Mac Mini (unified memory) and managed-only
     # boxes that serve no models; a host with no ceiling never warns.
     vram_mb: Optional[int] = None
-    # Total system RAM in MB, promoted from docs/machines.md's prose
+    # Total system RAM in MB, promoted from docs/operations/machines.md's prose
     # hardware facts like ``vram_mb`` above. Display-only context on the
     # Models tab's fleet summary — never feeds a warning or a routing
     # decision. Unset where the fact isn't documented.

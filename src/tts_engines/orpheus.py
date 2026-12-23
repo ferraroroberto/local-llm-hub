@@ -164,7 +164,7 @@ class OrpheusEngine(TTSEngine):
         # this card's bandwidth ceiling for a ~1.94 GB resident model; the only
         # faster route is a lower quant, which would regress SNAC audio quality.
         # Perceived latency is handled by streaming. Full analysis +
-        # before/after numbers: docs/orpheus-throughput.md.
+        # before/after numbers: docs/audio/orpheus-throughput.md.
         #
         # -c 8192 (not smaller): KV is sized by n_ctx, not per slot, so a
         # shorter context would not free meaningful VRAM, and 8192 is needed to

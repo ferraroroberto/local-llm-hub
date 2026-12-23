@@ -64,7 +64,7 @@ def _tracked_docs() -> list[Path]:
     out = subprocess.run(
         # Two patterns, not one: git's `**` pathspec glob requires at least
         # one directory component, so `docs/**/*.md` alone silently skips
-        # direct children like `docs/running.md` (proven the hard way --
+        # direct children like `docs/operations/running.md` (proven the hard way --
         # the first version of this lint matched zero of the six locations).
         ["git", "ls-files", "docs/*.md", "docs/**/*.md", "README.md"],
         cwd=REPO_ROOT,

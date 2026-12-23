@@ -48,7 +48,7 @@ agy models
 ```
 
 - **Check:** `agy models` lists the Gemini models your account offers.
-- **If it fails:** check that `agy --version` runs in a new terminal, then sign in again. Without `agy` the `gemini-*` requests return 502 and the rest of the hub works. Backend details: [gemini-agy-backend.md](gemini-agy-backend.md).
+- **If it fails:** check that `agy --version` runs in a new terminal, then sign in again. Without `agy` the `gemini-*` requests return 502 and the rest of the hub works. Backend details: [gemini-agy-backend.md](models/gemini-agy-backend.md).
 
 ## 5. Choose this PC's host row (human)
 
@@ -82,7 +82,7 @@ Skip this step if you only use the `claude-*` and `gemini-*` models. It download
 ```
 
 - **Check:** it ends with `overall: ok` or `overall: warn` and `$LASTEXITCODE` is `0`. A `warn` on a port in use is normal while the hub runs.
-- **If it fails:** the rows still marked `missing` or `error`, and any `fix failed:` line, name what is left. Run the command again; it keeps what is already downloaded. Text-to-speech packages and GPU torch: [add-tts.md](add-tts.md#dependencies--kept-off-the-base-install). The same checks and fix buttons are in **Settings › Health & install** in the admin webapp.
+- **If it fails:** the rows still marked `missing` or `error`, and any `fix failed:` line, name what is left. Run the command again; it keeps what is already downloaded. Text-to-speech packages and GPU torch: [add-tts.md](audio/add-tts.md#dependencies--kept-off-the-base-install). The same checks and fix buttons are in **Settings › Health & install** in the admin webapp.
 
 ## 8. Start the hub
 
@@ -132,14 +132,14 @@ Calls from this PC need no credential. Other devices present the bearer token th
 ```
 
 - **Check:** `status` reports that a password hash is stored.
-- **If it fails:** run `set` again; it prompts twice and both entries must match. LAN access, the Cloudflare tunnel and the security limits: [running.md](running.md#lan-access).
+- **If it fails:** run `set` again; it prompts twice and both entries must match. LAN access, the Cloudflare tunnel and the security limits: [running.md](operations/running.md#lan-access).
 
 ## Next
 
 - How the hub works behind the screens: [quick-reference.md](quick-reference.md).
-- Calling it from Python or `curl`: [api-usage.md](api-usage.md).
+- Calling it from Python or `curl`: [api-usage.md](clients/api-usage.md).
 - Start at log on, update, migrate, uninstall: [install.md](install.md).
-- macOS and Linux machines run the hub as satellites: [multi-host.md](multi-host.md), [model-lifecycle.md](model-lifecycle.md).
+- macOS and Linux machines run the hub as satellites: [multi-host.md](operations/multi-host.md), [model-lifecycle.md](models/model-lifecycle.md).
 
 ## For an agent
 
