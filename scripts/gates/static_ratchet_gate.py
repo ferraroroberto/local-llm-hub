@@ -1,6 +1,6 @@
 r"""The gate's static-ratchet stage: run the vendored script, map its exit code.
 
-    & .\.venv\Scripts\python.exe -m scripts.static_ratchet_gate
+    & .\.venv\Scripts\python.exe -m scripts.gates.static_ratchet_gate
 
 `scripts/static_ratchet.py` (vendored, never edited here) exits 0 on a pass,
 1 on a new finding, 2 on a bad table or baseline and 3 when a detector could
@@ -28,7 +28,7 @@ from src.no_window import NO_WINDOW
 #: The installed package's folder: the wrappers run its modules by path.
 RATCHETS = Path(fleet_ratchets.__path__[0])
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = RATCHETS / "static_ratchet.py"
 
 EXIT_PASS, EXIT_NEW, EXIT_CONFIG, EXIT_NOT_CONFIRMED = 0, 1, 2, 3

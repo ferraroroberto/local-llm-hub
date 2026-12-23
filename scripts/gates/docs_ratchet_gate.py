@@ -1,6 +1,6 @@
 r"""The gate's docs-ratchet stage: run the vendored script, map its exit code.
 
-    & .\.venv\Scripts\python.exe -m scripts.docs_ratchet_gate
+    & .\.venv\Scripts\python.exe -m scripts.gates.docs_ratchet_gate
 
 `scripts/docs_ratchet.py` (vendored, never edited here) exits 0 on a pass, 1
 when a README or docs file gained a history marker or grew past its size
@@ -17,7 +17,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from scripts import static_ratchet_gate as _shared
+from scripts.gates import static_ratchet_gate as _shared
 
 REPO_ROOT = _shared.REPO_ROOT
 SCRIPT = _shared.RATCHETS / "docs_ratchet.py"

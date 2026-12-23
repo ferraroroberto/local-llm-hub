@@ -159,7 +159,7 @@ re-tested, update its **Status** line instead of deleting history.
   matched) and beat it on `polish_summarise`.
 
 - **Record:** [the Nemotron evaluation issue](https://github.com/ferraroroberto/local-llm-hub/issues/486).
-  Harness committed as `scripts/bench_agentic.py` + `scripts/bench_agentic_prompts.json`
+  Harness committed as `scripts/bench/bench_agentic.py` + `scripts/bench_agentic_prompts.json`
   (reusable for any future `agentic_*` swap; targets any hub by `--base-url`).
   Candidate rows were removed after the run per the latest-only policy; restore
   them from the evaluation PR's diff to re-test.
@@ -187,7 +187,7 @@ re-tested, update its **Status** line instead of deleting history.
 - **Verdict it disproves:** `upgrade` (proposed 2026-10-29, carried into the
   2026-11-12 run's draft before this entry corrected it — report §0, "best
   alternative: Canary-1b-v2").
-- **Measured:** `python scripts/canary_preflight.py`, 16 Spanish FLEURS
+- **Measured:** `python scripts/bench/canary_preflight.py`, 16 Spanish FLEURS
   clips (12 ≤15s, 4 long at 16.6–30.3s to exercise Canary's VAD
   pause-splitting), corpus BLEU + unigram F1, 2,000-sample paired bootstrap.
 
@@ -216,7 +216,7 @@ re-tested, update its **Status** line instead of deleting history.
   default on quality was judged not worth it; the issue closed with no
   hub-side Canary server planned. A swap, if revisited, gets its own issue.
 - **Record:** the pre-flight write-up is `docs/canary-translate-preflight.md`;
-  the harness is `scripts/canary_preflight.py`.
+  the harness is `scripts/bench/canary_preflight.py`.
 - **Re-open trigger:** a full-ES-test-set re-run (~350 FLEURS sentences —
   16 clips cannot settle a 4-point BLEU gap) that confirms or narrows the
   two-stage quality edge, **or** a decision that the role's actual use

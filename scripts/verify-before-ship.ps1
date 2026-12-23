@@ -157,14 +157,14 @@ Step "static ratchet" {
     # The wrapper maps the script's exit 3 to NOT CONFIRMED
     # (tests/ratchets/test_static_ratchet_gate.py pins it); call it, never
     # fleet_ratchets.static_ratchet directly.
-    & $Python -m scripts.static_ratchet_gate
+    & $Python -m scripts.gates.static_ratchet_gate
 }
 
 Step "docs ratchet" {
     # Same shape: the wrapper maps exit 3 (a doc could not be read) to NOT
     # CONFIRMED (tests/ratchets/test_docs_ratchet_gate.py pins it); call it, never
     # fleet_ratchets.docs_ratchet directly.
-    & $Python -m scripts.docs_ratchet_gate
+    & $Python -m scripts.gates.docs_ratchet_gate
 }
 
 Step "comment ratchet" {
@@ -267,7 +267,7 @@ Step "mmd history check" {
     # gets the "no issue references" convention applied to it. Same Step
     # semantics as the ratchets above: exit 3 (a file could not be read) is a
     # failure here, never a pass or a skip.
-    & $Python scripts/mmd_history_check.py
+    & $Python scripts/gates/mmd_history_check.py
 }
 
 Step "readme model placement check" {
@@ -275,7 +275,7 @@ Step "readme model placement check" {
     # restating per-model/per-host sizes that belong only in
     # config/models.yaml. Same Step semantics as the checks above: exit 3
     # (README.md could not be read) is a failure here, never a pass or a skip.
-    & $Python scripts/readme_model_placement_check.py
+    & $Python scripts/gates/readme_model_placement_check.py
 }
 
 Step "glossary ratchet" {

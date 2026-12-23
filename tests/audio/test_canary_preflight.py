@@ -1,11 +1,11 @@
-"""Scoring helpers of scripts/canary_preflight.py: the numbers in
+"""Scoring helpers of scripts/bench/canary_preflight.py: the numbers in
 docs/canary-translate-preflight.md come from these, so pin their behaviour."""
 
 from __future__ import annotations
 
 import pytest
 
-from scripts import canary_preflight as pf
+from scripts.bench import canary_preflight as pf
 
 
 def test_median_averages_the_two_middle_values_of_an_even_list():

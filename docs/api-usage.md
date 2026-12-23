@@ -294,8 +294,8 @@ That cost is mostly fixed per call, not per second of audio: measured about
 the final 1.8–2.9 s after the last frame there. Measure any hub with:
 
 ```bash
-.venv/Scripts/python.exe scripts/bench_stream_asr.py --wav clip_es.wav --language es
-.venv/Scripts/python.exe scripts/bench_stream_asr.py --base-url ws://<hub-host>:8000 --wav clip_ca.wav --language ca
+.venv/Scripts/python.exe scripts/bench/bench_stream_asr.py --wav clip_es.wav --language es
+.venv/Scripts/python.exe scripts/bench/bench_stream_asr.py --base-url ws://<hub-host>:8000 --wav clip_ca.wav --language ca
 ```
 
 Synthesize speech (text → audio) via the TTS backend — through the hub's

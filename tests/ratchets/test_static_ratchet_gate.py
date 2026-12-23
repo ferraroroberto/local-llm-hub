@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts import static_ratchet_gate as gate
+from scripts.gates import static_ratchet_gate as gate
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -104,7 +104,7 @@ def test_the_pre_ship_gate_calls_the_wrapper_not_the_script() -> None:
     body = lines[stage[0] + 1 : lines.index("}", stage[0])]
     calls = [line for line in body if line.strip().startswith("&")]
     assert len(calls) == 1
-    assert "-m scripts.static_ratchet_gate" in calls[0]
+    assert "-m scripts.gates.static_ratchet_gate" in calls[0]
     assert "static_ratchet.py" not in calls[0]
 
 
