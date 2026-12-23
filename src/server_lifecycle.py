@@ -171,6 +171,9 @@ async def wire_observatory_loop() -> None:
     # Docker data disk watch: the WSL data disk's size on the host against its
     # cap, once a day, so the disk is compacted before it fills the drive.
     _BACKGROUND_TASKS.append(loop.create_task(_docker_disk_loop()))
+    # Tailscale key watch: days left on every tailnet node's key, so one is
+    # renewed before the machine drops off the tailnet.
+    _BACKGROUND_TASKS.append(loop.create_task(_tailscale_keys_loop()))
     # On-demand idle watchdog: periodically unloads a
     # ``startup: on_demand`` model that has sat idle past its
     # ``idle_unload_minutes`` window. Cheap when no row opts in — the pass
@@ -294,6 +297,18 @@ async def _docker_disk_loop() -> None:
         raise
     except Exception as exc:  # noqa: BLE001
         logger.warning("docker disk watch stopped: %s", exc)
+
+
+async def _tailscale_keys_loop() -> None:
+    """Run the Tailscale key watch; a failure to start it must never keep the hub down."""
+    try:
+        from .health import tailscale_keys
+
+        await tailscale_keys.run_loop()
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("tailscale key watch stopped: %s", exc)
 
 
 async def _usage_digest_loop() -> None:

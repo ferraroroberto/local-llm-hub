@@ -297,6 +297,17 @@ def _isolate_docker_disk_watch(monkeypatch: pytest.MonkeyPatch):
     docker_disk.WATCH.reset()
 
 
+@pytest.fixture(autouse=True)
+def _isolate_tailscale_key_watch(monkeypatch: pytest.MonkeyPatch):
+    """Keep the real tailnet out of every test: no ``tailscale`` spawn, no node names."""
+    from src.health import tailscale_keys
+
+    monkeypatch.setattr(tailscale_keys, "read_status", lambda: (None, "tailscale is blocked in tests"))
+    tailscale_keys.WATCH.reset()
+    yield
+    tailscale_keys.WATCH.reset()
+
+
 def pytest_collection_modifyitems(items: list) -> None:
     """Run ``tests/e2e`` last in a combined run (issue #493).
 

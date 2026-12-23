@@ -53,7 +53,7 @@ from src import config_write
 from src.concurrency.pools import ACTION, run_on
 from src.fleet import actions_runner, machine_console, remote_bootstrap, ssh_terminal
 from src.fleet.wake_on_lan import WakeOnLanError, send_wake
-from src.health import resource_watch
+from src.health import resource_watch, tailscale_keys
 from src.health import watch as health_watch
 from src.host_profile import all_hosts, get_host, resolve
 
@@ -79,9 +79,10 @@ async def machine_self() -> Dict[str, Any]:
 @router.get("/api/machines/health")
 async def machines_health() -> Dict[str, Any]:
     """This machine's health-watch verdict (leaks and pressure) with its
-    reasons, suggested fix, top offenders and recent act/cleared alerts.
-    In memory only, so it is cheap to poll."""
-    return {"host_id": resolve().id, **health_watch.WATCH.current()}
+    reasons, suggested fix, top offenders and recent act/cleared alerts, and
+    every tailnet node's key state. In memory only, so it is cheap to poll."""
+    return {"host_id": resolve().id, **health_watch.WATCH.current(),
+            "tailscale_keys": tailscale_keys.WATCH.block()}
 
 
 @router.get("/api/machines/resources")
