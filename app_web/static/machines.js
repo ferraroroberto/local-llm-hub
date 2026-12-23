@@ -226,7 +226,7 @@ function menuHeader(m) {
 }
 
 /* Reboot is the one fix the hub can carry out for a machine; restarting a
- * single process stays advice (docs/operations/health-watch.md). Same gate as the sheet's
+ * single process stays advice (docs/health-watch.md). Same gate as the sheet's
  * Reboot: never against stale data, an action in flight or a recheck. */
 function menuItems(m) {
   const a = m.actions || {};
