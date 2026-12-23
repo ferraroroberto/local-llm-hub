@@ -38,7 +38,7 @@
 # the one-shot langfuse-retention and minio-retention services read that one
 # value; the one-shot services run on every `up` and exit. Langfuse's own
 # retention setting is an Enterprise Edition feature when self-hosted, so it
-# is not used. See docs/telemetry-langfuse.md, "Retention".
+# is not used. See docs/operations/telemetry-langfuse.md, "Retention".
 
 services:
   langfuse-web:

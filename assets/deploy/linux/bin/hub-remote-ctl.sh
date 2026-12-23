@@ -26,7 +26,7 @@
 #               satellite should come up current.)
 #
 # systemctl runs under passwordless sudo (a sudoers.d drop-in on the box — see
-# docs/machines.md). `sudo -n` never prompts: a missing/incorrect sudoers rule
+# docs/operations/machines.md). `sudo -n` never prompts: a missing/incorrect sudoers rule
 # fails fast with "sudo: a password is required" on stderr instead of hanging
 # on a password prompt no TTY will ever answer over this forced-command channel.
 set -euo pipefail

@@ -167,7 +167,7 @@ _DARWIN_STATS_CMD = (
     #
     # `sudo -n wdutil info` reads live SSID/RSSI — every peer already carries
     # a passwordless-sudo drop-in for the existing reboot/shutdown/systemctl
-    # paths (docs/machines.md), so this rides the same channel rather than
+    # paths (docs/operations/machines.md), so this rides the same channel rather than
     # adding a new prerequisite. `-n` fails fast (no output, no hang) if the
     # drop-in is ever missing, degrading to "Wi-Fi" with no SSID/signal.
     "NET_IFACE=$(route -n get default 2>/dev/null | awk '/interface:/{print $2}')\n"

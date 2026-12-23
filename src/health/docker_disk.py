@@ -15,7 +15,7 @@ ever adds detail.
 Sizes are in GB of 2**30 bytes, the unit Windows Explorer shows the file in.
 
 It is read-only: it never compacts, trims, prunes or resizes anything. The
-fix it names is the owner's compaction recipe in docs/telemetry-langfuse.md.
+fix it names is the owner's compaction recipe in docs/operations/telemetry-langfuse.md.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ _REGION_TABLE_OFFSET = 0x30000
 _METADATA_REGION = uuid.UUID("8B7CA206-4790-4B9A-B8FE-575F050F886E")
 _VIRTUAL_DISK_SIZE = uuid.UUID("2FA54224-CD1B-4876-B211-5DBED83BF4B8")
 _WSL_TIMEOUT_S = 20
-FIX = ("Compact the Docker data disk with the owner recipe in docs/telemetry-langfuse.md "
+FIX = ("Compact the Docker data disk with the owner recipe in docs/operations/telemetry-langfuse.md "
        "(Compacting the Docker data disk)")
 
 # argv -> stdout, or ``None`` when the command could not run or failed.

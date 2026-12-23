@@ -7,7 +7,7 @@
     {"key": "app_web/routers/models.py", "counts": {"avoided-word": 1}},
     {"key": "app_web/static/models.js", "counts": {"avoided-word": 2}},
     {"key": "docs/layout.md", "counts": {"avoided-word": 1}},
-    {"key": "docs/multi-host.md", "counts": {"avoided-word": 1}},
+    {"key": "docs/operations/multi-host.md", "counts": {"avoided-word": 1}},
     {"key": "docs/ux-surfaces.yaml", "counts": {"avoided-word": 1}},
     {"key": "scripts/verify-before-ship.ps1", "counts": {"avoided-word": 1}},
     {"key": "src/audio/server_audio_asr.py", "counts": {"avoided-word": 1}},

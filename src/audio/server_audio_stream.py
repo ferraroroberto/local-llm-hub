@@ -3,7 +3,7 @@
 The caller sends 16 kHz mono s16le PCM as binary frames and a text
 ``{"type": "end"}`` when speech stops. The hub answers ``partial`` events while
 audio arrives and one ``final`` event, then closes. Wire contract:
-``docs/api-usage.md`` ("Streaming transcription").
+``docs/clients/api-usage.md`` ("Streaming transcription").
 
 whisper-server cannot stream, so every pass re-posts the uncommitted tail of
 the audio to an ordinary whisper backend (:mod:`.stream_window` owns the
