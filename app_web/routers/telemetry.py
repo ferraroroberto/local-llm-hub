@@ -30,6 +30,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel, Field, conint
 
 from src import services as svc
+from src.concurrency.pools import HEAVY_READ, run_on
 from src.http_client import get_async_client
 from src.hub_observability import OBS
 from src.observability import (
@@ -244,7 +245,8 @@ async def telemetry_claude_code_usage(period: str = "today") -> Dict[str, Any]:
     not summed into the Code tab's headline numbers to avoid double-counting
     main-agent activity that both sources would otherwise report.
     """
-    return _claude_code_otel_summary(period=period)
+    # The log is hundreds of MB; parsing it on the event loop stalls every request.
+    return await run_on(HEAVY_READ, _claude_code_otel_summary, period=period)
 
 
 # ---------------------------------------------------------------- trace detail (row expand)

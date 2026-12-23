@@ -8,6 +8,8 @@ work and report ``otel_enabled=False``; Langfuse is offline in CI so
 
 from __future__ import annotations
 
+import threading
+
 from fastapi.testclient import TestClient
 
 from src import server as server_mod
@@ -234,3 +236,24 @@ def test_overall_p50_is_none_before_traffic_then_the_median():
                                          model="demo-a" if i else "demo-b", status=200, latency_ms=ms))
     assert obs.overall_p50_ms() == 200.0
     assert "p50_ms" in _client().get("/admin/api/telemetry/metrics").json()["summary"]
+
+
+def test_claude_code_usage_parses_off_the_event_loop(monkeypatch):
+    """The usage log is hundreds of MB, so parsing it on the event loop would
+    stall every other request, model calls included."""
+    from app_web.routers import telemetry
+
+    seen = {}
+
+    def fake_summary(period):
+        seen["period"] = period
+        seen["thread"] = threading.current_thread().name
+        return {"period": period, "rows": [], "totals": {}}
+
+    monkeypatch.setattr(telemetry, "_claude_code_otel_summary", fake_summary)
+
+    r = _client().get("/admin/api/telemetry/claude-code/usage?period=week")
+
+    assert r.status_code == 200, r.text
+    assert seen["period"] == "week"
+    assert seen["thread"].startswith("heavy-read")
