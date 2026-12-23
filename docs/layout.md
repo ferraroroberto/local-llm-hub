@@ -120,7 +120,7 @@ local-llm-hub/
 │   │   ├── ssh_terminal.py           #   in-browser SSH terminal, reusing app-launcher's session-host PTY
 │   │   ├── ssh_exec.py               #   the one `ssh <user>@<host> <cmd>` builder (remote_stats + remote_bootstrap + actions_runner)
 │   │   ├── actions_runner.py         #   a machine's GitHub Actions runner: service + GitHub readings, start/stop/install
-│   │   ├── runner_state.py           #   the runner's declared states: headline, allowed verbs, convergence (docs/runner-state.md)
+│   │   ├── runner_state.py           #   the runner's declared states: headline, allowed verbs, convergence (docs/operations/runner-state.md)
 │   │   ├── mac_results.py            #   one pass: pull the Mac runner's new screenshots over the read-only key, send them to the owner's chat
 │   │   ├── mac_results_install.py    #   installs assets/deploy/mac/bin/hub-results-pull.sh on the Mac over the general SSH channel: unchanged / installed / not_confirmed
 │   │   ├── mac_results_store.py      #   the pull's own SQLite record of what it delivered, reported and saw flaky (runtime-data path)
@@ -196,7 +196,7 @@ local-llm-hub/
 │   ├── diagnostics/          # on-demand machine diagnostics — no resident process
 │   │   ├── sampler.py            #   in-hub asyncio capture loop + opt-in scheduled snapshot
 │   │   ├── store.py              #   SQLite store (data/diagnostics.db), migrations, retention
-│   │   ├── run_state.py          #   a run's declared status lifecycle and its legal transitions (docs/diagnostics-run-state.md)
+│   │   ├── run_state.py          #   a run's declared status lifecycle and its legal transitions (docs/operations/diagnostics-run-state.md)
 │   │   ├── attribution.py        #   process -> fleet-app mapping + listening-port scan
 │   │   ├── rules.py              #   health-verdict engine over stored rows
 │   │   ├── coverage.py           #   per-collector coverage — measured vs blind
@@ -301,7 +301,7 @@ local-llm-hub/
 │   ├── install_tts.py           # pip -r requirements-tts.txt + Piper/Kokoro assets + warm TTS
 │   ├── install_comfyui.py       # ComfyUI clone + isolated venv + torch cu130 (sm_120 verified) → vendor/comfyui/
 │   ├── portable_capture.py      # standalone psutil sampler, SSH-delivered to hub-less machines
-│   ├── port_trace.ps1           # owner-run, elevated: arm/disarm the circular socket trace + its SYSTEM save task (docs/health-watch.md)
+│   ├── port_trace.ps1           # owner-run, elevated: arm/disarm the circular socket trace + its SYSTEM save task (docs/operations/health-watch.md)
 │   ├── gates/                   # gate wrappers and repo-specific checks
 │   │   ├── static_ratchet_gate.py    #   the gate's wrapper: exit 3 (detector could not run) = NOT CONFIRMED, never a pass
 │   │   ├── docs_ratchet_gate.py      #   the gate's wrapper: exit 3 (a doc could not be read) = NOT CONFIRMED, never a pass
@@ -351,41 +351,49 @@ local-llm-hub/
 └── docs/
     ├── start-here.md             # install and first run as numbered steps
     ├── quick-reference.md        # one page: processes, ports, state, restart matrix
-    ├── project-structure.md
-    ├── models-and-roles.md       # active rotation, roles, latest-only policy
-    ├── multi-host.md             # cross-host proxying, placement, failover chains
-    ├── model-lifecycle.md        # on-demand models, Linux satellite lifecycle
-    ├── admin-console.md          # Hub / Settings / Machines tabs, machine identity
     ├── install.md                # install (and uninstall), update, migrate an existing install
-    ├── running.md                # run modes, tray, tunnel, LAN access
-    ├── api-usage.md              # client examples, headers, CORS, passthroughs
-    ├── coding-agent-usage.md     # Code-tab usage accounting
-    ├── limitations.md            # intentional limits of the hub
     ├── layout.md                 # this file
     ├── ux-surfaces.yaml          # the UX surface map: every surface of the admin app, one entry each (the single source)
     ├── architecture.mmd          # hand-authored internal-structure diagram (CLAUDE.md-bound, same-PR upkeep)
-    ├── model-comparison.md       # per-model specs, quantisation, docs links
-    ├── diagnostics.md            # on-demand machine diagnostics
-    ├── health-watch.md           # resident leak/pressure watch + restart-or-reboot verdict
-    ├── machines.md               # fleet machine inventory + Tailscale identities
-    ├── whisper-asr.md            # whisper STT backend: glossary, boosting, tuning
-    ├── whisper-turbo-vs-large-v3.md  # whisper model-size decision rationale
-    ├── voice-benchmark.md        # cross-host STT+TTS placement benchmark
-    ├── parakeet-asr-evaluation.md    # Parakeet CoreML ASR spikes
-    ├── add-tts.md                # how the TTS backend (/v1/audio/speech) slotted in
-    ├── image-generation.md       # Imagen via agy + local FLUX via ComfyUI
-    ├── gemini-agy-backend.md     # agy (Antigravity CLI) backend reference
-    ├── glm-performance-assessment.md / glm-5.2-evaluation.md  # local-model benchmarks
-    ├── orpheus-throughput.md     # Orpheus llama-server throughput bench
-    ├── code-usage-agentsview.md  # Code-tab usage parsing + the optional AgentsView source
-    ├── clients-telemetry-contract.md  # X-Trace-Id / OTel contract clients must follow
-    ├── telemetry-langfuse.md     # Langfuse OTel stack setup
-    ├── fleet-maintenance.md      # reconcile drain markers
-    ├── ci-e2e-decision.md        # which browser engines run the e2e suite, and where CI runs
-    ├── e2e-loopback-ports.md     # how the e2e suite avoids draining the loopback port pool
-    ├── frontier-workflow.md      # bi-weekly refresh + /swap-model workflow
-    ├── webapp-architecture-notes.md / webapp-design-language.md  # admin SPA structure + design notes
-    ├── playbook-cli-backend-migration.md  # reusable method when a vendor CLI changes
+    ├── architecture/
+    │   └── project-structure.md
+    ├── models/
+    │   ├── models-and-roles.md               # active rotation, roles, latest-only policy
+    │   ├── model-lifecycle.md                # on-demand models, Linux satellite lifecycle
+    │   ├── model-comparison.md               # per-model specs, quantisation, docs links
+    │   ├── gemini-agy-backend.md             # agy (Antigravity CLI) backend reference
+    │   ├── glm-performance-assessment.md     # local-model benchmarks
+    │   └── glm-5.2-evaluation.md
+    ├── operations/
+    │   ├── multi-host.md                     # cross-host proxying, placement, failover chains
+    │   ├── running.md                        # run modes, tray, tunnel, LAN access
+    │   ├── limitations.md                    # intentional limits of the hub
+    │   ├── diagnostics.md                    # on-demand machine diagnostics
+    │   ├── health-watch.md                   # resident leak/pressure watch + restart-or-reboot verdict
+    │   ├── machines.md                       # fleet machine inventory + Tailscale identities
+    │   ├── telemetry-langfuse.md             # Langfuse OTel stack setup
+    │   └── fleet-maintenance.md              # reconcile drain markers
+    ├── webapp/
+    │   ├── admin-console.md                  # Hub / Settings / Machines tabs, machine identity
+    │   ├── ci-e2e-decision.md                # which browser engines run the e2e suite, and where CI runs
+    │   ├── e2e-loopback-ports.md             # how the e2e suite avoids draining the loopback port pool
+    │   ├── webapp-architecture-notes.md      # admin SPA structure + design notes
+    │   └── webapp-design-language.md
+    ├── clients/
+    │   ├── api-usage.md                      # client examples, headers, CORS, passthroughs
+    │   ├── coding-agent-usage.md             # Code-tab usage accounting
+    │   ├── code-usage-agentsview.md          # Code-tab usage parsing + the optional AgentsView source
+    │   ├── clients-telemetry-contract.md     # X-Trace-Id / OTel contract clients must follow
+    │   ├── frontier-workflow.md              # bi-weekly refresh + /swap-model workflow
+    │   └── playbook-cli-backend-migration.md # reusable method when a vendor CLI changes
+    ├── audio/
+    │   ├── whisper-asr.md                    # whisper STT backend: glossary, boosting, tuning
+    │   ├── whisper-turbo-vs-large-v3.md      # whisper model-size decision rationale
+    │   ├── voice-benchmark.md                # cross-host STT+TTS placement benchmark
+    │   ├── parakeet-asr-evaluation.md        # Parakeet CoreML ASR spikes
+    │   ├── add-tts.md                        # how the TTS backend (/v1/audio/speech) slotted in
+    │   ├── image-generation.md               # Imagen via agy + local FLUX via ComfyUI
+    │   └── orpheus-throughput.md             # Orpheus llama-server throughput bench
     ├── system-specs/             # detect_machine_specs.py output template (gitignored real output)
     │   └── system-specs.example.md
     └── frontier/                 # bi-weekly efficient-frontier research (brief lives in the skill)

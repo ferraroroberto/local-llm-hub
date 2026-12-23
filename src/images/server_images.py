@@ -239,7 +239,7 @@ def images_generations(req: ImagesGenerationRequest, request: Request) -> JSONRe
             out = _generate_via_comfyui(model, req.prompt, width, height, req.refine)
         else:
             # Imagen sizes its own output and ignores pixel hints, so req.size
-            # is deliberately not forwarded here (docs/image-generation.md).
+            # is deliberately not forwarded here (docs/audio/image-generation.md).
             out = call_gemini_image(req.prompt)
     except ComfyUIBackendWedged as e:
         # 503, not 502: the backend is down until it reloads, which is a

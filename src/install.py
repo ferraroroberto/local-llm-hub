@@ -677,7 +677,7 @@ def _fix_systemd_unit() -> None:
     placeholders in ``assets/deploy/linux/systemd/local-llm-hub.service`` with this box's
     concrete values, writes it into the root-owned system unit dir via
     ``sudo -n tee``, then ``daemon-reload`` + ``enable --now``. ``sudo -n`` so a
-    missing passwordless-sudo drop-in (see docs/machines.md) fails fast with a
+    missing passwordless-sudo drop-in (see docs/operations/machines.md) fails fast with a
     clear message instead of hanging on a password prompt.
     """
     if not sys.platform.startswith("linux"):
@@ -697,7 +697,7 @@ def _fix_systemd_unit() -> None:
     if tee.returncode != 0:
         raise RuntimeError(
             f"failed to write {unit_path} via `sudo -n tee`: "
-            f"{tee.stderr.strip() or 'sudo -n denied — is passwordless sudo configured? (docs/machines.md)'}"
+            f"{tee.stderr.strip() or 'sudo -n denied — is passwordless sudo configured? (docs/operations/machines.md)'}"
         )
     for args in (["daemon-reload"], ["enable", "--now", SYSTEMD_UNIT_NAME]):
         p = subprocess.run(["sudo", "-n", "systemctl", *args],

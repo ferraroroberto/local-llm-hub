@@ -78,7 +78,7 @@ re-tested, update its **Status** line instead of deleting history.
 - **Record:** [the rescorer evaluation issue](https://github.com/ferraroroberto/local-llm-hub/issues/401)
   (closed not-planned 2026-07-24, full before/after sweep + root-cause
   analysis in the closing comment); merged into
-  `docs/parakeet-asr-evaluation.md` → "Update 2026-07-24: custom-vocabulary
+  `docs/audio/parakeet-asr-evaluation.md` → "Update 2026-07-24: custom-vocabulary
   rescorer wired and DISPROVEN" (commit 160a280). No
   `audio_transcribe` role change resulted — whisper-turbo stays the
   jargon-safe accuracy leader (see `local-findings.md`'s own contract note:
@@ -215,7 +215,7 @@ re-tested, update its **Status** line instead of deleting history.
   Building that integration for a model that still loses to the two-stage
   default on quality was judged not worth it; the issue closed with no
   hub-side Canary server planned. A swap, if revisited, gets its own issue.
-- **Record:** the pre-flight write-up is `docs/canary-translate-preflight.md`;
+- **Record:** the pre-flight write-up is `docs/audio/canary-translate-preflight.md`;
   the harness is `scripts/bench/canary_preflight.py`.
 - **Re-open trigger:** a full-ES-test-set re-run (~350 FLEURS sentences —
   16 clips cannot settle a 4-point BLEU gap) that confirms or narrows the

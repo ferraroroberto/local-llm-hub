@@ -34,7 +34,7 @@ they want; ask. Plan-mode rules apply throughout.
   and `audio.translate` do not currently use this pattern.
 - After every `upgrade` or `retire` action, **the swap is not done
   until the rest of the repo agrees with the new role pointer**.
-  README, `docs/model-comparison.md`, and the tests that name the
+  README, `docs/models/model-comparison.md`, and the tests that name the
   active fast-lane / deep-lane model all carry copies of the
   role-bound ids and display names. (`launchers/` does not — it is
   parameterized off `config/models.yaml`, #448.) Step §5b enforces
@@ -109,13 +109,13 @@ Will run: python scripts/download_models.py --only qwen3_4b   (~3 GB)
 Will append to docs/frontier/runs/<latest>/report.md §10
 
 Will sync code + docs (§5b — required for upgrade/retire):
-  ~ docs/models-and-roles.md, architecture-overview.md, layout.md,
+  ~ docs/models/models-and-roles.md, architecture-overview.md, layout.md,
     running.md, api-usage.md  (active-rotation bullet, role table, ASCII
                               diagram, autostart default, launcher list,
                               run_backend examples, Python SDK example)
   ~ README.md                (install description, only if it names the model)
-  ~ docs/model-comparison.md (registry table row + role row)
-  ~ docs/project-structure.md (local-backend lifecycle header, entry-points
+  ~ docs/models/model-comparison.md (registry table row + role row)
+  ~ docs/architecture/project-structure.md (local-backend lifecycle header, entry-points
                               bullet, key-facts "Purpose" paragraph)
   ~ docs/architecture.mmd    (LLAMA node: active ports/models)
     launchers/               (no edit — roster derived from models.yaml, #448)
@@ -171,25 +171,25 @@ ex-incumbent.
 
 2. **README.md and the docs it indexes.** Update every place that named
    the old role-holder:
-   - `docs/models-and-roles.md`: the "Active rotation" bullet and the
+   - `docs/models/models-and-roles.md`: the "Active rotation" bullet and the
      role table under "Roles & bi-weekly refresh"
-   - `docs/architecture-overview.md`: the ASCII architecture diagram
+   - `docs/architecture/architecture-overview.md`: the ASCII architecture diagram
    - `docs/layout.md`: the launcher list
-   - `docs/running.md`: the launcher commands (Active rotation block; add
+   - `docs/operations/running.md`: the launcher commands (Active rotation block; add
      a "Fallback / ad-hoc" block if the previous holder is kept enabled),
      the tray autostart default and the `python -m src.run_backend …`
      example list
-   - `docs/api-usage.md`: the Python SDK code sample for the
+   - `docs/clients/api-usage.md`: the Python SDK code sample for the
      agentic_light / agentic_heavy role (whichever one swapped)
 
    When the previous holder is kept in `enabled:` for fallback (the
    default), add a one-line note in the "Demoted candidates" section of
-   `docs/models-and-roles.md`
+   `docs/models/models-and-roles.md`
    explaining when it fires and which launcher brings it up. Don't
    silently delete it — readers need to know the row in `enabled:`
    isn't a bug.
 
-3. **`docs/model-comparison.md`.** This is the canonical per-model
+3. **`docs/models/model-comparison.md`.** This is the canonical per-model
    reference; the admin SPA links to it on GitHub from its footer
    (there is no in-app Comparison view) — edit the markdown directly.
    - The big registry table: insert a row for the new model
@@ -201,7 +201,7 @@ ex-incumbent.
    - If the previous holder is kept as fallback, mark its row in the
      registry table with a "(fallback)" tag rather than removing it.
 
-4. **`docs/project-structure.md`.** Carries role-bound names in the
+4. **`docs/architecture/project-structure.md`.** Carries role-bound names in the
    request-lifecycle sequences and the "Key facts for LLM context" prose
    (it no longer holds a component diagram or a `models/` listing — those
    live in `docs/architecture.mmd` and `docs/layout.md`):
@@ -416,13 +416,13 @@ genuinely requires it.
 - (If requested) weights downloaded to `models/`
 - `docs/frontier/runs/<latest>/report.md` §10 reflects the new
   decision with today's date
-- `docs/models-and-roles.md`, `docs/model-comparison.md`, and
-  `docs/project-structure.md` describe the new role-holder as the
+- `docs/models/models-and-roles.md`, `docs/models/model-comparison.md`, and
+  `docs/architecture/project-structure.md` describe the new role-holder as the
   *current* role-holder, and the previous one (if kept) is clearly
   labelled as fallback / ad-hoc
 - `tests/chat/test_router.py` and `tests/chat/test_streaming.py` reference the
   new model display_name and port; full pytest suite passes
-- `docs/model-comparison.md` (linked from the admin SPA footer on
+- `docs/models/model-comparison.md` (linked from the admin SPA footer on
   GitHub) shows the new model in the registry table and the new
   role-row rationale
 - Smoke test passes for the new backend (claude row + the new

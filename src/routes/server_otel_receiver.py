@@ -11,7 +11,7 @@ one too.
 
 The only consumer today is Claude Code's own OTel export
 (``CLAUDE_CODE_ENABLE_TELEMETRY=1`` + ``OTEL_EXPORTER_OTLP_METRICS_ENDPOINT``
-pointed here, see ``docs/telemetry-langfuse.md``), but the route speaks
+pointed here, see ``docs/operations/telemetry-langfuse.md``), but the route speaks
 plain OTLP/HTTP so any OTLP-metrics exporter could push here.
 """
 

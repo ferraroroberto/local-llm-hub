@@ -9,7 +9,7 @@ partial arrived and how long the final took after the last frame:
 
 Any mono or stereo 16-bit WAV works; it is mixed down and resampled to the
 16 kHz mono PCM the endpoint takes. Clips are personal audio: keep them out of
-the tree. Wire contract: docs/api-usage.md ("Streaming transcription").
+the tree. Wire contract: docs/clients/api-usage.md ("Streaming transcription").
 """
 
 from __future__ import annotations

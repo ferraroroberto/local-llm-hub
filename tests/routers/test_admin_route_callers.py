@@ -17,23 +17,23 @@ from app_web.server import STATIC_DIR
 # path -> who calls it when the SPA does not.
 NON_SPA_CALLERS = {
     "/api/healthz": "liveness probe for the tray, launchers and the bearer-gate tests",
-    "/api/hub/stop": "mac launchd / systemd control scripts (docs/multi-host.md)",
+    "/api/hub/stop": "mac launchd / systemd control scripts (docs/operations/multi-host.md)",
     "/api/hub/restart": "tray restart recipe, mac launchd, backend_process",
     "/api/hub/requests/recent": "hub_log + peer hubs and fleet repos reading the request ring",
     "/api/hub/counters": "no known caller; hub_log only filters it from the access log (removal candidate)",
     "/api/usage/summary": "vendored usage-log router (src/usage_log.py); read over HTTP by operators",
-    "/api/code/usage/history": "app-launcher's progress dashboard reading per-day, per-agent tokens (docs/coding-agent-usage.md)",
+    "/api/code/usage/history": "app-launcher's progress dashboard reading per-day, per-agent tokens (docs/clients/coding-agent-usage.md)",
     "/api/usage/time":"vendored usage-log router (src/usage_log.py); read over HTTP by operators",
     "/api/hub/errors/recent": "hub_log reading the error ring",
     "/api/telemetry/recent": "request-ring regression tests (the OBS ring contract)",
     "/api/machines/self": "machine_console self snapshot for peer hubs",
-    "/api/machines/health": "app-launcher's machine-health display (docs/health-watch.md)",
-    "/api/machines/resources": "fleet health check's RAM, disk and stall read (docs/health-watch.md)",
-    "/api/fleet-maintenance": "fleet-maintenance CLI and peer hubs (docs/fleet-maintenance.md)",
-    "/api/fleet-maintenance/{host_id}": "fleet-maintenance CLI and peer hubs (docs/fleet-maintenance.md)",
-    "/api/fleet-placement/reconcile": "operator/CLI-triggered reconcile (docs/multi-host.md)",
-    "/api/diagnostics/ingest": "external diagnostics reporters (docs/diagnostics.md)",
-    "/api/aliases": "journal skill and voice transcriber reading the shared alias file (docs/whisper-asr.md)",
+    "/api/machines/health": "app-launcher's machine-health display (docs/operations/health-watch.md)",
+    "/api/machines/resources": "fleet health check's RAM, disk and stall read (docs/operations/health-watch.md)",
+    "/api/fleet-maintenance": "fleet-maintenance CLI and peer hubs (docs/operations/fleet-maintenance.md)",
+    "/api/fleet-maintenance/{host_id}": "fleet-maintenance CLI and peer hubs (docs/operations/fleet-maintenance.md)",
+    "/api/fleet-placement/reconcile": "operator/CLI-triggered reconcile (docs/operations/multi-host.md)",
+    "/api/diagnostics/ingest": "external diagnostics reporters (docs/operations/diagnostics.md)",
+    "/api/aliases": "journal skill and voice transcriber reading the shared alias file (docs/audio/whisper-asr.md)",
 }
 
 

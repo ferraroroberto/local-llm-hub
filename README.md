@@ -23,24 +23,24 @@ mechanisms.
 
 - **Start here** — install and first run as numbered steps, for a person or a coding agent: [docs/start-here.md](docs/start-here.md).
 - **Quick reference** — one page on processes, ports, where state lives and the restart matrix: [docs/quick-reference.md](docs/quick-reference.md).
-- **Models and roles** — subscription routes, self-hosted rotation, the role table, the refresh workflow and the latest-only policy: [docs/models-and-roles.md](docs/models-and-roles.md). Side-by-side specs: [docs/model-comparison.md](docs/model-comparison.md).
-- **Architecture** — request flow at a glance: [docs/architecture-overview.md](docs/architecture-overview.md); component map: [docs/architecture.mmd](docs/architecture.mmd); per-backend request lifecycles: [docs/project-structure.md](docs/project-structure.md).
-- **Multi-host fleet** — cross-host proxying, the Mac Mini, registry-derived placement, ordered failover chains: [docs/multi-host.md](docs/multi-host.md).
-- **Model lifecycle** — on-demand load/idle-unload and the Linux systemd satellite: [docs/model-lifecycle.md](docs/model-lifecycle.md). The declared per-model serving state (loading, ready, failed, unknown) and why it is declared: [docs/serving-state.md](docs/serving-state.md).
-- **Admin console** — Hub, Settings (including the worker pool sizes and the data structure of the hub's SQLite files), Machines (including a hosted Actions runner), machine identity, diagnostics: [docs/admin-console.md](docs/admin-console.md).
+- **Models and roles** — subscription routes, self-hosted rotation, the role table, the refresh workflow and the latest-only policy: [docs/models/models-and-roles.md](docs/models/models-and-roles.md). Side-by-side specs: [docs/models/model-comparison.md](docs/models/model-comparison.md).
+- **Architecture** — request flow at a glance: [docs/architecture/architecture-overview.md](docs/architecture/architecture-overview.md); component map: [docs/architecture.mmd](docs/architecture.mmd); per-backend request lifecycles: [docs/architecture/project-structure.md](docs/architecture/project-structure.md).
+- **Multi-host fleet** — cross-host proxying, the Mac Mini, registry-derived placement, ordered failover chains: [docs/operations/multi-host.md](docs/operations/multi-host.md).
+- **Model lifecycle** — on-demand load/idle-unload and the Linux systemd satellite: [docs/models/model-lifecycle.md](docs/models/model-lifecycle.md). The declared per-model serving state (loading, ready, failed, unknown) and why it is declared: [docs/operations/serving-state.md](docs/operations/serving-state.md).
+- **Admin console** — Hub, Settings (including the worker pool sizes and the data structure of the hub's SQLite files), Machines (including a hosted Actions runner), machine identity, diagnostics: [docs/webapp/admin-console.md](docs/webapp/admin-console.md).
 - **UX surface map** — every tab, sheet, dialog, menu, Settings row, empty and error state and key of the admin app in one checklist, with a diagram per area: [docs/ux-surfaces.yaml](docs/ux-surfaces.yaml); `python -m fleet_ratchets.ux_surface_map` writes the readable page, which is never committed.
-- **Health watch** — per-machine leak and pressure verdict with a restart-or-reboot fix, a 30 s port-exhaustion watch that names the process holding the ports, plus a one-minute RAM, free-space and per-disk latency watch with Telegram alerts and a weekly stall summary, and a daily Docker data disk size watch: [docs/health-watch.md](docs/health-watch.md).
-- **Mac results** — the nightly Mac screenshots pulled over a read-only SSH key and sent to the owner's chat, once per run, plus a red `main` filed as an issue, a flake ledger and a morning digest line: [docs/mac-results.md](docs/mac-results.md).
-- **E2E harness** — how the Playwright suite stays off the loopback ephemeral-port pool and names a drained one: [docs/e2e-loopback-ports.md](docs/e2e-loopback-ports.md).
+- **Health watch** — per-machine leak and pressure verdict with a restart-or-reboot fix, a 30 s port-exhaustion watch that names the process holding the ports, plus a one-minute RAM, free-space and per-disk latency watch with Telegram alerts and a weekly stall summary, and a daily Docker data disk size watch: [docs/operations/health-watch.md](docs/operations/health-watch.md).
+- **Mac results** — the nightly Mac screenshots pulled over a read-only SSH key and sent to the owner's chat, once per run, plus a red `main` filed as an issue, a flake ledger and a morning digest line: [docs/models/mac-results.md](docs/models/mac-results.md).
+- **E2E harness** — how the Playwright suite stays off the loopback ephemeral-port pool and names a drained one: [docs/webapp/e2e-loopback-ports.md](docs/webapp/e2e-loopback-ports.md).
 - **Install** — a new PC, an update, moving an existing install (what to carry over) and uninstall: [docs/install.md](docs/install.md).
-- **Running** — launchers, tray, Cloudflare tunnel, server adoption, LAN access: [docs/running.md](docs/running.md).
-- **API usage** — Python/curl examples, token counting, audio and image calls, headers, CORS, the TypeSafe passthrough: [docs/api-usage.md](docs/api-usage.md).
-- **Coding-agent usage** — the Code tab's usage accounting and the cached per-day, per-agent `GET /admin/api/code/usage/history`: [docs/coding-agent-usage.md](docs/coding-agent-usage.md). The same history feeds a weekly per-agent digest and a token-budget alert on Telegram (`config/usage_digest.json`).
-- **Telemetry** — Langfuse stack with 30-day retention, the Docker data disk cap and compaction recipe, and the client trace contract: [docs/telemetry-langfuse.md](docs/telemetry-langfuse.md), [docs/clients-telemetry-contract.md](docs/clients-telemetry-contract.md).
-- **Speech and images** — [docs/whisper-asr.md](docs/whisper-asr.md), [docs/add-tts.md](docs/add-tts.md), [docs/image-generation.md](docs/image-generation.md).
-- **Translate pre-flight** — Canary-1b-v2 on the Mac ANE vs `whisper_translate` vs the two-stage default, on public Spanish clips: [docs/canary-translate-preflight.md](docs/canary-translate-preflight.md).
-- **Search** — self-hosted SearXNG: [docs/searxng.md](docs/searxng.md).
-- **Limitations** — what the hub intentionally does not do: [docs/limitations.md](docs/limitations.md).
+- **Running** — launchers, tray, Cloudflare tunnel, server adoption, LAN access: [docs/operations/running.md](docs/operations/running.md).
+- **API usage** — Python/curl examples, token counting, audio and image calls, headers, CORS, the TypeSafe passthrough: [docs/clients/api-usage.md](docs/clients/api-usage.md).
+- **Coding-agent usage** — the Code tab's usage accounting and the cached per-day, per-agent `GET /admin/api/code/usage/history`: [docs/clients/coding-agent-usage.md](docs/clients/coding-agent-usage.md). The same history feeds a weekly per-agent digest and a token-budget alert on Telegram (`config/usage_digest.json`).
+- **Telemetry** — Langfuse stack with 30-day retention, the Docker data disk cap and compaction recipe, and the client trace contract: [docs/operations/telemetry-langfuse.md](docs/operations/telemetry-langfuse.md), [docs/clients/clients-telemetry-contract.md](docs/clients/clients-telemetry-contract.md).
+- **Speech and images** — [docs/audio/whisper-asr.md](docs/audio/whisper-asr.md), [docs/audio/add-tts.md](docs/audio/add-tts.md), [docs/audio/image-generation.md](docs/audio/image-generation.md).
+- **Translate pre-flight** — Canary-1b-v2 on the Mac ANE vs `whisper_translate` vs the two-stage default, on public Spanish clips: [docs/audio/canary-translate-preflight.md](docs/audio/canary-translate-preflight.md).
+- **Search** — self-hosted SearXNG: [docs/models/searxng.md](docs/models/searxng.md).
+- **Limitations** — what the hub intentionally does not do: [docs/operations/limitations.md](docs/operations/limitations.md).
 - **Repository layout** — annotated file tree: [docs/layout.md](docs/layout.md).
 
 ## Scope & usage policy
@@ -103,14 +103,14 @@ launchers\run_all.bat          :: every backend enabled for this host
 On macOS / Linux use `./run_hub.sh` and `./launchers/run_all.sh`. Open
 `http://127.0.0.1:8000/admin/` for the admin webapp (Hub / Models / Play /
 Code / Machines tabs). Launcher details, the tray, the Cloudflare tunnel and
-LAN access: [docs/running.md](docs/running.md).
+LAN access: [docs/operations/running.md](docs/operations/running.md).
 
 **Auth beyond loopback.** A hub whose `hub.bind_host` is not loopback serves the network only with a bearer token in `config/webapp_config.json` (`auth_token`). With no token, or an unreadable file, it binds `127.0.0.1` instead and logs a ❌ naming the fix. The Windows tray mints a token on boot; a Linux or macOS install sets one by hand before the hub can be reached from another machine.
 
 **Restart.** `tray.bat --restart` stops the tray and the hub, reclaims the hub
 port `:8000` by PID (scoped to this repo's `.venv`) and starts fresh. The
 backend servers keep running and the new hub inherits them
-([what stays up](docs/running.md#tray-launcher-windows)).
+([what stays up](docs/operations/running.md#tray-launcher-windows)).
 
 | Touched | Restart |
 | --- | --- |
@@ -122,7 +122,7 @@ backend servers keep running and the new hub inherits them
 The verification gate runs byte-compile, the ratchets, unit tests and the Chromium e2e suite.
 The e2e stage is routed by the diff: a docs-only change skips it and prints why, and anything
 the router cannot read runs the full suite. No hosted workflow runs; the CI is a nightly on the
-Mac Mini ([docs/ci-e2e-decision.md](docs/ci-e2e-decision.md)).
+Mac Mini ([docs/webapp/ci-e2e-decision.md](docs/webapp/ci-e2e-decision.md)).
 
 ```powershell
 .\scripts\verify-before-ship.ps1

@@ -27,7 +27,7 @@ WER vs the archived reference transcript, and domain-jargon survival.
     whisper. Normalisation lowercases, strips punctuation, and drops filler
     words; it does NOT normalise number words ("64" vs "sixty-four"), so a few
     points of WER are formatting, not error. The RTFx / latency numbers are the
-    objective ones. Same caveat as docs/parakeet-asr-evaluation.md.
+    objective ones. Same caveat as docs/audio/parakeet-asr-evaluation.md.
 
 **TTS metrics.** Per sentence: wall-clock (median of ``--reps`` warm requests),
 synthesized audio duration, and RTF (audio / wall — >1 is faster than real
@@ -74,7 +74,7 @@ DEFAULT_JARGON = [
     "design md", "issue add", "shift tab", "langfuse", "whisper",
 ]
 
-# Two sentences mirroring docs/parakeet-asr-evaluation.md's TTS methodology: a
+# Two sentences mirroring docs/audio/parakeet-asr-evaluation.md's TTS methodology: a
 # tiny clip (cold-path floor) and a ~15-word utterance (steady-state).
 DEFAULT_TTS_SENTENCES = [
     "This is a test.",
