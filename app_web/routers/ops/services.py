@@ -30,7 +30,7 @@ from typing import Any, Awaitable, Dict
 from fastapi import APIRouter
 
 from src import services as svc
-from src.health.snapshot import Snapshot
+from src.health.core.snapshot import Snapshot
 from src.usage import agentsview_service
 
 logger = logging.getLogger(__name__)

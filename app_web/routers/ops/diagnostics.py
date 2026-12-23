@@ -28,11 +28,10 @@ from typing import Any, Dict
 from fastapi import APIRouter, HTTPException, Request
 from starlette.responses import PlainTextResponse
 
+from app_web.routers._helpers import maybe_json
 from src.concurrency.pools import ACTION, HEAVY_READ, run_on
 from src.diagnostics import ingest, report, rules, sampler, store
 from src.diagnostics import settings as diag_settings
-
-from ._helpers import maybe_json
 
 logger = logging.getLogger(__name__)
 router = APIRouter()

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.health import port_label
+from src.health.ports import port_label
 
 
 def test_a_win32_interpreter_is_labelled_from_backslash_paths(tmp_path):

@@ -14,7 +14,7 @@ from typing import List
 
 import pytest
 
-from src.health.loop_watch import LoopWatch
+from src.health.probes.loop_watch import LoopWatch
 from tests._worker_loop import run_on_worker_thread as _run
 
 
@@ -25,7 +25,7 @@ def _watch(now: List[float]) -> LoopWatch:
 def test_a_turning_loop_is_never_reported(caplog: pytest.LogCaptureFixture) -> None:
     now = [0.0]
     watch = _watch(now)
-    with caplog.at_level(logging.WARNING, logger="src.health.loop_watch"):
+    with caplog.at_level(logging.WARNING, logger="src.health.probes.loop_watch"):
         for _ in range(10):
             now[0] += 0.4
             watch.check()
@@ -36,7 +36,7 @@ def test_a_turning_loop_is_never_reported(caplog: pytest.LogCaptureFixture) -> N
 def test_a_stall_is_logged_once_with_the_stack_then_closed(caplog: pytest.LogCaptureFixture) -> None:
     now = [0.0]
     watch = _watch(now)
-    with caplog.at_level(logging.WARNING, logger="src.health.loop_watch"):
+    with caplog.at_level(logging.WARNING, logger="src.health.probes.loop_watch"):
         now[0] = 0.6
         watch.check()
         now[0] = 2.0
@@ -52,7 +52,7 @@ def test_a_stall_is_logged_once_with_the_stack_then_closed(caplog: pytest.LogCap
 def test_a_second_stall_is_reported_again(caplog: pytest.LogCaptureFixture) -> None:
     now = [0.0]
     watch = _watch(now)
-    with caplog.at_level(logging.WARNING, logger="src.health.loop_watch"):
+    with caplog.at_level(logging.WARNING, logger="src.health.probes.loop_watch"):
         for start in (0.0, 10.0):
             now[0] = start + 0.6
             watch.check()
@@ -77,7 +77,7 @@ def test_the_logged_stack_names_the_blocking_call(caplog: pytest.LogCaptureFixtu
         finally:
             watch.stop()
 
-    with caplog.at_level(logging.WARNING, logger="src.health.loop_watch"):
+    with caplog.at_level(logging.WARNING, logger="src.health.probes.loop_watch"):
         _run(scenario(), timeout=10)
     text = "\n".join(r.getMessage() for r in caplog.records)
     assert "_block_the_loop_here" in text

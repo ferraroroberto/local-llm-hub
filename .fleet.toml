@@ -547,19 +547,19 @@ interval_s = 0.15
 why        = "bounded wait for a prompt marker in the request's CLI output"
 
 [[request_budget.loops]]
-path       = "src/health/loop_watch.py"
+path       = "src/health/probes/loop_watch.py"
 function   = "LoopWatch._run"
 interval_s = 0.1
 why        = "event-loop stall detector: a heartbeat is the measurement, and a stall must be logged when it happens, viewed or not"
 
 [[request_budget.loops]]
-path       = "src/health/periodic.py"
+path       = "src/health/core/periodic.py"
 function   = "run_ticks"
 interval_s = 30
 why        = "health, resource and port watchers (30-600 s by owner setting, 1 s floor); they log incidents whether or not the admin is open"
 
 [[request_budget.loops]]
-path       = "src/health/port_watch.py"
+path       = "src/health/ports/port_watch.py"
 function   = "run_window_loop"
 interval_s = 1
 why        = "port burst window: 1 s only under port pressure, 10 s otherwise (owner settings); it must catch a leak as it happens"
@@ -661,7 +661,7 @@ test_paths = ["tests/**"]
 # .ratchets/probe-fake.json, or when a branch changes one with no change to a test reaching it,
 # and prints `MAC_NIGHTLY: unverified` for such a diff. Exit 3 is "not confirmed", never clean.
 # Not declared: the vendored probes (restart_check, self_restart, installer_migrate), where a
-# re-vendor would demand a local test change; src/health/win_probe.py and port_trace.py, which
+# re-vendor would demand a local test change; src/health/probes/win_probe.py and port_trace.py, which
 # only Windows runs; and the modules whose only probe is a TCP connect or a parent-PID walk
 # beside unrelated work (src/install.py, tray/tray.py, src/fleet/remote_stats.py,
 # src/model_failover.py). Mechanism: project-scaffolding docs/ratchets/testing/probe-fake-ratchet.md.
@@ -673,8 +673,8 @@ probes    = [
   "scripts/portable_capture.py",
   "src/_respawn_watchdog.py",
   "src/diagnostics/attribution.py",
-  "src/health/port_label.py",
-  "src/health/port_probe.py",
+  "src/health/ports/port_label.py",
+  "src/health/ports/port_probe.py",
   "src/health/sampler.py",
   "src/process/backend_process.py",
   "src/process/process_identity.py",

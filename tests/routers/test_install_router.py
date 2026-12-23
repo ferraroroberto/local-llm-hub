@@ -1,4 +1,4 @@
-"""HTTP-level tests for app_web/routers/install.py's install endpoints
+"""HTTP-level tests for app_web/routers/ops/install.py's install endpoints
 (issue #198): install_fix/install_fix_all now call
 install.run_all_checks(use_cache=True) instead of forcing a second full
 battery run just to locate one check by fix_id. (Router split out of

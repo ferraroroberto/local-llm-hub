@@ -17,8 +17,8 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from ..runtime_data import runtime_db_path
-from .sample_store import SampleStore
+from src.health.core.sample_store import SampleStore
+from src.runtime_data import runtime_db_path
 
 logger = logging.getLogger(__name__)
 

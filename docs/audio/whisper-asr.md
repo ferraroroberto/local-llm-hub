@@ -224,7 +224,7 @@ all whisper backends):
   dictionary unattended.
 
 Surfaces:
-[app_web/routers/glossary.py](../../app_web/routers/glossary.py)
+[app_web/routers/catalog/glossary.py](../../app_web/routers/catalog/glossary.py)
 (`GET`/`PUT /admin/api/glossary`, `POST /admin/api/glossary/mine`) and
 [src/audio/dictionary_miner.py](../../src/audio/dictionary_miner.py) (frequency +
 capitalisation heuristics for `boost_terms`, plus an optional LLM
@@ -254,7 +254,7 @@ binds on the **next whisper launch** (restart the `whisper` model row after
 editing it).
 
 The overlay is deliberately invisible to the admin SPA's glossary editor
-(`load_glossary()`/`save_glossary()`, `app_web/routers/glossary.py`) — that
+(`load_glossary()`/`save_glossary()`, `app_web/routers/catalog/glossary.py`) — that
 editor only ever reads/writes the dictionary file, so opening and saving it
 in-app can never leak or silently drop the local terms.
 

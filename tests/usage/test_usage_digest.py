@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from src.health import resource_alert
+from src.health.resources import resource_alert
 from src.usage import digest
 
 TODAY = date(2026, 6, 10)  # a Wednesday

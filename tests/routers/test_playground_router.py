@@ -1,4 +1,4 @@
-"""Unit tests for app_web/routers/playground.py attachment handling.
+"""Unit tests for app_web/routers/catalog/playground.py attachment handling.
 
 The Playground route proxies in-process to the hub's /v1/messages. Here
 we mock that httpx call and assert the route builds the right content
@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from fastapi.testclient import TestClient
 
-from app_web.routers import playground as playground_router
+from app_web.routers.catalog import playground as playground_router
 from src import server as server_mod
 from src.concurrency import hot_snapshot
 from src.model_registry import Model

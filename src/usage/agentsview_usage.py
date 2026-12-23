@@ -16,7 +16,7 @@ native source (its Claude totals run low) nor spam the vendor
 selector.
 
 Design constraints (mirroring the Langfuse pattern in
-``app_web/routers/telemetry.py`` and the parser conventions in
+``app_web/routers/ops/telemetry.py`` and the parser conventions in
 ``codex_usage.py``):
 - **Read-only** — GETs only.
 - **Never on the request path** — the summary endpoint is ``async def`` on the

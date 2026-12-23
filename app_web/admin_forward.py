@@ -1,7 +1,7 @@
 """Forward an admin-API call to a peer hub.
 
-The single transport that both the model-control forwards (``routers/models.py``)
-and the host-addressed forwards (``routers/startup_profile.py``) share, so every
+The single transport that both the model-control forwards (``routers/catalog/models.py``)
+and the host-addressed forwards (``routers/catalog/startup_profile.py``) share, so every
 cross-host admin call mirrors a peer's response identically: a peer 4xx/409
 surfaces verbatim, and an unreachable peer collapses to 502. Kept here in
 ``app_web`` (not ``src``) because it raises FastAPI ``HTTPException`` — the

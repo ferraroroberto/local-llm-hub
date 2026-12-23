@@ -29,9 +29,9 @@ from typing import Any, Dict, List, Optional
 from src import system_stats
 from src.concurrency.pools import FAN_OUT, run_on
 from src.fleet import peer_health, remote_stats, sync_diagnosis
-from src.health import resource_watch
 from src.health import watch as health_watch
-from src.health.live_stats import LIVE
+from src.health.probes.live_stats import LIVE
+from src.health.resources import resource_watch
 from src.host_profile import HostProfile, all_hosts, resolve
 from src.process.server_process import lan_ip
 

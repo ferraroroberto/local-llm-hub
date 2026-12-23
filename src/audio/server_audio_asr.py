@@ -733,7 +733,7 @@ def audio_health() -> Response:
     # Backends this host *currently serves* only — a remote-owned row's
     # liveness is the owning host's own /v1/audio/health concern, not
     # something this loopback probe can answer correctly (see
-    # app_web/routers/models.py for the cross-host merge that *does* surface
+    # app_web/routers/catalog/models.py for the cross-host merge that *does* surface
     # remote rows, in the admin UI). With multi-host chains, ``local_models`` also
     # contains rows this host merely *stands by for* — those are filtered by
     # effective owner so a standby candidate is never reported "down" here.

@@ -1,4 +1,4 @@
-"""Unit tests for app_web/routers/roles.py (issue #373).
+"""Unit tests for app_web/routers/catalog/roles.py (issue #373).
 
 GET /admin/api/roles reads config/models.yaml's `roles:` section through the
 same host_profile._load_config() cache model_registry.audio_role_chain()

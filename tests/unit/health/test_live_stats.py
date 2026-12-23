@@ -13,12 +13,12 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from src.health import live_stats
+from src.health.probes import live_stats
 
 
 @pytest.fixture(autouse=True)
 def _reset_live():
-    from src.health.live_stats import LIVE
+    from src.health.probes.live_stats import LIVE
 
     yield
     LIVE.record_gpus([])
@@ -93,7 +93,7 @@ def test_a_poll_inside_the_window_does_not_wake_the_live_sleep():
 def test_hub_stats_starts_no_process(monkeypatch):
     from src import server as server_mod
     from src import system_stats
-    from src.health.live_stats import LIVE
+    from src.health.probes.live_stats import LIVE
 
     def no_spawn(*args, **kwargs):
         raise AssertionError(f"/api/hub/stats started a process: {args!r}")
@@ -150,7 +150,7 @@ def _no_spawn(monkeypatch):
 
 def test_machines_self_card_starts_no_process_and_shows_the_cached_sample(monkeypatch):
     from src.fleet import machine_console
-    from src.health.live_stats import LIVE
+    from src.health.probes.live_stats import LIVE
 
     _no_spawn(monkeypatch)
     sample = {"name": "gpu0", "used_mb": 1.0, "total_mb": 2.0, "vram_percent": 50.0,
@@ -164,7 +164,7 @@ def test_machines_self_card_starts_no_process_and_shows_the_cached_sample(monkey
 
 def test_machines_self_card_is_empty_when_the_cached_sample_is_stale(monkeypatch):
     from src.fleet import machine_console
-    from src.health.live_stats import LIVE
+    from src.health.probes.live_stats import LIVE
 
     _no_spawn(monkeypatch)
     LIVE.record_gpus([{"name": "gpu0", "total_mb": 2.0}])

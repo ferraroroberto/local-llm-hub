@@ -15,16 +15,11 @@ import time
 from collections import deque
 from typing import Any, Deque, Dict, Optional
 
-from . import (
-    classifier,
-    docker_disk,
-    periodic,
-    port_label,
-    port_watch,
-    resource_watch,
-    sampler,
-    settings,
-)
+from src.health import classifier, sampler, settings
+from src.health.core import periodic
+from src.health.ports import port_label, port_watch
+from src.health.probes import docker_disk
+from src.health.resources import resource_watch
 
 logger = logging.getLogger(__name__)
 

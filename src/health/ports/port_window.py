@@ -19,7 +19,7 @@ import threading
 from collections import deque
 from typing import Any, Callable, Deque, Dict, List, Optional, Tuple
 
-from .port_probe import PROTOCOLS
+from src.health.ports.port_probe import PROTOCOLS
 
 _PROTOCOL_INDEX = {protocol: i for i, protocol in enumerate(PROTOCOLS)}
 NameOf = Callable[[int], str]

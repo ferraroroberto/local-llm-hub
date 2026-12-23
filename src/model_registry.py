@@ -382,7 +382,7 @@ def hub_peer_ids(active_id: Optional[str] = None) -> List[str]:
     """Ids of every declared host — other than ``active_id`` — that runs its
     own hub.
 
-    "Runs a hub" reuses the exact same test ``app_web/routers/fleet_placement.py``
+    "Runs a hub" reuses the exact same test ``app_web/routers/fleet/fleet_placement.py``
     already applies per host row (``runs_hub = bool(launchable_local_ids(profile))``)
     rather than re-deriving it: a host with at least one launchable local
     model spawns a hub process, so a managed-only machine with an empty

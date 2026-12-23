@@ -17,18 +17,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src import server as server_mod
-from src.health import (
-    disk_counters,
-    resource_alert,
-    resource_probe,
-    resource_watch,
-    settings,
-)
-from src.health import resource_rules as rules
-from src.health.resource_alert import (
+from src.health import settings
+from src.health.probes import disk_counters
+from src.health.resources import resource_alert, resource_probe, resource_watch
+from src.health.resources import resource_rules as rules
+from src.health.resources.resource_alert import (
     send_via_notify_script as real_send,  # bound before conftest blocks the module name
 )
-from src.health.resource_store import ResourceStore
+from src.health.resources.resource_store import ResourceStore
 
 T0 = 1_800_000_000.0
 STEP = 60.0

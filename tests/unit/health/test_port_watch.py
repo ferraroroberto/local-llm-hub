@@ -15,8 +15,9 @@ from typing import Dict, List
 import psutil
 import pytest
 
-from src.health import port_probe, port_watch, settings, watch
-from src.health.port_store import PortStore
+from src.health import settings, watch
+from src.health.ports import port_probe, port_watch
+from src.health.ports.port_store import PortStore
 
 T0 = 1_800_000_000.0
 LO, HI = 50_000, 50_099  # a 100-port range, so a count is a percent

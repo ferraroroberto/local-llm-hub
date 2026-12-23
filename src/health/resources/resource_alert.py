@@ -27,13 +27,13 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from ..no_window import NO_WINDOW
-from ..notify import NotifierError, TelegramConfig, build_notifier
-from .resource_store import ResourceStore
+from src.health.resources.resource_store import ResourceStore
+from src.no_window import NO_WINDOW
+from src.notify import NotifierError, TelegramConfig, build_notifier
 
 logger = logging.getLogger(__name__)
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_SCRIPT = Path.home() / ".claude" / "hooks" / "notify_send.py"
 TOKEN_ENV = "LOCAL_LLM_HUB_TELEGRAM_BOT_TOKEN"
 CHAT_ENV = "LOCAL_LLM_HUB_TELEGRAM_CHAT_ID"

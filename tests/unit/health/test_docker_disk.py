@@ -14,7 +14,8 @@ from typing import List, Optional
 
 import pytest
 
-from src.health import docker_disk, settings, watch
+from src.health import settings, watch
+from src.health.probes import docker_disk
 
 GB = 1 << 30
 DF = ("Filesystem 1-blocks Used Available Capacity Mounted on\n"

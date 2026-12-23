@@ -98,7 +98,7 @@ The snapshot runs a few seconds after the event, never at it, so the verdict say
 
 ### The burst window
 
-A UDP socket frees its port the instant it closes, so a burst can be gone before the snapshot looks. A second loop therefore tallies the endpoints each process holds in the dynamic ranges into a `window_s` (60 s) in-memory buffer: every `window_interval_s` (1 s) while the newest port sample holds at least `window_arm_percent` (25 %) of either range, or while no fresh, readable sample says otherwise, and every `window_idle_interval_s` (10 s) below that. A burst builds over the 30 s samples before it reaches the 80 % act line, so the 1 s tally arms in time without reading both tables every second on a calm machine (`src/health/port_window.py`, in a worker thread, never on the event loop). When a **new** `4231` or `4266` is read, the watch stores the window's peak holders of the event's protocol on the event, beside its snapshot: for each process the highest count, the second it was reached, and its lowest count in the window (`low`, 0 when it was absent). The tallies themselves are never persisted.
+A UDP socket frees its port the instant it closes, so a burst can be gone before the snapshot looks. A second loop therefore tallies the endpoints each process holds in the dynamic ranges into a `window_s` (60 s) in-memory buffer: every `window_interval_s` (1 s) while the newest port sample holds at least `window_arm_percent` (25 %) of either range, or while no fresh, readable sample says otherwise, and every `window_idle_interval_s` (10 s) below that. A burst builds over the 30 s samples before it reaches the 80 % act line, so the 1 s tally arms in time without reading both tables every second on a calm machine (`src/health/ports/port_window.py`, in a worker thread, never on the event loop). When a **new** `4231` or `4266` is read, the watch stores the window's peak holders of the event's protocol on the event, beside its snapshot: for each process the highest count, the second it was reached, and its lowest count in the window (`low`, 0 when it was absent). The tallies themselves are never persisted.
 
 The holder is **confirmed** only when the window reaches back to the event and some process rose by `window_confirm_percent` (25 %) of the protocol's range or more (4,096 endpoints of a 16,384-port range); a flat block (a vendor service holding 50 UDP ports all day) and a small mover (a process that went from 5 to 83 ports) are listed but never named as the burst, the event text giving the largest rise (`largest rise 78 ports, too small to exhaust the range`). An empty or unreadable window, one that starts after the event, or one in which no process rose far enough reads `peak holder not confirmed`, never an all-clear. The limit: a burst shorter than the tally interval (1 s armed, 10 s idle) can fall between two tallies, and an event read more than `window_s` after it was logged is no longer covered; the event text says so. A snapshot ranks its holders by the event's own protocol (a UDP event by UDP endpoints, a TCP event by TCP), not by TCP plus UDP.
 
@@ -143,7 +143,7 @@ Every state but an `ok` read that found events says the sub-second holder is **n
 
 ### Holder labels
 
-Every fleet repo runs `python.exe`, so a name alone attributes nothing. The first time the window or a sample sees an interpreter (Python or Node under its Windows, macOS or Linux process name, versioned ones such as `python3.14` included) it records a `label`: the folder name of the git repo its working directory sits in (a `.git` folder or a worktree's `.git` file), then the module or script it runs, as in `local-llm-hub: -m pytest` (`src/health/port_label.py`). Only the repo folder's name and the module or script basename are kept: never a path, an argument or inline code (`-c` is named, its text is not). A process that is not an interpreter, or that exited or denied access before it could be read, has `label` `null`, which says the label is unknown, not that there is no repo. The lookup runs once per pid while it stays in the window or the sample, never per tally. The label shows beside the name in the peak and snapshot text, and on `peak.holders`, `snapshot.holders` and `top_holders` rows.
+Every fleet repo runs `python.exe`, so a name alone attributes nothing. The first time the window or a sample sees an interpreter (Python or Node under its Windows, macOS or Linux process name, versioned ones such as `python3.14` included) it records a `label`: the folder name of the git repo its working directory sits in (a `.git` folder or a worktree's `.git` file), then the module or script it runs, as in `local-llm-hub: -m pytest` (`src/health/ports/port_label.py`). Only the repo folder's name and the module or script basename are kept: never a path, an argument or inline code (`-c` is named, its text is not). A process that is not an interpreter, or that exited or denied access before it could be read, has `label` `null`, which says the label is unknown, not that there is no repo. The lookup runs once per pid while it stays in the window or the sample, never per tally. The label shows beside the name in the peak and snapshot text, and on `peak.holders`, `snapshot.holders` and `top_holders` rows.
 
 `offenders.memory_mb` rows carry the same `label`, `null` on the same terms. It is looked up when the verdict is built, once per sample and only for the five rows sent, never when the endpoint is read.
 
@@ -200,7 +200,7 @@ A second, faster watch answers a plainer question: **is this machine out of RAM 
 
 - **RAM**: free RAM as a percent of the total.
 - **Free space** per fixed drive (`C:`, `D:`, `E:` on Windows; real mounts elsewhere), in GB.
-- **Latency** per drive, from the Windows performance counters (`src/health/disk_counters.py`): `\PhysicalDisk(*)\Avg. Disk sec/Read` and `Avg. Disk sec/Write`, the same numbers `Get-Counter` and Resource Monitor show, with `Disk Reads/sec` and `Disk Writes/sec` for how many operations completed. One PDH query stays open and each sample closes one window, so the reading is the average time one operation took since the last sample, separately for reads and writes, and a queue of requests stuck behind a 1.7 s read shows up as 1.7 s. A drive letter is mapped to its `PhysicalDriveN` once with a metadata-only `IOCTL_STORAGE_GET_DEVICE_NUMBER`. psutil's per-disk `read_time` / `write_time` are not used: on Windows they arrive in whole seconds labelled as milliseconds, so every disk reads about 1000 times too fast and a busy NVMe reads 0. Off Windows latency is `unsupported`; RAM and free space work everywhere.
+- **Latency** per drive, from the Windows performance counters (`src/health/probes/disk_counters.py`): `\PhysicalDisk(*)\Avg. Disk sec/Read` and `Avg. Disk sec/Write`, the same numbers `Get-Counter` and Resource Monitor show, with `Disk Reads/sec` and `Disk Writes/sec` for how many operations completed. One PDH query stays open and each sample closes one window, so the reading is the average time one operation took since the last sample, separately for reads and writes, and a queue of requests stuck behind a 1.7 s read shows up as 1.7 s. A drive letter is mapped to its `PhysicalDriveN` once with a metadata-only `IOCTL_STORAGE_GET_DEVICE_NUMBER`. psutil's per-disk `read_time` / `write_time` are not used: on Windows they arrive in whole seconds labelled as milliseconds, so every disk reads about 1000 times too fast and a busy NVMe reads 0. Off Windows latency is `unsupported`; RAM and free space work everywhere.
 - **Load** per physical disk, from the same query: `% Idle Time` (reported as busy % = 100 minus idle) and `Current Disk Queue Length` (the requests waiting when the window closed). Drives that share a disk share one reading, labelled with every drive letter on it.
 - **Credibility check.** A window in which a disk completed 50 or more operations in one direction yet reports an average of exactly 0 is `unknown` ("source not credible"), never `0 ms`. Every trusted latency row is tagged `src: "pdh"`; a stored row without that tag counts as unmeasured, so it lowers the weekly coverage instead of reading as "no stalls".
 
@@ -266,27 +266,27 @@ The block never changes the machine's own `verdict`: another machine's key is no
 
 | Module | Role |
 | --- | --- |
-| `src/health/win_probe.py` | Native Windows reads: process table, performance info, GUI objects, dynamic port range, drive-letter to physical-disk number |
+| `src/health/probes/win_probe.py` | Native Windows reads: process table, performance info, GUI objects, dynamic port range, drive-letter to physical-disk number |
 | `src/health/sampler.py` | One sample: system counters, the top processes per metric, each probe's state |
 | `src/health/classifier.py` | The verdict: a pure function of the history and the config |
 | `src/health/settings.py` | Config loading and defaults |
 | `src/health/watch.py` | The loop, the rolling history and the act/cleared alerts |
-| `src/health/port_probe.py` | One port sample from the endpoint tables, the TIME_WAIT-attributing snapshot, and the Tcpip exhaustion events from the System log |
-| `src/health/port_window.py` | The rolling 60 s window of per-second, per-process endpoint counts and its peak summary |
+| `src/health/ports/port_probe.py` | One port sample from the endpoint tables, the TIME_WAIT-attributing snapshot, and the Tcpip exhaustion events from the System log |
+| `src/health/ports/port_window.py` | The rolling 60 s window of per-second, per-process endpoint counts and its peak summary |
 | `src/health/port_trace.py` | Reads the owner-armed socket trace saved after a 4231/4266: per-process and per-NAT-component socket and port-allocation counts in the seconds before it, and whether they make a burst |
 | `scripts/port_trace.ps1` | Owner-run, elevated: arms (`-Arm`) or disarms (`-Disarm`) the circular trace and its SYSTEM save task |
-| `src/health/port_label.py` | A port holder's or memory offender's repo and entry point (`local-llm-hub: -m pytest`) |
-| `src/health/port_rules.py` | Port findings, holders with growth, the `ports` block (pure) |
-| `src/health/sample_store.py` | The JSON-row sample history both stores build on |
-| `src/health/port_store.py` | Port sample and event history in SQLite |
-| `src/health/port_watch.py` | The 30-second port loop, the burst window's armed or idle cadence, and their state |
-| `src/health/resource_probe.py` | One resource sample: RAM, free space per drive, latency from counter deltas |
-| `src/health/resource_rules.py` | Sustained-breach conditions (RAM, free space, latency, disk load), stall episodes, the weekly summary (pure) |
-| `src/health/resource_store.py` | Rolling sample history and alert debounce state in SQLite |
-| `src/health/resource_alert.py` | Telegram delivery through the fleet transport, and the per-condition debounce |
-| `src/health/resource_watch.py` | The one-minute loop and the cached verdict |
-| `src/health/docker_disk.py` | The daily Docker data disk read and its finding (`docker_disk_percent`) |
-| `src/health/tailscale_keys.py` | The 15-minute Tailscale node-key read, its payload block and its alerts |
+| `src/health/ports/port_label.py` | A port holder's or memory offender's repo and entry point (`local-llm-hub: -m pytest`) |
+| `src/health/ports/port_rules.py` | Port findings, holders with growth, the `ports` block (pure) |
+| `src/health/core/sample_store.py` | The JSON-row sample history both stores build on |
+| `src/health/ports/port_store.py` | Port sample and event history in SQLite |
+| `src/health/ports/port_watch.py` | The 30-second port loop, the burst window's armed or idle cadence, and their state |
+| `src/health/resources/resource_probe.py` | One resource sample: RAM, free space per drive, latency from counter deltas |
+| `src/health/resources/resource_rules.py` | Sustained-breach conditions (RAM, free space, latency, disk load), stall episodes, the weekly summary (pure) |
+| `src/health/resources/resource_store.py` | Rolling sample history and alert debounce state in SQLite |
+| `src/health/resources/resource_alert.py` | Telegram delivery through the fleet transport, and the per-condition debounce |
+| `src/health/resources/resource_watch.py` | The one-minute loop and the cached verdict |
+| `src/health/probes/docker_disk.py` | The daily Docker data disk read and its finding (`docker_disk_percent`) |
+| `src/health/probes/tailscale_keys.py` | The 15-minute Tailscale node-key read, its payload block and its alerts |
 
 ## Scope
 

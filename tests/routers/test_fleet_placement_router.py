@@ -1,4 +1,4 @@
-"""Unit tests for app_web/routers/fleet_placement.py (issues #353, #430).
+"""Unit tests for app_web/routers/fleet/fleet_placement.py (issues #353, #430).
 
 GET returns the registry-derived placement + per-host status (read-only since
 #430 — the PATCH surface and config/fleet_placement.json behind it were
@@ -15,11 +15,11 @@ os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app_web.routers import fleet_placement as fpr  # noqa: E402
+from app_web.routers.fleet import fleet_placement as fpr  # noqa: E402
 from src import server as server_mod  # noqa: E402
 from src import system_stats
 from src.fleet import fleet_reconcile, remote_stats  # noqa: E402
-from src.health.live_stats import LIVE  # noqa: E402
+from src.health.probes.live_stats import LIVE  # noqa: E402
 from src.process import backend_process as bp  # noqa: E402
 from tests._placement_fixture import FIXTURE_DESIRED_PLACEMENT  # noqa: E402
 

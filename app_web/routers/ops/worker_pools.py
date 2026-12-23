@@ -16,10 +16,9 @@ from typing import Any, Dict
 
 from fastapi import APIRouter, HTTPException, Request
 
+from app_web.routers._helpers import maybe_json
 from src.concurrency import pool_sizes
 from src.concurrency.pools import ACTION, RUNNING_SIZES, run_on
-
-from ._helpers import maybe_json
 
 router = APIRouter()
 

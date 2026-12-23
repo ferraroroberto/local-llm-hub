@@ -25,9 +25,9 @@ from typing import Any, Callable, Dict, List, Optional
 
 import psutil
 
-from . import win_probe
-from .disk_counters import DiskCounters
-from .resource_rules import LATENCY_SOURCE
+from src.health.probes import win_probe
+from src.health.probes.disk_counters import DiskCounters
+from src.health.resources.resource_rules import LATENCY_SOURCE
 
 logger = logging.getLogger(__name__)
 

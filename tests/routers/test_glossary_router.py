@@ -1,4 +1,4 @@
-"""Unit tests for app_web/routers/glossary.py (issue #94).
+"""Unit tests for app_web/routers/catalog/glossary.py (issue #94).
 
 GET/PUT round-trip against a temp glossary file, validation → 400, cache
 invalidation on save, and the /mine endpoint with the miner mocked.

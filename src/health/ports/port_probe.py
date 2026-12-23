@@ -29,9 +29,9 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 import psutil
 
-from ..no_window import NO_WINDOW
-from . import win_probe
-from .port_label import process_label
+from src.health.ports.port_label import process_label
+from src.health.probes import win_probe
+from src.no_window import NO_WINDOW
 
 logger = logging.getLogger(__name__)
 

@@ -31,8 +31,9 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from ..no_window import NO_WINDOW
-from . import periodic, settings
+from src.health import settings
+from src.health.core import periodic
+from src.no_window import NO_WINDOW
 
 logger = logging.getLogger(__name__)
 

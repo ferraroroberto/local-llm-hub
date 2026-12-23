@@ -1,4 +1,4 @@
-"""Unit tests for app_web/routers/services.py + src/services.py (issue #27).
+"""Unit tests for app_web/routers/ops/services.py + src/services.py (issue #27).
 
 Verifies the status endpoint shape, the launch endpoint orchestration
 (with the heavy helpers monkeypatched out — we don't want to spawn
@@ -18,7 +18,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app_web.routers import services as services_router
+from app_web.routers.ops import services as services_router
 from src import server as server_mod
 from src import services as svc
 from src.fleet import remote_stats

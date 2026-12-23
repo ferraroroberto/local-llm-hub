@@ -19,8 +19,8 @@ import logging
 import time
 
 from src.concurrency.pools import ACTION, BACKGROUND, run_on
+from src.health.probes import loop_watch
 
-from .health import loop_watch
 from .hub_log import HUB_LOG
 from .hub_observability import OBS
 
@@ -124,7 +124,7 @@ async def wire_observatory_loop() -> None:
     # Names the call that blocks the loop, so a latency spike on any endpoint
     # leaves the culprit's stack in the log instead of just a slow request.
     loop_watch.WATCH.start()
-    # Start the resource sampler (cadence: src/health/live_stats.py).
+    # Start the resource sampler (cadence: src/health/probes/live_stats.py).
     _BACKGROUND_TASKS.append(loop.create_task(_resource_sampler()))
 
     # Inherit any backend process left running on one of our ports by a
@@ -266,7 +266,8 @@ async def _health_watch_loop() -> None:
 async def _port_watch_loop() -> None:
     """Run the port watch; a failure to start it must never keep the hub down."""
     try:
-        from .health import port_watch, watch
+        from src.health import watch
+        from src.health.ports import port_watch
 
         await port_watch.run_loop(on_tick=watch.WATCH.refresh_alerts)
     except asyncio.CancelledError:
@@ -278,7 +279,7 @@ async def _port_watch_loop() -> None:
 async def _resource_watch_loop() -> None:
     """Run the resource watch; a failure to start it must never keep the hub down."""
     try:
-        from .health import resource_watch
+        from src.health.resources import resource_watch
 
         await resource_watch.run_loop()
     except asyncio.CancelledError:
@@ -290,7 +291,7 @@ async def _resource_watch_loop() -> None:
 async def _docker_disk_loop() -> None:
     """Run the Docker data disk watch; a failure to start it must never keep the hub down."""
     try:
-        from .health import docker_disk
+        from src.health.probes import docker_disk
 
         await docker_disk.run_loop()
     except asyncio.CancelledError:
@@ -302,7 +303,7 @@ async def _docker_disk_loop() -> None:
 async def _tailscale_keys_loop() -> None:
     """Run the Tailscale key watch; a failure to start it must never keep the hub down."""
     try:
-        from .health import tailscale_keys
+        from src.health.probes import tailscale_keys
 
         await tailscale_keys.run_loop()
     except asyncio.CancelledError:
@@ -436,7 +437,7 @@ async def _on_demand_idle_loop() -> None:
 async def _resource_sampler() -> None:
     """Background task that samples RAM + CPU + GPU usage at the demand-paced cadence.
 
-    ``src.health.live_stats`` owns the cadence (live while a viewer reads the
+    ``src.health.probes.live_stats`` owns the cadence (live while a viewer reads the
     stats, idle otherwise) and keeps the newest GPU list for ``/api/hub/stats``.
     The sampling itself runs in a worker thread: ``gpu_stats()`` shells out to
     nvidia-smi, which stalls for seconds when the GPU is busy serving models —
@@ -444,8 +445,9 @@ async def _resource_sampler() -> None:
     with a 5 s timeout (the e2e suite's httpx calls) would intermittently trip
     on an otherwise-idle endpoint.
     """
+    from src.health.probes.live_stats import LIVE
+
     from . import system_stats
-    from .health.live_stats import LIVE
     from .hub_observability import StatSample
 
     def _sample_sync():

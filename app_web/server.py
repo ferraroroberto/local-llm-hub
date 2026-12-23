@@ -27,6 +27,10 @@ from fastapi.staticfiles import StaticFiles
 from starlette.responses import Response
 from starlette.types import Scope
 
+from app_web.routers import auth, code_usage, data_structure, hub, misc, version
+from app_web.routers.catalog import glossary, models, playground, roles, startup_profile
+from app_web.routers.fleet import fleet_maintenance, fleet_placement, hosts, machines
+from app_web.routers.ops import diagnostics, install, services, telemetry, worker_pools
 from src.request_timing import RequestTimingMiddleware
 from src.routes.security_headers import SecurityHeadersMiddleware
 from src.runtime_data import runtime_data_dir, runtime_db_path
@@ -45,28 +49,6 @@ from .middleware import (
     BearerTokenMiddleware,
     admin_token_from_state,
     require_authenticated,
-)
-from .routers import (
-    auth,
-    code_usage,
-    data_structure,
-    diagnostics,
-    fleet_maintenance,
-    fleet_placement,
-    glossary,
-    hosts,
-    hub,
-    install,
-    machines,
-    misc,
-    models,
-    playground,
-    roles,
-    services,
-    startup_profile,
-    telemetry,
-    version,
-    worker_pools,
 )
 from .routers._helpers import STATIC_DIR
 

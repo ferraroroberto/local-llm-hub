@@ -60,7 +60,7 @@ def test_is_reachable_whisper_probes_correct_port(monkeypatch):
 
 def test_silent_wav_is_decodable():
     """The ping probe clip must be a valid mono 16-bit PCM WAV."""
-    from app_web.routers.models import _silent_wav
+    from app_web.routers.catalog.models import _silent_wav
 
     data = _silent_wav()
     with wave.open(BytesIO(data), "rb") as w:
@@ -238,7 +238,7 @@ def test_image_ping_reports_a_server_that_does_not_answer(monkeypatch):
 
 
 def test_image_ping_of_another_hosts_row_is_forwarded(monkeypatch):
-    from app_web.routers import models as models_router
+    from app_web.routers.catalog import models as models_router
 
     forwarded: list = []
 

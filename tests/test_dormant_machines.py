@@ -312,7 +312,7 @@ def test_reconcile_never_wakes_or_bootstraps_a_dormant_host(write_config, monkey
 
 
 def test_a_dormant_chain_head_is_not_flagged_as_a_failover(write_config, monkeypatch):
-    from app_web.routers import models as models_router
+    from app_web.routers.catalog import models as models_router
 
     monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "alpha")
     write_config(CONFIG, machines={"hosts": {"beta": {"dormant": True}}})

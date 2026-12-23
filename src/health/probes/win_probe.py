@@ -20,7 +20,7 @@ import sys
 from ctypes import wintypes
 from typing import Dict, List, Optional, Tuple
 
-from ..no_window import NO_WINDOW
+from src.no_window import NO_WINDOW
 
 logger = logging.getLogger(__name__)
 

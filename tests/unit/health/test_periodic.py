@@ -4,7 +4,7 @@ import asyncio
 import logging
 from typing import Any, Dict, List
 
-from src.health import periodic
+from src.health.core import periodic
 
 
 def _run_ticks(monkeypatch, tick, *, stop_after: int, interval: float = 100.0, floor: float = 1.0, **kwargs):
