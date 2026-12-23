@@ -122,6 +122,16 @@ DEFAULTS: Dict[str, Any] = {
         "watch_percent": 70,
         "act_percent": 90,
     },
+    "tailscale_keys": {
+        "enabled": True,
+        "interval_s": 900,
+        "boot_delay_s": 30,
+        "stale_after_intervals": 3,
+        "warn_days": 14,
+        # Telegram delivery; off, an alert is still raised in the hub log and the payload. The
+        # transport's other keys (category, script, timeout_s) come from resource.alert.
+        "alert": {"enabled": False},
+    },
     "system": {
         "commit_percent": {"watch": 85, "act": 95},
         "ram_available_percent": {"watch": 10, "act": 5, "below": True},

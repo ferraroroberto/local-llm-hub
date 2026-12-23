@@ -21,6 +21,7 @@ It is read-only. It never kills, restarts or closes a process and never reboots 
 | `coverage` | Each probe's state: `ok`, `failed`, `denied`, `unsupported` |
 | `alerts` | The last 20 act and cleared events |
 | `ports` | The port watch's block: current and worst-in-the-last-hour percent per protocol, TIME_WAIT, top holders, the last exhaustion event (see [Port watch](#port-watch)) |
+| `tailscale_keys` | Every tailnet node's key state and days left (see [Tailscale node keys](#tailscale-node-keys)) |
 | `sampled_at`, `sample_ms`, `samples`, `interval_s`, `enabled`, `host_id` | When, how long the sample took, history depth, cadence |
 
 ## Verdict
@@ -250,6 +251,17 @@ The `resource` section of `config/health_watch.json`, re-read every sample like 
 
 Once a day the watch reads Docker Desktop's WSL data disk: the size of `docker_data.vhdx` on the host against its cap, `docker_disk.cap_gb` (200 GB, or the virtual size from the file's header when null). 70 % of the cap (140 GB) is `watch` and 90 % (180 GB) is `act`, with the compaction recipe as the fix. An unreadable size is `unknown`. A disk moved off the default drive is found by `docker_disk.vhdx_path`, set per machine in the git-ignored `config/health_watch.local.json`, which is merged over `config/health_watch.json`. The verdict payload carries a `docker_disk` block. Why the file outgrows its contents, the owner's options for capping it, and the recipe: `docs/operations/telemetry-langfuse.md`, "Docker data disk".
 
+## Tailscale node keys
+
+A node whose Tailscale key expires drops off the tailnet silently. Every 15 minutes the watch runs `tailscale status --json` (read-only, never `up` or `login`) and serves a `tailscale_keys` block on `GET /admin/api/machines/health`:
+
+- `state` is the worst node's state and `peers` lists each node, this machine included (`self`), with `name` (the fleet id when the hub knows the machine), `state`, `days_left`, `expires_at`, `reason` and `fix`.
+- **`ok`**: more than `warn_days` (14) left, or key expiry is disabled for the node (`days_left` is null). **`warning`**: 14 days or fewer. **`critical`**: expired. **`unknown`**: the command is missing, failed or timed out, Tailscale is not running, the output or that node's date cannot be read, or the last read is stale. A failed read turns every known node `unknown`.
+
+The block never changes the machine's own `verdict`: another machine's key is not this machine's pressure, and a key left expired would hold the verdict at `act` and hide the next real problem. For the same reason the launcher's `machine-critical` event does not carry it.
+
+**Alerts.** Only the config write host raises them, since every hub sees the same keys. A key raises one alert on reaching `warning` and one on expiring, each with the fix (re-authenticate the node; for an always-on machine, disable key expiry in the Tailscale admin console). What was raised is kept per node, state and expiry date in the resource watch's SQLite file, so neither a later read nor a hub restart repeats it, and a renewed key starts afresh. An alert lands in the hub log and the block's `alerts`. `tailscale_keys.alert.enabled` (off by default, re-read every tick) also sends it to Telegram through the resource watch's transport; switching it on sends each still-open alert once, and a failed delivery is retried on the next read.
+
 ## Layout
 
 | Module | Role |
@@ -274,7 +286,8 @@ Once a day the watch reads Docker Desktop's WSL data disk: the size of `docker_d
 | `src/health/resource_alert.py` | Telegram delivery through the fleet transport, and the per-condition debounce |
 | `src/health/resource_watch.py` | The one-minute loop and the cached verdict |
 | `src/health/docker_disk.py` | The daily Docker data disk read and its finding (`docker_disk_percent`) |
+| `src/health/tailscale_keys.py` | The 15-minute Tailscale node-key read, its payload block and its alerts |
 
 ## Scope
 
-Each hub watches the machine it runs on. Peer verdicts on the Machines tab are not part of it yet. The process watch alerts to the hub log only; the resource watch alone pushes to Telegram.
+Each hub watches the machine it runs on. Peer verdicts on the Machines tab are not part of it yet. The process watch alerts to the hub log only; the resource watch pushes to Telegram, and so does the Tailscale key watch when its delivery is on.
