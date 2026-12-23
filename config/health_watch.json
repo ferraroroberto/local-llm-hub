@@ -168,7 +168,7 @@
     "stale_after_intervals": 3,
     "warn_days": 14,
     "alert": {
-      "enabled": false
+      "enabled": true
     }
   },
   "system": {

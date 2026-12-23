@@ -130,7 +130,7 @@ DEFAULTS: Dict[str, Any] = {
         "warn_days": 14,
         # Telegram delivery; off, an alert is still raised in the hub log and the payload. The
         # transport's other keys (category, script, timeout_s) come from resource.alert.
-        "alert": {"enabled": False},
+        "alert": {"enabled": True},
     },
     "system": {
         "commit_percent": {"watch": 85, "act": 95},
