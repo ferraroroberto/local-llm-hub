@@ -19,8 +19,8 @@ from fastapi import APIRouter, Request, Response
 from src.concurrency.pools import HEAVY_READ, run_on
 from src.diagnostics import store as diagnostics_store
 from src.fleet import mac_results_store
-from src.health.port_store import PortStore
-from src.health.resource_store import ResourceStore
+from src.health.ports.port_store import PortStore
+from src.health.resources.resource_store import ResourceStore
 from src.schema_routes import SchemaDatabase, database_payload
 
 router = APIRouter()

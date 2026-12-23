@@ -262,7 +262,7 @@ use this path; it stays on the gemini backend.
   routers call the process managers in-process: `app_web/routers/hub.py`
   drives `src/process/hub_process_control.py` for self stop/restart and reads
   `src/process/server_process.py` for port/PID + ownership lookups, while
-  `app_web/routers/models.py` drives `src/process/backend_process.py` to
+  `app_web/routers/catalog/models.py` drives `src/process/backend_process.py` to
   start/stop/tail each model backend, and the Play tab proxies through
   the hub's own `/v1/messages`. `backend_process.py` exposes a
   module-level singleton so the long-lived hub keeps one handle per

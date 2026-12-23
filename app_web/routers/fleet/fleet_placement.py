@@ -29,7 +29,7 @@ from fastapi import APIRouter
 from src import system_stats
 from src.concurrency.pools import HOT_POLL, run_on
 from src.fleet import fleet_reconcile, remote_stats
-from src.health.live_stats import LIVE
+from src.health.probes.live_stats import LIVE
 from src.host_profile import HostProfile, all_hosts
 from src.host_profile import resolve as resolve_host
 from src.model_reachability import local_reachability

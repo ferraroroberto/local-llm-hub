@@ -709,11 +709,11 @@ Sessions that hit neither path show "—" in the panel's Project column.
 | `start_langfuse.bat` / `.sh` | Idempotent stack-start shortcut |
 | `assets/deploy/docker/langfuse/retention/` | One-shot retention services: ClickHouse TTLs, MinIO event expiry |
 | `assets/deploy/docker/langfuse/clickhouse/system-log-ttl.xml` | TTL for ClickHouse's own diagnostic logs |
-| `src/health/docker_disk.py` | Docker data disk size watch |
+| `src/health/probes/docker_disk.py` | Docker data disk size watch |
 | `.env.example` | Schema for OTel + Langfuse env vars |
 | `src/observability.py` | OTel bootstrap, GenAI helpers, metric instruments |
 | `src/trace_id_middleware.py` | X-Trace-Id contract (in / out) |
-| `app_web/routers/telemetry.py` | Health, trace feed, metrics, feedback endpoint |
+| `app_web/routers/ops/telemetry.py` | Health, trace feed, metrics, feedback endpoint |
 | `app_web/static/langfuse.js` | SPA Langfuse helpers: health, UI and trace addresses, trace preview, feedback (the Hub's Langfuse and trace sheets) |
 | `docs/clients/clients-telemetry-contract.md` | Client-side recipe |
 | `src/routes/server_otel_receiver.py` | `POST /v1/metrics` — Claude Code's OTLP metrics receiver |

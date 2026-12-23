@@ -1,4 +1,4 @@
-"""Unit tests for app_web/routers/startup_profile.py (issues #265, #430).
+"""Unit tests for app_web/routers/catalog/startup_profile.py (issues #265, #430).
 
 GET returns the current profile + service items; PATCH merges a partial
 payload over the current profile, validates, and persists. Services only
@@ -72,7 +72,7 @@ def test_patch_with_legacy_models_key_is_ignored(monkeypatch, tmp_path):
 # --------------------------------------------------------------------------- #
 # ?host= — host-addressed profile (remote forwarding, #352)
 # --------------------------------------------------------------------------- #
-import app_web.routers.startup_profile as spr  # noqa: E402
+import app_web.routers.catalog.startup_profile as spr  # noqa: E402
 
 
 def _fake_remote(monkeypatch, base="http://10.0.0.9:8000", known=True):

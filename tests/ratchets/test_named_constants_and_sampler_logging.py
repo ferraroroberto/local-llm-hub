@@ -19,7 +19,7 @@ import pytest
 from src import server_lifecycle
 from src.usage import copilot_billing
 
-_PLAYGROUND = Path(__file__).resolve().parents[2] / "app_web" / "routers" / "playground.py"
+_PLAYGROUND = Path(__file__).resolve().parents[2] / "app_web" / "routers" / "catalog" / "playground.py"
 
 
 def test_playground_timeouts_are_named_constants() -> None:
@@ -63,7 +63,7 @@ def test_resource_sampler_logs_each_distinct_failure_once(
     monkeypatch.setattr(system_stats, "ram_stats", _ram)
     monkeypatch.setattr(system_stats, "cpu_stats", lambda: {})
     monkeypatch.setattr(system_stats, "gpu_stats", lambda: [])
-    from src.health import live_stats
+    from src.health.probes import live_stats
 
     monkeypatch.setattr(live_stats, "LIVE_INTERVAL_S", 0)
     monkeypatch.setattr(live_stats, "IDLE_INTERVAL_S", 0)

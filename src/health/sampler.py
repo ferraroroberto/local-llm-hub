@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import psutil
 
-from . import win_probe
+from src.health.probes import win_probe
 
 logger = logging.getLogger(__name__)
 

@@ -36,7 +36,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.atomic_write import atomic_write_text, read_json
-from src.health import periodic, resource_alert
+from src.health.core import periodic
+from src.health.resources import resource_alert
 from src.usage import token_history
 from src.usage.usage_common import today_utc
 

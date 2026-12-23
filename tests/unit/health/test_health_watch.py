@@ -18,7 +18,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src import server as server_mod
-from src.health import sampler, settings, watch, win_probe
+from src.health import sampler, settings, watch
+from src.health.probes import win_probe
 from src.no_window import NO_WINDOW
 
 T0 = 1_800_000_000.0

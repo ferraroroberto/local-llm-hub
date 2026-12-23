@@ -15,8 +15,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src import server as server_mod
-from src.health import settings, tailscale_keys
-from src.health.resource_store import ResourceStore
+from src.health import settings
+from src.health.probes import tailscale_keys
+from src.health.resources.resource_store import ResourceStore
 
 # conftest replaces the module attribute; the reader's own tests need the real one.
 REAL_READ_STATUS = tailscale_keys.read_status

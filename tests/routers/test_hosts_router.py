@@ -1,4 +1,4 @@
-"""Unit tests for app_web/routers/hosts.py (issue #181, host-generic since #368).
+"""Unit tests for app_web/routers/fleet/hosts.py (issue #181, host-generic since #368).
 
 The router itself takes ``host_id`` as a path param and forwards straight to
 ``src.fleet.remote_bootstrap`` — no per-host branching. These tests pin that with

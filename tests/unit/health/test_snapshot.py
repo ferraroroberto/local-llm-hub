@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any, Dict, List
 
-from src.health.snapshot import Snapshot
+from src.health.core.snapshot import Snapshot
 from tests._worker_loop import run_on_worker_thread as _run
 
 

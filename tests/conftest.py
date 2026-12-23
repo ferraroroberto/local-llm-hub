@@ -157,7 +157,7 @@ def _isolate_live_gpu_sample():
     The Machines card and the placement read serve the sampler's sample, so a
     leftover reading would show up as a GPU on a test that expects none.
     """
-    from src.health.live_stats import LIVE
+    from src.health.probes.live_stats import LIVE
 
     def reset() -> None:
         LIVE.record_gpus([])
@@ -179,7 +179,7 @@ def _isolate_models_listing():
     import sys
 
     def reset() -> None:
-        models_router = sys.modules.get("app_web.routers.models")
+        models_router = sys.modules.get("app_web.routers.catalog.models")
         if models_router is not None:
             models_router.invalidate_listing()
 
@@ -194,7 +194,7 @@ def _isolate_tts_reachability():
     import sys
 
     def reset() -> None:
-        playground_router = sys.modules.get("app_web.routers.playground")
+        playground_router = sys.modules.get("app_web.routers.catalog.playground")
         if playground_router is not None:
             playground_router._TTS_REACHABILITY.invalidate()
 
@@ -261,7 +261,7 @@ def _isolate_resource_watch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     otherwise write into the developer's runtime-data store or page the owner.
     A test that wants delivery injects its own sender.
     """
-    from src.health import resource_alert, resource_store, resource_watch
+    from src.health.resources import resource_alert, resource_store, resource_watch
 
     monkeypatch.setattr(resource_store, "DEFAULT_DB_PATH", tmp_path / "resource_watch.sqlite3")
     # A hub-lifespan test that outlives the loop's boot delay (slow box) leaves a real-time sample
@@ -274,7 +274,7 @@ def _isolate_resource_watch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
 @pytest.fixture(autouse=True)
 def _isolate_port_watch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """Keep the port watch off the real history, and its readings out of other tests' verdicts."""
-    from src.health import port_store, port_watch
+    from src.health.ports import port_store, port_watch
 
     monkeypatch.setattr(port_store, "DEFAULT_DB_PATH", tmp_path / "port_watch.sqlite3")
     port_watch.WATCH.reset()
@@ -289,7 +289,7 @@ def _isolate_docker_disk_watch(monkeypatch: pytest.MonkeyPatch):
     On the development box the disk is large enough to be a ``watch`` finding, so a
     hub-lifespan test that let the loop read it would change every later verdict.
     """
-    from src.health import docker_disk
+    from src.health.probes import docker_disk
 
     monkeypatch.setattr(docker_disk, "applies", lambda cfg: False)
     docker_disk.WATCH.reset()
@@ -300,7 +300,7 @@ def _isolate_docker_disk_watch(monkeypatch: pytest.MonkeyPatch):
 @pytest.fixture(autouse=True)
 def _isolate_tailscale_key_watch(monkeypatch: pytest.MonkeyPatch):
     """Keep the real tailnet out of every test: no ``tailscale`` spawn, no node names."""
-    from src.health import tailscale_keys
+    from src.health.probes import tailscale_keys
 
     monkeypatch.setattr(tailscale_keys, "read_status", lambda: (None, "tailscale is blocked in tests"))
     tailscale_keys.WATCH.reset()

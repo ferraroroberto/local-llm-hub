@@ -36,7 +36,7 @@ Reach it from the admin SPA's **Machines** tab → the *this machine* card's
 | `src/diagnostics/ingest.py` | Ingest a portable foreign capture as an ordinary run |
 | `src/diagnostics/settings.py` | Retention + scheduled-snapshot settings |
 | `scripts/portable_capture.py` | Standalone SSH-delivered sampler for hub-less machines |
-| `app_web/routers/diagnostics.py` | The `/admin/api/diagnostics/*` API |
+| `app_web/routers/ops/diagnostics.py` | The `/admin/api/diagnostics/*` API |
 | `app_web/static/diagnostics.js` | The drill-in dialog |
 
 ## Capture modes

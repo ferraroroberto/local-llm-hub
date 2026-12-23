@@ -223,7 +223,7 @@ async def stats() -> Dict[str, Any]:
     """GPUs come from the resource sampler's newest snapshot, so a read starts no
     process; the read itself marks a viewer watching, which keeps the sampler live."""
     from src import system_stats
-    from src.health.live_stats import LIVE
+    from src.health.probes.live_stats import LIVE
 
     LIVE.note_demand()
     ram = system_stats.ram_stats()

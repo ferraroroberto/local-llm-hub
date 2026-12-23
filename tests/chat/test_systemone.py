@@ -200,7 +200,7 @@ def test_not_listed_in_models(upstream):
 # --------------------------------------------------------------------- #
 
 def _admin_models(monkeypatch, **params) -> dict:
-    from app_web.routers import models as models_router
+    from app_web.routers.catalog import models as models_router
     from src.fleet import remote_stats
 
     async def _no_remote(*_a, **_kw):
@@ -229,7 +229,7 @@ def test_models_tab_lists_jev_tile_with_key_state(upstream, monkeypatch):
     # The listing is served from memory; an out-of-band change (the key leaving
     # the environment) reaches it at the next rebuild, forced here.
     monkeypatch.delenv("TYPESAFE_API_KEY")
-    from app_web.routers import models as models_router
+    from app_web.routers.catalog import models as models_router
 
     models_router.invalidate_listing()
     row = _jev_rows(_admin_models(monkeypatch))[0]
@@ -256,7 +256,7 @@ def test_playground_info_reports_key_state_not_key(upstream, monkeypatch):
 def loopback(monkeypatch):
     """Route the Playground's loopback call into the in-process hub app, so the
     Decision card is exercised through the real ``/v1/systemone`` route."""
-    from app_web.routers import playground as playground_router
+    from app_web.routers.catalog import playground as playground_router
 
     client = httpx.AsyncClient(transport=httpx.ASGITransport(app=server_mod.app))
     monkeypatch.setattr(playground_router, "get_async_client", lambda: client)

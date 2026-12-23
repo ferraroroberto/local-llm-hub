@@ -18,11 +18,12 @@ import time
 from collections import deque
 from typing import Any, Deque, Dict, List, Optional
 
-from . import periodic, settings
-from . import resource_rules as rules
-from .resource_alert import AlertGate, Sender
-from .resource_probe import ResourceProbe
-from .resource_store import ResourceStore
+from src.health import settings
+from src.health.core import periodic
+from src.health.resources import resource_rules as rules
+from src.health.resources.resource_alert import AlertGate, Sender
+from src.health.resources.resource_probe import ResourceProbe
+from src.health.resources.resource_store import ResourceStore
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +35,7 @@ _RECENT_SAMPLES = 60
 def _host_label() -> str:
     """The machine's id in the alert line, so an alert says which box it is about."""
     try:
-        from ..host_profile import resolve
+        from src.host_profile import resolve
         return resolve().id
     except Exception:  # noqa: BLE001 — an unresolvable host must not stop the alert
         return "hub"

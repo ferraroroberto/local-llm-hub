@@ -16,6 +16,7 @@ import httpx
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response, StreamingResponse
 
+from app_web.routers._helpers import IDENTITY_ENCODING
 from app_web.upstream_detail import upstream_detail
 from src.concurrency.hot_snapshot import HotSnapshot
 from src.host_profile import hub_port
@@ -25,8 +26,6 @@ from src.model_registry import enabled_models
 from src.model_registry import resolve as resolve_model
 from src.routes import server_systemone
 from src.tts_engines import capabilities_for_engine
-
-from ._helpers import IDENTITY_ENCODING
 
 logger = logging.getLogger(__name__)
 router = APIRouter()

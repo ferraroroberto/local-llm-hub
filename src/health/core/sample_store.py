@@ -14,7 +14,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from ..fsio.runtime_files import connect_sqlite, make_dirs
+from src.fsio.runtime_files import connect_sqlite, make_dirs
 
 _SAMPLES_SCHEMA = "CREATE TABLE IF NOT EXISTS samples (ts REAL PRIMARY KEY, body TEXT NOT NULL);\n"
 

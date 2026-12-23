@@ -1,6 +1,6 @@
 """Is each enabled model answering? — shared by the Models and Playground tabs.
 
-``app_web/routers/models.py`` builds the full per-tile listing; the Playground
+``app_web/routers/catalog/models.py`` builds the full per-tile listing; the Playground
 tab only needs the ``reachable`` bit for its TTS rows. Both used to get it from
 the Models handler (the Playground router imported it, breaking the "no router
 imports another router" rule in ``app_web/routers/_helpers.py``, and paid for

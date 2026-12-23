@@ -13,8 +13,8 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any, Dict, List
 
-from ..runtime_data import runtime_db_path
-from .sample_store import SampleStore
+from src.health.core.sample_store import SampleStore
+from src.runtime_data import runtime_db_path
 
 DEFAULT_DB_PATH = runtime_db_path("local-llm-hub", "port_watch.sqlite3", env_var="LLM_HUB_PORT_WATCH_DB_PATH")
 

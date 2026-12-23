@@ -308,7 +308,7 @@ async def located_address(host: HostProfile) -> Optional[str]:
     when only the tailnet answers), ``None`` when it's down.
 
     The Machines tab (``machine_console``) and the fleet-placement grid
-    (``app_web/routers/fleet_placement.py``) both probe the same hosts on the
+    (``app_web/routers/fleet/fleet_placement.py``) both probe the same hosts on the
     same page load and again on every poll tick — each paying an independent
     full TCP liveness fan without this cache. A short TTL (under the 10 s
     Machines poll) collapses that duplication while staying fresh enough that

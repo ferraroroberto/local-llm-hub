@@ -50,9 +50,10 @@ from typing import (
     Union,
 )
 
+from src.health.ports.port_probe import EVENT_NS, parse_system_time
+from src.health.ports.port_store import PortStore
+
 from ..no_window import NO_WINDOW
-from .port_probe import EVENT_NS, parse_system_time
-from .port_store import PortStore
 
 logger = logging.getLogger(__name__)
 

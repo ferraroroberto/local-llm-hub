@@ -1,5 +1,5 @@
 """Unit tests for the Machines console (#309) — src/fleet/machine_console.py +
-app_web/routers/machines.py.
+app_web/routers/fleet/machines.py.
 
 Exercises the pure capability/inventory logic (host enrollment, which
 actions each machine may offer, RDP generation) and the router's contract:
@@ -781,7 +781,7 @@ def test_shutdown_refuses_ssh_less_peer(monkeypatch):
     # A peer with an rdp target but no ssh_user has no power channel. No real
     # host is SSH-less anymore (#323), so inject a synthetic one at the router's
     # host lookup.
-    import app_web.routers.machines as machines_router
+    import app_web.routers.fleet.machines as machines_router
 
     ghost = HostProfile(id="ghost", platform="linux", enabled=[],
                         rdp={"address": "10.0.0.9", "user": "x"})
@@ -837,7 +837,7 @@ def test_wake_400_for_mac_less_host():
 
 
 def test_wake_success_sends_configured_mac(monkeypatch):
-    import app_web.routers.machines as machines_router
+    import app_web.routers.fleet.machines as machines_router
 
     captured = {}
 
@@ -852,7 +852,7 @@ def test_wake_success_sends_configured_mac(monkeypatch):
 
 
 def test_wake_send_failure_yields_clean_error_not_500(monkeypatch):
-    import app_web.routers.machines as machines_router
+    import app_web.routers.fleet.machines as machines_router
     from src.fleet.wake_on_lan import WakeOnLanError
 
     def _boom(mac, *args, **kwargs):

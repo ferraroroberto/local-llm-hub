@@ -12,8 +12,8 @@ from typing import List, Optional
 import psutil
 import pytest
 
-from src.health import port_label, port_probe, port_rules
-from src.health.port_window import PortWindow
+from src.health.ports import port_label, port_probe, port_rules
+from src.health.ports.port_window import PortWindow
 
 T0 = 1_800_000_000.0
 

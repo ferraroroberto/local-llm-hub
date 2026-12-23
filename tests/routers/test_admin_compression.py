@@ -17,8 +17,8 @@ from fastapi.testclient import TestClient
 from starlette.middleware.gzip import GZipMiddleware
 
 from app_web import server as admin_server
-from app_web.routers import machines as machines_router
 from app_web.routers._helpers import sse_stream
+from app_web.routers.fleet import machines as machines_router
 from src import server as server_mod
 from src.compression import StreamSafeGZipMiddleware
 from src.routes import openai_chat as openai_chat_mod

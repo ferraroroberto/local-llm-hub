@@ -1,4 +1,4 @@
-"""Unit tests for app_web/routers/telemetry.py.
+"""Unit tests for app_web/routers/ops/telemetry.py.
 
 Goes through the parent hub's FastAPI app (mounted /admin sub-app) via
 TestClient. With OTEL_SDK_DISABLED=true the health endpoint must still
@@ -179,7 +179,7 @@ class _FakeProjectsResponse:
 def _resolve(client, monkeypatch):
     import asyncio
 
-    from app_web.routers import telemetry
+    from app_web.routers.ops import telemetry
 
     telemetry._reset_project_id_cache_for_tests()
     monkeypatch.setattr(telemetry, "langfuse_basic_auth", lambda: "Basic x")
@@ -241,7 +241,7 @@ def test_overall_p50_is_none_before_traffic_then_the_median():
 def test_claude_code_usage_parses_off_the_event_loop(monkeypatch):
     """The usage log is hundreds of MB, so parsing it on the event loop would
     stall every other request, model calls included."""
-    from app_web.routers import telemetry
+    from app_web.routers.ops import telemetry
 
     seen = {}
 

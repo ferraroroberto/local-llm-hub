@@ -28,7 +28,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from app_web import server as admin_server
-from app_web.routers import machines as machines_router
+from app_web.routers.fleet import machines as machines_router
 from src import server as server_mod
 from src import webapp_config as webapp_config_mod
 from src.webapp_config import WebappConfig

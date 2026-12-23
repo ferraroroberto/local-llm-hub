@@ -29,11 +29,13 @@ from collections import deque
 from datetime import datetime, timezone
 from typing import Any, Callable, Deque, Dict, List, Optional, Tuple
 
-from .. import config_write
-from ..host_profile import all_hosts
-from ..no_window import NO_WINDOW
-from . import periodic, resource_alert, settings
-from .resource_store import ResourceStore
+from src import config_write
+from src.health import settings
+from src.health.core import periodic
+from src.health.resources import resource_alert
+from src.health.resources.resource_store import ResourceStore
+from src.host_profile import all_hosts
+from src.no_window import NO_WINDOW
 
 logger = logging.getLogger(__name__)
 

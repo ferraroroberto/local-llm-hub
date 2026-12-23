@@ -10,7 +10,8 @@ from fastapi.testclient import TestClient
 from app_web import server as admin_server
 from src.diagnostics import store as diagnostics_store
 from src.fleet import mac_results_store
-from src.health import port_store, resource_store
+from src.health.ports import port_store
+from src.health.resources import resource_store
 
 ROW_VALUE = "a-value-from-a-row"
 

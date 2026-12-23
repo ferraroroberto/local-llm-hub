@@ -24,7 +24,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from app_web import server as admin_server
-from app_web.routers import machines as machines_router
+from app_web.routers.fleet import machines as machines_router
 from src.webapp_config import WebappConfig
 
 # X-Forwarded-For makes the proxied-loopback check fire, so the TestClient's

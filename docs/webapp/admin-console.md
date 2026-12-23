@@ -42,7 +42,7 @@ unwatched hub stays cheap.
   them.
 - **Hub stats.** `/admin/api/hub/stats` answers from the resource sampler's
   newest snapshot and starts no process. Each read marks a viewer watching for
-  15 s (`src/health/live_stats.py`).
+  15 s (`src/health/probes/live_stats.py`).
 - **Machines card and placement read.** The hub's own Machines card and the
   fleet-placement row for the hub host show the same cached GPU sample and
   start no process. They do not mark a viewer watching: their polls would

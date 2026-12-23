@@ -206,31 +206,35 @@ local-llm-hub/
 │   │   ├── ingest.py             #   ingest a portable foreign capture as a run
 │   │   └── settings.py           #   retention + scheduled-snapshot settings
 │   ├── health/               # machine health watch — slow resident sampler, leak/pressure verdict
-│   │   ├── snapshot.py           #   stale-while-revalidate cache for a polled read (services status)
-│   │   ├── loop_watch.py         #   watchdog thread: logs the stack of whatever blocks the event loop
-│   │   ├── live_stats.py         #   demand-paced cadence + newest GPU snapshot for the Hub tab's resource sampler
-│   │   ├── win_probe.py          #   native Windows reads (one-call process table, perf info)
 │   │   ├── sampler.py            #   one sample: system counters + top processes per metric
 │   │   ├── classifier.py         #   pure ok/watch/act/unknown verdict + suggested fix
 │   │   ├── settings.py           #   config/health_watch.json loader + defaults
-│   │   ├── periodic.py           #   the shared tick-forever loop skeleton every watcher (and the usage digest) runs on
 │   │   ├── watch.py              #   the loop, rolling history, act/cleared alerts
-│   │   ├── disk_counters.py      #   per-disk latency, busy % and queue from the Windows performance counters (one open PDH query)
-│   │   ├── resource_probe.py     #   one cheap sample: RAM, free GB per fixed drive, per-disk latency per window + credibility check
-│   │   ├── resource_rules.py     #   pure thresholds (sustained breach), stall episodes, weekly per-drive summary
-│   │   ├── resource_store.py     #   14-day sample history + alert debounce state (SQLite under the runtime-data root)
-│   │   ├── resource_alert.py     #   Telegram delivery via the fleet notify_send.py, else the vendored src/notify sender, + one-per-6h debounce
-│   │   ├── resource_watch.py     #   the one-minute loop that ties them together
-│   │   ├── docker_disk.py        #   daily Docker data disk read: VHDX file size against its virtual size or cap
-│   │   ├── tailscale_keys.py     #   every tailnet node's key expiry from `tailscale status --json`, alerted once per key and state
-│   │   ├── port_probe.py         #   one port sample (TCP + UDP endpoints per process in each dynamic range) + Tcpip exhaustion events from the System log
-│   │   ├── port_window.py        #   rolling 60 s window of per-second per-process endpoint counts; peak holders stored with a 4231/4266 event
 │   │   ├── port_trace.py         #   reads the owner-armed socket trace saved after a 4231/4266 (never starts or stops it)
-│   │   ├── port_label.py         #   a process's repo and entry-point label, never a path or argument
-│   │   ├── port_rules.py         #   pure port findings, holders with growth, the endpoint's ports block
-│   │   ├── sample_store.py       #   shared JSON-row sample history in SQLite (resource + port stores build on it)
-│   │   ├── port_store.py         #   24 h port history + exhaustion events (SQLite under the runtime-data root)
-│   │   └── port_watch.py         #   the 30 s port loop; its findings join the health verdict
+│   │   ├── ports/
+│   │   │   ├── port_label.py         #   a process's repo and entry-point label, never a path or argument
+│   │   │   ├── port_probe.py         #   one port sample (TCP + UDP endpoints per process in each dynamic range) + Tcpip exhaustion events from the System log
+│   │   │   ├── port_rules.py         #   pure port findings, holders with growth, the endpoint's ports block
+│   │   │   ├── port_store.py         #   24 h port history + exhaustion events (SQLite under the runtime-data root)
+│   │   │   ├── port_watch.py         #   the 30 s port loop; its findings join the health verdict
+│   │   │   └── port_window.py        #   rolling 60 s window of per-second per-process endpoint counts; peak holders stored with a 4231/4266 event
+│   │   ├── resources/
+│   │   │   ├── resource_alert.py     #   Telegram delivery via the fleet notify_send.py, else the vendored src/notify sender, + one-per-6h debounce
+│   │   │   ├── resource_probe.py     #   one cheap sample: RAM, free GB per fixed drive, per-disk latency per window + credibility check
+│   │   │   ├── resource_rules.py     #   pure thresholds (sustained breach), stall episodes, weekly per-drive summary
+│   │   │   ├── resource_store.py     #   14-day sample history + alert debounce state (SQLite under the runtime-data root)
+│   │   │   └── resource_watch.py     #   the one-minute loop that ties them together
+│   │   ├── probes/
+│   │   │   ├── disk_counters.py      #   per-disk latency, busy % and queue from the Windows performance counters (one open PDH query)
+│   │   │   ├── docker_disk.py        #   daily Docker data disk read: VHDX file size against its virtual size or cap
+│   │   │   ├── live_stats.py         #   demand-paced cadence + newest GPU snapshot for the Hub tab's resource sampler
+│   │   │   ├── win_probe.py          #   native Windows reads (one-call process table, perf info)
+│   │   │   ├── tailscale_keys.py     #   every tailnet node's key expiry from `tailscale status --json`, alerted once per key and state
+│   │   │   └── loop_watch.py         #   watchdog thread: logs the stack of whatever blocks the event loop
+│   │   └── core/
+│   │       ├── periodic.py           #   the shared tick-forever loop skeleton every watcher (and the usage digest) runs on
+│   │       ├── sample_store.py       #   shared JSON-row sample history in SQLite (resource + port stores build on it)
+│   │       └── snapshot.py           #   stale-while-revalidate cache for a polled read (services status)
 │   ├── install.py            # first-run checks + --fix (models, backends)
 │   ├── installer.py          #   vendored clone-and-setup installer that setup.bat runs (venv, requirements, configs, checklist)
 │   ├── installer_migrate.py  #   vendored `-MigrateFrom`: copy the declared files, install, start, verify the clone serves

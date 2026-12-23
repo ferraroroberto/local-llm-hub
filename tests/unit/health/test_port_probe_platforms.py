@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import psutil
 import pytest
 
-from src.health import port_probe
+from src.health.ports import port_probe
 
 RANGES = {"tcp": (50_000, 50_099), "udp": (50_000, 50_099)}
 NAMES = {4120: "hub", 6000: "client"}

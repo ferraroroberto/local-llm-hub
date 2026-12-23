@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from app_web import server as admin_server
-from app_web.routers import machines as machines_router
+from app_web.routers.fleet import machines as machines_router
 from app_web.url_tickets import TICKET_TTL_SECONDS, TicketStore
 from src.webapp_config import WebappConfig
 

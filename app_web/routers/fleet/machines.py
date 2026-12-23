@@ -49,15 +49,15 @@ import websockets
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from starlette.responses import Response
 
+from app_web.middleware import admin_token_from_state, authorize_websocket
 from src import config_write
 from src.concurrency.pools import ACTION, run_on
 from src.fleet import actions_runner, machine_console, remote_bootstrap, ssh_terminal
 from src.fleet.wake_on_lan import WakeOnLanError, send_wake
-from src.health import resource_watch, tailscale_keys
 from src.health import watch as health_watch
+from src.health.probes import tailscale_keys
+from src.health.resources import resource_watch
 from src.host_profile import all_hosts, get_host, resolve
-
-from ..middleware import admin_token_from_state, authorize_websocket
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
