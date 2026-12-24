@@ -18,13 +18,13 @@
  * install check still reaches this tab's header line.
  */
 
-import { startPoll } from './poll.js';
-import { els, state, HUB_STATS_POLL_MS, HUB_LOG_MAX_LINES } from './state.js';
-import { jsonApi, postJson, eventStreams, toast, escapeHtml, fmtClock, fmtDuration, renderCounterTable, shortGpu, modelLabelText, applyListFilter, isAuthError, tokPair } from './api.js';
+import { startPoll } from '../shared/poll.js';
+import { els, state, HUB_STATS_POLL_MS, HUB_LOG_MAX_LINES } from '../shared/state.js';
+import { jsonApi, postJson, eventStreams, toast, escapeHtml, fmtClock, fmtDuration, renderCounterTable, shortGpu, modelLabelText, applyListFilter, isAuthError, tokPair } from '../shared/api.js';
 import { langfuseTraceUrl, langfuseUiBase, fetchOtelHealth, hydrateTraceDetail, postFeedback } from './langfuse.js';
-import { icon } from './_vendored/icons/icons.js';
-import { row, chip, setHeadLine, setFilterTrigger, defineInfo } from './rows.js';
-import { LAST_GOOD_SERVICES, saveLastGood, readLastGood } from './last_good.js';
+import { icon } from '../_vendored/icons/icons.js';
+import { row, chip, setHeadLine, setFilterTrigger, defineInfo } from '../shared/rows.js';
+import { LAST_GOOD_SERVICES, saveLastGood, readLastGood } from '../shared/last_good.js';
 
 defineInfo('hub-activity', 'About activity',
   '<p>Every request that passes through this hub: the most recent 50 here, the errors among them '

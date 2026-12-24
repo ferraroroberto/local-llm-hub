@@ -43,7 +43,7 @@ async def _service_action(
     """Run one service start/stop/launch coroutine and log its outcome
     uniformly (await, log an emoji + ``result["steps"]`` keyed on
     ``result["ok"]``, return it) so the endpoints share one body — mirroring
-    the SPA-side ``onServiceAction`` in ``app_web/static/hub.js``.
+    the SPA-side ``onServiceAction`` in ``app_web/static/hub/hub.js``.
     """
     icon = "🛑" if verb == "stop" else "🚀"
     logger.info("%s /admin/api/services/%s", icon, path)

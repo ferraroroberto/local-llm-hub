@@ -374,7 +374,7 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
         self, request: Request, call_next: RequestResponseEndpoint
     ) -> Response:
         # ``request.url.path`` here is the original *parent* path — e.g.
-        # ``/admin/static/styles.css`` — because Starlette's ``BaseHTTPMiddleware``
+        # ``/admin/static/styles/styles.css`` — because Starlette's ``BaseHTTPMiddleware``
         # runs BEFORE the parent's Mount strips the mount prefix. Strip
         # it manually so AUTH_EXEMPT_PREFIXES (``/static/``) matches.
         path = request.url.path

@@ -18,9 +18,9 @@
  * or a thrown error.
  */
 
-import { els } from './state.js';
-import { loadXterm } from './script_loader.js';
-import { jsonApi, urlWithTicket, isAuthError } from './api.js';
+import { els } from '../shared/state.js';
+import { loadXterm } from '../shared/script_loader.js';
+import { jsonApi, urlWithTicket, isAuthError } from '../shared/api.js';
 
 let currentTerm = null;
 let currentWs = null;

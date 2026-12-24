@@ -45,7 +45,7 @@ _SSH_CONNECT_TIMEOUT_S = 6
 _CACHE_TTL_S = 30.0
 _LIVENESS_PORTS = (22, 3389)  # SSH, then RDP
 _WARMUP_RETRY_DELAY_S = 0.5   # pause before the one liveness warm-up retry
-# Under MACHINES_POLL_MS (10 s, app_web/static/state.js) so a poll tick always
+# Under MACHINES_POLL_MS (10 s, app_web/static/shared/state.js) so a poll tick always
 # sees a fresh-enough probe, while collapsing the Machines tab and the
 # fleet-placement grid's otherwise-independent full liveness fans for the
 # same host on the same page load.

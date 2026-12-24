@@ -3,31 +3,31 @@
  * background event streams.
  */
 
-import { state, els, TAB_KEY, STATUS_POLL_MS, COUNTERS_POLL_MS, MODELS_POLL_MS } from './state.js';
-import { api, jsonApi, tokenFromUrl, writeToken, setSignInHandler, toast, isAuthError } from './api.js';
+import { state, els, TAB_KEY, STATUS_POLL_MS, COUNTERS_POLL_MS, MODELS_POLL_MS } from './shared/state.js';
+import { api, jsonApi, tokenFromUrl, writeToken, setSignInHandler, toast, isAuthError } from './shared/api.js';
 import { initRestartSheet, openRestartSheet } from './_vendored/page-foot/restart-sheet.js';
 import { bindSecuritySettings } from './_vendored/security-settings/security-settings.js';
 import { initStartupUpdate } from './_vendored/page-foot/startup-update.js';
 import { bindAutoUpdate } from './_vendored/auto-update/auto-update.js';
 import { wireTabs, onTabChange, setTab } from './tabs.js';
-import { wireUsageLog } from './usage.js';
+import { wireUsageLog } from './shared/usage.js';
 import { buildReadoutText, fmtBuildTime } from './_vendored/page-foot/page-foot.js';
 import { initBuildWatch } from './_vendored/build-watch/build-watch.js';
-import { wireHub, fetchHubStatus, fetchCounters, startHubStreams, stopHubStreams, fetchServicesStatus, paintLastGoodServices, renderSparklines } from './hub.js';
-import { wireModels, fetchModels, fetchRoles, paintLastGoodModels } from './models.js';
-import { wireStartupProfile, fetchStartupProfile } from './startup.js';
-import { fetchDormant } from './dormant.js';
-import { wireWorkerPools, fetchWorkerPools } from './pools.js';
-import { fetchFleetPlacement } from './fleet_placement.js';
-import { wirePlayground, wirePlayModes, setPlayMode, fetchPlaygroundModels, fetchTtsModels, fetchImageModels } from './playground.js';
-import { wireJev, fetchJevInfo } from './playground_jev.js';
-import { fetchOtelHealth } from './langfuse.js';
-import { wireTheme } from './theme.js';
-import { wireCodeUsage, startCodeUsagePolls, stopCodeUsagePolls } from './code_usage.js';
-import { wireMachines, startMachinesPolls, stopMachinesPolls } from './machines.js';
-import { wireSettings } from './settings.js';
-import { startPoll } from './poll.js';
-import { wireInfoSheet } from './rows.js';
+import { wireHub, fetchHubStatus, fetchCounters, startHubStreams, stopHubStreams, fetchServicesStatus, paintLastGoodServices, renderSparklines } from './hub/hub.js';
+import { wireModels, fetchModels, fetchRoles, paintLastGoodModels } from './models/models.js';
+import { wireStartupProfile, fetchStartupProfile } from './settings/startup.js';
+import { fetchDormant } from './hub/dormant.js';
+import { wireWorkerPools, fetchWorkerPools } from './settings/pools.js';
+import { fetchFleetPlacement } from './machines/fleet_placement.js';
+import { wirePlayground, wirePlayModes, setPlayMode, fetchPlaygroundModels, fetchTtsModels, fetchImageModels } from './playground/playground.js';
+import { wireJev, fetchJevInfo } from './playground/playground_jev.js';
+import { fetchOtelHealth } from './hub/langfuse.js';
+import { wireTheme } from './shared/theme.js';
+import { wireCodeUsage, startCodeUsagePolls, stopCodeUsagePolls } from './hub/code_usage.js';
+import { wireMachines, startMachinesPolls, stopMachinesPolls } from './machines/machines.js';
+import { wireSettings } from './settings/settings.js';
+import { startPoll } from './shared/poll.js';
+import { wireInfoSheet } from './shared/rows.js';
 
 // --------------------------------------------------------------- #telemetry
 // The retired OTel pane's ways in: a #telemetry link, a stored

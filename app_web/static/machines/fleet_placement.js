@@ -20,11 +20,11 @@
  * async lifecycle states as the Machines tab (design.md).
  */
 
-import { els, state } from './state.js';
-import { jsonApi, escapeHtml, fmtGb, fmtGbValue, isAuthError } from './api.js';
-import { icon } from './_vendored/icons/icons.js';
-import { emptyStateEl } from './_vendored/empty-state/empty-state.js';
-import { row } from './rows.js';
+import { els, state } from '../shared/state.js';
+import { jsonApi, escapeHtml, fmtGb, fmtGbValue, isAuthError } from '../shared/api.js';
+import { icon } from '../_vendored/icons/icons.js';
+import { emptyStateEl } from '../_vendored/empty-state/empty-state.js';
+import { row } from '../shared/rows.js';
 
 const listeners = [];
 

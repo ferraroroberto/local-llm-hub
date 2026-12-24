@@ -37,7 +37,7 @@ Reach it from the admin SPA's **Machines** tab → the *this machine* card's
 | `src/diagnostics/settings.py` | Retention + scheduled-snapshot settings |
 | `scripts/portable_capture.py` | Standalone SSH-delivered sampler for hub-less machines |
 | `app_web/routers/ops/diagnostics.py` | The `/admin/api/diagnostics/*` API |
-| `app_web/static/diagnostics.js` | The drill-in dialog |
+| `app_web/static/machines/diagnostics.js` | The drill-in dialog |
 
 ## Capture modes
 

@@ -17,18 +17,18 @@
  * an open editor and its unsaved draft survive it.
  */
 
-import { els, state, MODELS_ACTIVE_ONLY_KEY } from './state.js';
-import { jsonApi, postJson, putJson, toast, escapeHtml, codeHtml, fmtGb, isAuthError } from './api.js';
+import { els, state, MODELS_ACTIVE_ONLY_KEY } from '../shared/state.js';
+import { jsonApi, postJson, putJson, toast, escapeHtml, codeHtml, fmtGb, isAuthError } from '../shared/api.js';
 import { servingState, isServing, servingChip, onDemandWord } from './serving_state.js';
-import { LAST_GOOD_MODELS, saveLastGood, readLastGood } from './last_good.js';
+import { LAST_GOOD_MODELS, saveLastGood, readLastGood } from '../shared/last_good.js';
 import { renderConfigChip } from './config_chip.js';
 import { mountGlossaryEditor } from './glossary.js';
-import { icon } from './_vendored/icons/icons.js';
-import { createRowMenu } from './_vendored/row-menu/row-menu.js';
-import { confirmDialog } from './confirm_dialog.js';
+import { icon } from '../_vendored/icons/icons.js';
+import { createRowMenu } from '../_vendored/row-menu/row-menu.js';
+import { confirmDialog } from '../shared/confirm_dialog.js';
 import { pingModel } from './model_ping.js';
-import { row, chip, setHeadLine, defineInfo, isWide, onWideChange, iconVerb } from './rows.js';
-import { fetchFleetPlacement, renderMemory, hostBodyEl, hostLabel, overCapacityHosts, onFleetPlacement } from './fleet_placement.js';
+import { row, chip, setHeadLine, defineInfo, isWide, onWideChange, iconVerb } from '../shared/rows.js';
+import { fetchFleetPlacement, renderMemory, hostBodyEl, hostLabel, overCapacityHosts, onFleetPlacement } from '../machines/fleet_placement.js';
 
 defineInfo('models-about', 'Models and memory',
   '<p>One row per backend enabled for this host, grouped by the machine serving it. Local '

@@ -5,7 +5,7 @@
     {"key": "README.md", "counts": {"avoided-word": 2}},
     {"key": "app_web/routers/fleet/hosts.py", "counts": {"avoided-word": 2}},
     {"key": "app_web/routers/catalog/models.py", "counts": {"avoided-word": 1}},
-    {"key": "app_web/static/models.js", "counts": {"avoided-word": 2}},
+    {"key": "app_web/static/models/models.js", "counts": {"avoided-word": 2}},
     {"key": "docs/layout.md", "counts": {"avoided-word": 1}},
     {"key": "docs/operations/multi-host.md", "counts": {"avoided-word": 1}},
     {"key": "docs/ux-surfaces.yaml", "counts": {"avoided-word": 1}},

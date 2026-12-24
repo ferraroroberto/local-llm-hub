@@ -35,7 +35,7 @@ on the Models tab.
 The page and the hub do background work only while someone is looking, so an
 unwatched hub stays cheap.
 
-- **Page polls** all run through `app_web/static/poll.js`: none fires while the
+- **Page polls** all run through `app_web/static/shared/poll.js`: none fires while the
   tab is hidden, a read never overlaps the previous one, and showing the tab
   again makes one catch-up read per poll before the cadence resumes. A hidden
   tab also closes the Hub tab's request and log streams; showing it reopens
@@ -138,7 +138,7 @@ machine's own **Hub** (state, both builds and the reason when they differ,
 header line names *N offline* or the stale age, else the machine count, and
 **Diagnostics** is its own row under the list (this machine only). The shared
 row, chip, header line, ⓘ info sheet and wide-window primitives live in
-`app_web/static/rows.js` / `rows.css` for the other tabs to adopt.
+`app_web/static/shared/rows.js` / `rows.css` for the other tabs to adopt.
 
 Every reachable machine shows the **same** snapshot — CPU / RAM / GPU / disk
 (as uniform horizontal gauges) + uptime:

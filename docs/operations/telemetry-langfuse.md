@@ -714,7 +714,7 @@ Sessions that hit neither path show "—" in the panel's Project column.
 | `src/observability.py` | OTel bootstrap, GenAI helpers, metric instruments |
 | `src/trace_id_middleware.py` | X-Trace-Id contract (in / out) |
 | `app_web/routers/ops/telemetry.py` | Health, trace feed, metrics, feedback endpoint |
-| `app_web/static/langfuse.js` | SPA Langfuse helpers: health, UI and trace addresses, trace preview, feedback (the Hub's Langfuse and trace sheets) |
+| `app_web/static/hub/langfuse.js` | SPA Langfuse helpers: health, UI and trace addresses, trace preview, feedback (the Hub's Langfuse and trace sheets) |
 | `docs/clients/clients-telemetry-contract.md` | Client-side recipe |
 | `src/routes/server_otel_receiver.py` | `POST /v1/metrics` — Claude Code's OTLP metrics receiver |
 | `src/usage/claude_code_otel.py` | Parse/persist/rollup for the Claude Code OTel receiver |

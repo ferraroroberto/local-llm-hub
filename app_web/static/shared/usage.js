@@ -9,7 +9,7 @@
  * navigator.sendBeacon, and no other request is touched.
  */
 
-import { initUsageLog } from './_vendored/usage-log/usage-log.js';
+import { initUsageLog } from '../_vendored/usage-log/usage-log.js';
 import { authHeaders } from './api.js';
 
 // The sub-app is mounted at /admin (see app_web/server.py); the path is

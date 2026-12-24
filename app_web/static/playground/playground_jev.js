@@ -8,8 +8,8 @@
  * in the request ring like any other caller's.
  */
 
-import { els } from './state.js';
-import { jsonApi, postJson, toast } from './api.js';
+import { els } from '../shared/state.js';
+import { jsonApi, postJson, toast } from '../shared/api.js';
 import { setModeModels } from './playground.js';
 
 // The vendor quickstart (docs.typesafe.ai/api.md) — one question of each type.

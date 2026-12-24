@@ -1,6 +1,6 @@
 /* The Ping action on a model row or sheet: one probe, reported in a toast. */
 
-import { postJson, toast } from './api.js';
+import { postJson, toast } from '../shared/api.js';
 
 export async function pingModel(m) {
   try {

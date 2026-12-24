@@ -11,8 +11,8 @@
  * closure state, fetching fresh on mount and saving the whole file.
  */
 
-import { jsonApi, postJson, putJson, toast } from './api.js';
-import { icon } from './_vendored/icons/icons.js';
+import { jsonApi, postJson, putJson, toast } from '../shared/api.js';
+import { icon } from '../_vendored/icons/icons.js';
 
 export function mountGlossaryEditor(container) {
   // Per-mount editor: the working copy of the dictionary plus the nodes the

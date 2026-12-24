@@ -5,10 +5,10 @@
  * so a request in flight keeps running and every mode keeps its last result.
  */
 
-import { els, state, PLAYGROUND_MODE_KEY } from './state.js';
-import { api, jsonApi, toast } from './api.js';
-import { setSwitch } from './_vendored/switch/switch.js';
-import { setHeadLine } from './rows.js';
+import { els, state, PLAYGROUND_MODE_KEY } from '../shared/state.js';
+import { api, jsonApi, toast } from '../shared/api.js';
+import { setSwitch } from '../_vendored/switch/switch.js';
+import { setHeadLine } from '../shared/rows.js';
 
 const PLAY_MODES = ['chat', 'image', 'speech', 'decide'];
 const MODE_LABEL = { chat: 'Chat', image: 'Image', speech: 'Speech', decide: 'Decide' };

@@ -69,7 +69,7 @@ def _violations_in(path: Path) -> list[str]:
 
 def test_every_switch_revert_tracks_the_saved_value_not_a_stale_closure():
     offenders = {}
-    for path in sorted(STATIC_DIR.glob("*.js")):
+    for path in sorted(p for p in STATIC_DIR.rglob("*.js") if "_vendored" not in p.parts):
         violations = _violations_in(path)
         if violations:
             offenders[str(path.relative_to(STATIC_DIR.parents[1]))] = violations

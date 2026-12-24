@@ -30,7 +30,7 @@ def test_served_index_stamps_every_static_asset() -> None:
     r = TestClient(server_mod.app).get("/admin/")
     assert r.status_code == 200, r.text
     body = r.text
-    assert re.search(r"/admin/static/styles\.css\?v=[0-9a-f]{4,}", body), body[:1000]
+    assert re.search(r"/admin/static/styles/styles\.css\?v=[0-9a-f]{4,}", body), body[:1000]
     assert re.search(r"/admin/static/main\.js\?v=[0-9a-f]{4,}", body), body[:1000]
     assert re.search(
         r"/admin/static/_vendored/nav/nav-tabs\.css\?v=[0-9a-f]{4,}", body
