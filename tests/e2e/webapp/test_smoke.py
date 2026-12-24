@@ -109,7 +109,16 @@ def _empty_lists_name_their_control(page, mark):
     errors_action = page.locator("#recentErrorsEmpty .empty-state-action")
     assert errors_action.count() == 1, "recent errors empty state has no action"
     assert errors_action.get_attribute("data-open-tab") == "playground"
-    mark("hub.empty-counters")
+    mark("hub.requests-empty")
+    page.click("#activityFilterBtn")
+    page.click('#activityScope [data-scope="errors"]')
+    page.keyboard.press("Escape")
+    page.wait_for_selector("#recentErrorsEmpty", state="visible", timeout=3000)
+    mark("hub.errors-empty")
+    page.click("#activityFilterBtn")
+    page.click("#activityFilterClear")
+    page.keyboard.press("Escape")
+    page.wait_for_selector("#liveRequestsEmpty", state="visible", timeout=3000)
 
 
 def _labels_and_headers_are_plain(page):

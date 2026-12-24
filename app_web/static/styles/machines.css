@@ -146,7 +146,7 @@
   font-size: var(--font-label);
   font-weight: 600;
 }
-.diag-field .select-native { min-width: 55%; }
+.diag-field .segmented { min-width: 60%; }
 .diag-switch-row { align-items: flex-start; padding: 6px 0; }
 .diag-switch-row > span:first-child { font-weight: 600; }
 .diag-capture-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -231,5 +231,5 @@
  * vendored modal (see the block above). */
 @media (pointer: coarse), (max-width: 560px) {
   .diag-field { flex-direction: column; align-items: stretch; gap: 6px; }
-  .diag-field .select-native { min-width: 0; width: 100%; }
+  .diag-field .segmented { min-width: 0; }
 }

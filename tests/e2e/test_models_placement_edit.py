@@ -195,7 +195,7 @@ def _an_edit_drives_the_put_and_a_rejection_stays_inline(page, admin_url, mark):
     assert "overcommits" in editor.locator(".pe-error").inner_text()
 
 
-def _a_phone_edits_in_the_sheet_and_the_dictionary_takes_its_slot(page, admin_url):
+def _a_phone_edits_in_the_sheet_and_the_dictionary_takes_its_slot(page, admin_url, mark):
     _open_models_tab(page, admin_url, _payload())
     editor = _open_editor(page, "whisper")
     assert page.locator("#modelSheet[open] .placement-editor").count() == 1
@@ -209,6 +209,7 @@ def _a_phone_edits_in_the_sheet_and_the_dictionary_takes_its_slot(page, admin_ur
     page.locator('body > .row-menu .row-menu-item[data-act="dictionary"]').click()
     page.wait_for_selector("#modelSheet[open] .model-editor .glossary-panel", timeout=5000)
     assert page.locator(".placement-editor").count() == 0
+    mark("models.dictionary-editor")
 
     # The pencil in the sheet's Placement header is the same entry as the menu
     # item: a glyph-only icon-button, not a labelled tint in the button grid.
@@ -228,4 +229,5 @@ def test_models_placement_editor(browser, admin_url):
     with fresh_page(browser) as page:
         _an_edit_drives_the_put_and_a_rejection_stays_inline(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser, viewport=PHONE) as page:
-        _a_phone_edits_in_the_sheet_and_the_dictionary_takes_its_slot(page, admin_url)
+        _a_phone_edits_in_the_sheet_and_the_dictionary_takes_its_slot(
+            page, admin_url, lambda name: surface(page, name))

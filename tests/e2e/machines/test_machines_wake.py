@@ -377,7 +377,38 @@ def _dormant_machines_raise_no_alert_and_sort_last(page, admin_url, mark):
     mark("machines.dormant-sheet")
 
 
+def _a_first_read_says_it_is_loading_then_that_it_failed(page, admin_url, mark):
+    held: list = []
+    page.route("**/admin/api/machines/status", lambda route: held.append(route))
+    page.goto(admin_url, wait_until="load")
+    page.click("#tabMachines")
+    page.wait_for_selector("#machinesLoading", state="visible", timeout=5000)
+    mark("machines.loading")
+    for _ in range(100):
+        if held:
+            break
+        page.wait_for_timeout(50)
+    held[0].fulfill(status=503, content_type="application/json", body="{}")
+    page.wait_for_selector("#machinesError", state="visible", timeout=10000)
+    assert "Could not read machine status." in page.inner_text("#machinesError")
+    mark("machines.error")
+
+
+def _a_terminal_that_is_unavailable_says_why(page, admin_url, mark):
+    page.route("**/admin/api/machines/terminal/status", lambda route: fulfil_json(
+        route, {"available": False, "reason": "No terminal companion here."}))
+    _open_machines(page, admin_url, FAKE_STATUS)
+    _open_sheet(page, "desktop").locator('[data-machine-action="terminal"]').click()
+    page.wait_for_selector("#machinesTerminalUnavailable", state="visible", timeout=5000)
+    assert "No terminal companion here." in page.inner_text("#machinesTerminalUnavailable")
+    mark("machines.terminal-unavailable")
+
+
 def test_machine_rows_and_sheet(browser, admin_url):
+    with fresh_page(browser, viewport=PHONE, has_touch=True) as page:
+        _a_first_read_says_it_is_loading_then_that_it_failed(page, admin_url, lambda name: surface(page, name))
+    with fresh_page(browser, viewport=PHONE, has_touch=True) as page:
+        _a_terminal_that_is_unavailable_says_why(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser, viewport=PHONE, has_touch=True) as page:
         _open_machines(page, admin_url, FAKE_STATUS)
         _wake_is_offered_only_to_a_down_machine_with_a_mac(page, lambda name: surface(page, name))

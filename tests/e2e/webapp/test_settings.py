@@ -430,7 +430,29 @@ def _the_password_sheet_sets_a_password_the_sign_in_accepts(page, admin_url, hub
     sheet.locator(".security-password-done").click()
 
 
+def _a_deploy_under_an_open_page_offers_a_reload(page, admin_url, mark):
+    page.route("**/admin/api/version", lambda route: fulfil_json(route, {"asset_hash": "a-later-build"}))
+    page.goto(admin_url, wait_until="load")
+    # The watch reads on the return to the foreground, once boot has armed it:
+    # flip until it answers.
+    page.wait_for_function(
+        """() => {
+            for (const hidden of [true, false]) {
+                Object.defineProperty(document, 'hidden', {configurable: true, get: () => hidden});
+                Object.defineProperty(document, 'visibilityState', {configurable: true,
+                    get: () => (hidden ? 'hidden' : 'visible')});
+                document.dispatchEvent(new Event('visibilitychange'));
+            }
+            const prompt = document.getElementById('buildPrompt');
+            return !!prompt && !prompt.hidden;
+        }""", polling=250, timeout=10000)
+    assert "New version available" in page.inner_text("#buildPrompt")
+    mark("app.update-banner")
+
+
 def test_settings_dialog(browser, admin_url, hub_state_dir):
+    with fresh_page(browser) as page:
+        _a_deploy_under_an_open_page_offers_a_reload(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser, viewport=PHONE) as page:
         _text_size_and_theme_persist(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser) as page:

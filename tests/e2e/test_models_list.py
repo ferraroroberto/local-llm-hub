@@ -218,7 +218,7 @@ def _the_tab_opens_on_the_glance_and_a_row_pings_from_its_menu(page, admin_url, 
     assert offered > 0, "no row offers Ping from its More actions menu"
 
 
-def _a_row_verb_is_a_named_glyph_and_its_menu_acts(page, admin_url):
+def _a_row_verb_is_a_named_glyph_and_its_menu_acts(page, admin_url, mark):
     page.add_init_script(_SHOW_ALL)
     fleet_reads = []
     started = []
@@ -290,6 +290,7 @@ def _a_row_verb_is_a_named_glyph_and_its_menu_acts(page, admin_url):
     page.wait_for_selector(".model-log-tail", state="visible", timeout=5000)
     page.wait_for_function(
         "() => document.querySelector('.model-log-tail').textContent.includes('demo line two')", timeout=5000)
+    mark("models.model-log")
 
 
 def _row_verbs_are_unpainted_at_rest(page, admin_url):
@@ -519,7 +520,8 @@ def test_models_list(browser, admin_url, browser_name):
         _the_tab_opens_on_the_glance_and_a_row_pings_from_its_menu(
             page, admin_url, browser_name, lambda name: surface(page, name))
     with fresh_page(browser) as page:
-        _a_row_verb_is_a_named_glyph_and_its_menu_acts(page, admin_url)
+        _a_row_verb_is_a_named_glyph_and_its_menu_acts(
+            page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser) as page:
         _row_verbs_are_unpainted_at_rest(page, admin_url)
     with fresh_page(browser) as page:
