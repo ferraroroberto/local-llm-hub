@@ -20,6 +20,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from app_web.routers._helpers import maybe_json
 from src.concurrency.pools import ACTION, HEAVY_READ, run_on
+from src.safe_files.safe_redact import redact
 
 router = APIRouter()
 
@@ -65,7 +66,7 @@ async def install_fix(request: Request) -> Dict[str, Any]:
     try:
         await run_on(ACTION, fn)
     except Exception as exc:  # noqa: BLE001 — surface the failure to the UI
-        raise HTTPException(status_code=500, detail=f"fix {fix_id!r} failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"fix {fix_id!r} failed: {redact(exc)}")
     return {"ok": True, "fix_id": fix_id}
 
 

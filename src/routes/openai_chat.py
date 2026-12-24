@@ -71,6 +71,7 @@ from ..server_common import (
     stash_trace_id_on_ctx as _stash_trace_id_on_ctx,
 )
 from .sse_response import SSE_HEADERS, ClosingStreamingResponse, reject_non_chat_backend
+from src.safe_files.safe_redact import redact
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -358,7 +359,7 @@ def _complete_via_cli(
         raise
     except (ClaudeCLIError, GeminiCLIError) as e:
         label.value = "upstream_cli_error"
-        raise tag_error(HTTPException(status_code=502, detail=str(e)), error_class_of(e))
+        raise tag_error(HTTPException(status_code=502, detail=redact(e)), error_class_of(e))
     text = env.get("result", "")
     usage = env.get("usage") or {}
     in_t = int(usage.get("input_tokens", 0) or 0)

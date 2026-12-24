@@ -303,6 +303,7 @@ async def audio_transcriptions_stream(websocket: WebSocket) -> None:
 
     if not await authorize_websocket(websocket, _hub_get_token):
         return
+    # security-exempt: authorize_websocket above refuses another site's page or a caller without a ticket
     await websocket.accept()
     started = time.perf_counter()
     params = websocket.query_params

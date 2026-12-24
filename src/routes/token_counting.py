@@ -42,6 +42,7 @@ from ..fleet.remote_proxy import remote_auth_headers, remote_base_url
 from ..http_client import get_sync_client
 from ..model_registry import Model
 from ..openai_upstream import anthropic_to_openai_messages
+from src.safe_files.safe_redact import redact
 
 # Characters per token for the heuristic used on the subscription-CLI
 # backends. The widely-published English rule of thumb; it is a budgeting
@@ -97,7 +98,7 @@ def _post_upstream(url: str, payload: Dict[str, Any]) -> httpx.Response:
         return get_sync_client().post(url, json=payload, timeout=_UPSTREAM_TIMEOUT_S)
     except httpx.HTTPError as exc:
         raise HTTPException(
-            status_code=502, detail=f"upstream {url} unreachable: {exc}"
+            status_code=502, detail=f"upstream {url} unreachable: {redact(exc)}"
         ) from exc
 
 
@@ -258,7 +259,7 @@ def _count_via_remote_hub(
         )
     except httpx.HTTPError as exc:
         raise HTTPException(
-            status_code=502, detail=f"remote hub {url} unreachable: {exc}"
+            status_code=502, detail=f"remote hub {url} unreachable: {redact(exc)}"
         ) from exc
     if r.status_code >= 400:
         raise HTTPException(

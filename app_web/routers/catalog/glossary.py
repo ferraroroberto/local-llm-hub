@@ -27,6 +27,7 @@ from typing import Any, Dict
 from fastapi import APIRouter, HTTPException
 
 from src.audio import transcription_glossary as tg
+from src.safe_files.safe_redact import redact
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -100,4 +101,4 @@ async def mine_glossary(payload: Dict[str, Any] | None = None) -> Dict[str, Any]
     except MinerError as exc:
         # The corpus app being down / unreachable is an expected, recoverable
         # condition — surface it as 502 with a readable message, not a 500.
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise HTTPException(status_code=502, detail=redact(exc))

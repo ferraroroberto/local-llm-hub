@@ -138,6 +138,7 @@ async def audio_speech(request: Request) -> Response:
     """
     import httpx as _httpx
 
+    # security-exempt: the observability layer refuses a body over MAX_REQUEST_BYTES before this route runs
     body = await request.body()
     model_name, stream_format = _speech_request_fields(body)
 

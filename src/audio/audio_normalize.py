@@ -27,6 +27,7 @@ from typing import Dict, Optional, Tuple
 from fastapi import HTTPException
 
 from src.concurrency.pools import MEDIA, run_on
+from src.safe_files.safe_redact import redact
 
 from ..hub_observability import ERROR_BAD_REQUEST, ERROR_INTERNAL, tag_error
 from ..no_window import NO_WINDOW
@@ -93,7 +94,7 @@ def _decode_to_wav(data: bytes, container: str) -> bytes:
     except OSError as exc:
         raise tag_error(
             HTTPException(
-                status_code=500, detail=f"could not run ffmpeg to decode the {container} upload: {exc}",
+                status_code=500, detail=f"could not run ffmpeg to decode the {container} upload: {redact(exc)}",
             ),
             ERROR_INTERNAL,
         )

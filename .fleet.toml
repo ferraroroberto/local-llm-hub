@@ -262,7 +262,7 @@ path = ".ratchets/personal-data.json"
 # `/propagate-vendored <key>`; never edit a copy here — fix it in the scaffold
 # and propagate. `sha` is the scaffold commit the current bytes came from.
 [vendored]
-security_ratchet_doc = { src = "docs/ratchets/safety/security-ratchet.md", sha = "8720322", dest = "docs/ratchets/safety/security-ratchet.md" }
+security_ratchet_doc = { src = "docs/ratchets/safety/security-ratchet.md", sha = "895aa122f45cb7655427b0e9890beee7d8db6140", dest = "docs/ratchets/safety/security-ratchet.md" }
 join_background = { src = "tests/background/_join_background.py", sha = "adbee1bb5cb91ec62955d6aa37a9fce6c3636b32", dest = "tests/background/_join_background.py" }
 design_lint_ratchet_doc = { src = "docs/ratchets/web/design-lint-ratchet.md", sha = "8720322", dest = "docs/ratchets/web/design-lint-ratchet.md" }
 classify_e2e  = { src = "scripts/classify_e2e.py", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "scripts/classify_e2e.py" }
@@ -300,7 +300,7 @@ js_bundle = { src = "src/js_bundle.py", sha = "a592025570c170c016e8af40a2d109c23
 auto-update = { src = "app/webapp/static/_vendored/shell/auto-update", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/shell/auto-update" }
 build-watch = { src = "app/webapp/static/_vendored/shell/build-watch", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/shell/build-watch" }
 installer = { src = "src/installer.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/installer.py" }
-installer_migrate = { src = "src/installer_migrate.py", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "src/installer_migrate.py" }
+installer_migrate = { src = "src/installer_migrate.py", sha = "895aa122f45cb7655427b0e9890beee7d8db6140", dest = "src/installer_migrate.py" }
 installer_declaration = { src = "src/installer_declaration.py", sha = "48169b83d116d89d467338b6a70e048f0fe01ea9", dest = "src/installer_declaration.py" }
 ports_scan = { src = "src/ports_scan.py", sha = "3edf826135cbc9e5fbf37ca25dc97fe06ed704aa", dest = "src/ports_scan.py" }
 installer_inplace = { src = "src/installer_inplace.py", sha = "5657233088ce6edb07ba4f2e13440f7b40092a03", dest = "src/installer_inplace.py" }
@@ -901,16 +901,18 @@ enabled = true
 
 # ---------------------------------------------------------------------------
 # Security ratchet. fleet_ratchets.security_ratchet runs maintained scanners (ruff's
-# bandit codes, Semgrep with the registry packs and the package's security_rules.yaml,
-# pip-audit), keys their findings into one list and fails on a new High finding
+# bandit codes, Semgrep with the registry packs and the package's security_rules/,
+# pip-audit and gitleaks), keys their findings into one list and fails on a new High finding
 # or a new finding in a file the change touches, beyond .ratchets/security.json.
-# A listed tool that is not installed is exit 3 (not run), never a pass. semgrep
-# and pip-audit are isolated tools on PATH, not packages of this venv.
+# A listed tool that is not installed is exit 3 (not run), never a pass. semgrep,
+# pip-audit and gitleaks are isolated tools on PATH, not packages of this venv.
 # Mechanism + limits: docs/ratchets/safety/security-ratchet.md.
 [security_ratchet]
 enabled  = true
 baseline = ".ratchets/security.json"
-tools    = ["ruff", "semgrep", "pip-audit"]
+tools    = ["ruff", "semgrep", "pip-audit", "gitleaks"]
+# Third-party minified files, byte for byte as released: no marker can sit in them, and a secret or link hit there is their own code.
+exclude  = ["app_web/static/_vendored/xterm/xterm.js"]
 require_contract = true
 
 # fleet-ratchets update bot (project-scaffolding docs/ratchets/general/ratchets-package.md, "Update bot"):

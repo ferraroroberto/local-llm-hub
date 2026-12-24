@@ -16,6 +16,7 @@ from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
 from src.concurrency.pools import HEAVY_READ, HOT_POLL, run_on
+from src.safe_files.safe_redact import redact
 from src.usage.code_usage import _VALID_PERIODS, get_summary_cached, is_valid_vendor
 
 logger = logging.getLogger(__name__)
@@ -70,8 +71,8 @@ async def code_usage_summary(
             content={
                 "period": period,
                 "vendor": vendor,
-                "error": str(exc),
-                "detail": f"Could not build the code-usage summary: {exc}",
+                "error": redact(exc),
+                "detail": f"Could not build the code-usage summary: {redact(exc)}",
             },
         )
 

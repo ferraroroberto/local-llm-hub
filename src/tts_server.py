@@ -39,9 +39,14 @@ from .model_registry import Model
 from .process.backend_process import resolve_model_for_engine
 from .routes.security_headers import SecurityHeadersMiddleware
 from .tts_engines import SpeechRequest, TTSEngine, build_engine
+from src.safe_files.safe_body import limited_json
+from src.safe_files.safe_redact import redact
 
 if TYPE_CHECKING:  # numpy is imported lazily at runtime (see encode_audio)
     import numpy as np
+
+#: One speech request is text and a few settings.
+MAX_SPEECH_BYTES = 8 * 1024 * 1024
 
 # Disable tqdm progress bars for the whole backend process. Chatterbox's
 # t3.inference draws a "Sampling" bar to stdout on every synthesis. This backend
@@ -192,7 +197,9 @@ def _stream_speech(engine: TTSEngine, req: SpeechRequest, sr: int, is_pcm: bool)
 async def _speech(state: _State, request: Request) -> Response:
     """``POST /v1/audio/speech``: validate the body, then stream or buffer the audio."""
     try:
-        body = await request.json()
+        body = await limited_json(request, MAX_SPEECH_BYTES)
+    except HTTPException:  # over the limit
+        raise
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=400, detail=f"invalid JSON body: {exc}")
     if not isinstance(body, dict):
@@ -243,7 +250,7 @@ async def _speech(state: _State, request: Request) -> Response:
         # Log the full traceback — the 502 detail only carries the
         # exception string, which is too thin to diagnose engine faults.
         log.error("synthesis failed: %s", exc, exc_info=True)
-        raise HTTPException(status_code=502, detail=f"synthesis failed: {exc}")
+        raise HTTPException(status_code=502, detail=f"synthesis failed: {redact(exc)}")
 
     audio, media_type = encode_audio(samples, sr, fmt)
     return Response(content=audio, media_type=media_type)

@@ -35,6 +35,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from src.concurrency.pools import MEDIA, run_on
+from src.safe_files.safe_redact import redact
 
 from .. import on_demand
 from ..fleet.remote_proxy import remote_base_url
@@ -90,7 +91,7 @@ def _generate_via_comfyui(
     try:
         on_demand.ensure_ready(model)
     except on_demand.OnDemandNotReady as e:
-        raise HTTPException(status_code=503, detail=str(e))
+        raise HTTPException(status_code=503, detail=redact(e))
 
     with on_demand.tracking(model):
         try:
@@ -250,7 +251,7 @@ def images_generations(req: ImagesGenerationRequest, request: Request) -> JSONRe
             route="/v1/images/generations", client_id=client_id,
             error_type="comfyui_backend_wedged",
         )
-        raise HTTPException(status_code=503, detail=str(e))
+        raise HTTPException(status_code=503, detail=redact(e))
     except (GeminiCLIError, ComfyUIError) as e:
         record_route_metrics(
             start_ns,
@@ -259,7 +260,7 @@ def images_generations(req: ImagesGenerationRequest, request: Request) -> JSONRe
             error_type=("comfyui_error" if isinstance(e, ComfyUIError)
                         else "gemini_cli_error"),
         )
-        raise HTTPException(status_code=502, detail=str(e))
+        raise HTTPException(status_code=502, detail=redact(e))
     except HTTPException as e:
         # _generate_via_comfyui's own 503s (remote-owned row, backend never
         # became ready) — record them before they propagate so a failed
@@ -335,6 +336,7 @@ async def images_edits(
             detail="only response_format='b64_json' is supported",
         )
 
+    # security-exempt: the observability layer refuses a body over MAX_REQUEST_BYTES before this route runs
     raw = await image.read()
     if not raw:
         raise HTTPException(status_code=400, detail="empty image upload")
@@ -372,7 +374,7 @@ async def images_edits(
                 route="/v1/images/edits", client_id=client_id,
                 error_type="gemini_cli_error",
             )
-            raise HTTPException(status_code=502, detail=str(e))
+            raise HTTPException(status_code=502, detail=redact(e))
     finally:
         if tmp_path is not None:
             try:

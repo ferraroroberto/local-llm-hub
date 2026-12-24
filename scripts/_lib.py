@@ -203,10 +203,12 @@ def extract(archive: Path, dest_dir: Path) -> None:
     log.info("extracting %s -> %s", archive.name, dest_dir)
     if archive.suffix == ".zip":
         with zipfile.ZipFile(archive) as zf:
+            # security-exempt: a release file of the pinned project; zipfile drops ../ and drive parts of a member's name
             zf.extractall(dest_dir)
     elif archive.name.endswith(".tar.gz"):
         with tarfile.open(archive, "r:gz") as tf:
-            tf.extractall(dest_dir)
+            # security-exempt: a release file of the pinned project; the data filter refuses paths and links that lead out
+            tf.extractall(dest_dir, filter="data")
     else:
         raise InstallError(f"unknown archive type: {archive}")
 

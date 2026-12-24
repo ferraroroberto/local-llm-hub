@@ -146,6 +146,7 @@ def _upstream_error_detail(status: int, text: str) -> str:
 async def systemone(request: Request) -> Response:
     """Forward one System One evaluation to TypeSafe and relay its answer."""
     ctx = getattr(request.state, "obs_ctx", None)
+    # security-exempt: the observability layer refuses a body over MAX_REQUEST_BYTES before this route runs
     body = await request.body()
     try:
         doc = json.loads(body) if body else None

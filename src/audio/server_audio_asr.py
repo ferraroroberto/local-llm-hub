@@ -319,6 +319,7 @@ async def _proxy_audio(request: Request, *, default_role: str, ctx_path: str) ->
     The form is parsed+rewritten once up front; its file bytes are read into
     ``files`` there, so the payload is safe to resend to each candidate.
     """
+    # security-exempt: the observability layer refuses a body over MAX_REQUEST_BYTES before this route runs
     body = await request.body()
 
     # Peek the ``model`` field out of the multipart body to choose a
@@ -371,6 +372,7 @@ async def _parsed_send(request: Request, *, default_language: Optional[str] = No
     when the caller sent none) and the ``file`` part, decoded to wav when it is a
     browser WebM/Ogg recording."""
     try:
+        # security-exempt: the observability layer refuses a body over MAX_REQUEST_BYTES before this route runs
         form = await request.form()
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"invalid multipart body: {exc}")
