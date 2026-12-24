@@ -21,13 +21,13 @@
 import { startPoll } from '../shared/poll.js';
 import { els, state, MACHINES_POLL_MS } from '../shared/state.js';
 import { jsonApi, postJson, api, toast, escapeHtml, codeHtml, fmtClock, fmtDuration, shortGpu, fmtGbValue, isAuthError } from '../shared/api.js';
-import { icon } from '../_vendored/icons/icons.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
 import { confirmDialog } from '../shared/confirm_dialog.js';
 import { row, chip, setHeadLine, infoButton, defineInfo, isWide, onWideChange } from '../shared/rows.js';
 import { openMachinesTerminal, wireMachinesTerminal } from './machines_terminal.js';
 import { initRunner, runnerSection, runnerVerb, refreshRunnerIfDue } from './machines_runner.js';
 import { openDiagnostics, wireDiagnostics, refreshDiagnosticsChip } from './diagnostics.js';
-import { createRowMenu } from '../_vendored/row-menu/row-menu.js';
+import { createRowMenu } from '../_vendored/controls/row-menu/row-menu.js';
 
 let pollHandle = null;
 

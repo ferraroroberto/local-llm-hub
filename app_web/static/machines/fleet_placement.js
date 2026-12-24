@@ -22,8 +22,8 @@
 
 import { els, state } from '../shared/state.js';
 import { jsonApi, escapeHtml, fmtGb, fmtGbValue, isAuthError } from '../shared/api.js';
-import { icon } from '../_vendored/icons/icons.js';
-import { emptyStateEl } from '../_vendored/empty-state/empty-state.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
+import { emptyStateEl } from '../_vendored/surfaces/empty-state/empty-state.js';
 import { row } from '../shared/rows.js';
 
 const listeners = [];

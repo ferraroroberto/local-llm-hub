@@ -92,12 +92,12 @@ Beyond `icons/` and `nav/`, the hub adopts the fleet's vendored components (byte
 
 ## Navigation
 
-Primary nav is the **vendored fleet component** at `app_web/static/_vendored/nav/` (copied byte-for-byte from `project-scaffolding`; never edited per-app). Desktop renders a sticky top segmented control; coarse pointers get the floating bottom-tab pill, with the standalone-PWA fixed-inset `.app` scroller shell (as in home-automation). `tabs.js` is a thin adapter bridging `initNavTabs` to the app's `onTabChange`/`setTab` API; the active tab persists under `llmhub.tab`. The sign-in sheet is a native `<dialog>` (vendored `_vendored/sign-in/` on the `modal` shell), so the bar hides while it is open through `body:has(dialog[open])`.
+Primary nav is the **vendored fleet component** at `app_web/static/_vendored/shell/nav/` (copied byte-for-byte from `project-scaffolding`; never edited per-app). Desktop renders a sticky top segmented control; coarse pointers get the floating bottom-tab pill, with the standalone-PWA fixed-inset `.app` scroller shell (as in home-automation). `tabs.js` is a thin adapter bridging `initNavTabs` to the app's `onTabChange`/`setTab` API; the active tab persists under `llmhub.tab`. The sign-in sheet is a native `<dialog>` (vendored `_vendored/access/sign-in/` on the `modal` shell), so the bar hides while it is open through `body:has(dialog[open])`.
 
 ## Buttons
 
 - **`.button-primary launch-btn`** — the vendored fleet primary tier
-  (`app_web/static/_vendored/button/`, byte-for-byte from
+  (`app_web/static/_vendored/controls/button/`, byte-for-byte from
   `project-scaffolding`; never edited per-app) supplies the solid accent
   fill, border, radius, weight, `48 px` min-height, and the shared
   `:disabled` recipe. `.launch-btn` is the local layout helper (full-width
@@ -218,11 +218,11 @@ data, so a client cannot mistake failure for data by omission.
 
 ## Icons
 
-The SPA's UI glyphs are **Lucide**, the canonical fleet icon set (`~/.claude/design.md` → "Icons"), adopted via the **vendored** component at `app_web/static/_vendored/icons/` (sprite + `icons.js` helper, copied verbatim from `project-scaffolding`).
+The SPA's UI glyphs are **Lucide**, the canonical fleet icon set (`~/.claude/design.md` → "Icons"), adopted via the **vendored** component at `app_web/static/_vendored/shell/icons/` (sprite + `icons.js` helper, copied verbatim from `project-scaffolding`).
 
-- **How to reference one.** Static markup: `<svg class="icon"><use href="#i-NAME"></use></svg>`. From JS: `import { icon } from './_vendored/icons/icons.js'` then `el.innerHTML = icon('NAME')`. Glyphs inherit `currentColor` (the `.icon` CSS contract), so they recolor for free in any context — tint a status glyph by setting its parent's `color`.
+- **How to reference one.** Static markup: `<svg class="icon"><use href="#i-NAME"></use></svg>`. From JS: `import { icon } from './_vendored/shell/icons/icons.js'` then `el.innerHTML = icon('NAME')`. Glyphs inherit `currentColor` (the `.icon` CSS contract), so they recolor for free in any context — tint a status glyph by setting its parent's `color`.
 - **The sprite is injected server-side**, once, after `<body>` (see `app_web/routers/misc.py::_icon_sprite`) from the single app-owned `app_web/static/icons-sprite.html` source (outside `_vendored/`, so the vendored `icons/` folder stays byte-identical to the scaffold). It must stay **inline** in-document — iOS Safari silently fails to resolve external `<use href="file.svg#id">` references.
-- **Vendor verbatim.** Don't edit `icons.js` per-app; the only per-app change is *which `<symbol>` glyphs* live in the app-owned `icons-sprite.html` (add the ones a view needs from lucide-static 0.544.0, keeping the `i-NAME` id + `fill="none"`). To change the helper or share a new glyph fleet-wide, change it in `project-scaffolding` and re-vendor. Full recipe: `_vendored/icons/README.md`.
+- **Vendor verbatim.** Don't edit `icons.js` per-app; the only per-app change is *which `<symbol>` glyphs* live in the app-owned `icons-sprite.html` (add the ones a view needs from lucide-static 0.544.0, keeping the `i-NAME` id + `fill="none"`). To change the helper or share a new glyph fleet-wide, change it in `project-scaffolding` and re-vendor. Full recipe: `_vendored/shell/icons/README.md`.
 - **No backend-identity glyph.** The Models tab rows previously carried a per-provider emoji (Claude/Gemini/whisper/TTS/llama); these were **removed** entirely rather than substituted — provider brands have no faithful Lucide equivalent, and the backend name already labels each row. Emoji remain only in genuine prose/content (the page `<title>`, the transcription-dictionary editor's help text) — never in chrome.
 
 ## What we deliberately *don't* copy from app-launcher
@@ -242,7 +242,7 @@ The SPA's UI glyphs are **Lucide**, the canonical fleet icon set (`~/.claude/des
 |---|---|---|---|
 | `--code-bg` token | present | absent | The hub's terminal mount reads its xterm theme from a token (`--card-off` in light, `--card` in dark, so it is never true black inside a card); launcher's xterm.js paints its own background. |
 | Counters table | compact plain-word columns (Median and Slowest 5% in seconds, one Tokens in/out column, `.td-trunc` first column; headers wrap, phone padding is 5px) inside `.counters-wrap` | n/a — launcher has no equivalent | Fits the phone width without horizontal scrolling; the scroll wrap stays as a safety net only. |
-| Icon set | Lucide via vendored `_vendored/icons/` | varied | Adopted the canonical fleet Lucide set per `~/.claude/design.md`; nav tabs now show icon + label. Backend-identity emoji were dropped (no faithful Lucide equivalent; the backend name labels the row). See the **Icons** section above. |
+| Icon set | Lucide via vendored `_vendored/shell/icons/` | varied | Adopted the canonical fleet Lucide set per `~/.claude/design.md`; nav tabs now show icon + label. Backend-identity emoji were dropped (no faithful Lucide equivalent; the backend name labels the row). See the **Icons** section above. |
 
 ## When to update this file
 

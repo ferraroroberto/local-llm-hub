@@ -110,7 +110,7 @@ export const state = {
 
 // ES modules are deferred; document.getElementById is safe at top level.
 export const els = {
-  // Tab buttons + panes are owned by the vendored nav (_vendored/nav) —
+  // Tab buttons + panes are owned by the vendored nav (_vendored/shell/nav) —
   // it discovers them from the markup; no element handles needed here.
 
   // Telemetry tab — health strip + leaderboard + live trace feed

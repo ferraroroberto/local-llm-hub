@@ -226,7 +226,7 @@ admin SPA footer's 📈 Frontier link serves the latest run's copy.
 the admin PWA, so it inherits design.md's one-icon-set rule — no emoji glyphs
 in rendered verdict/tier markers (tagline/primary_use strings, badges, list
 bullets). Inline the specific `<symbol>` defs actually used, copied verbatim
-from `app_web/static/_vendored/icons/icons-sprite.html` (self-contained,
+from `app_web/static/_vendored/shell/icons/icons-sprite.html` (self-contained,
 still works offline), and render them via `<svg><use href="#i-…"/></svg>`
 next to the text instead of a leading unicode glyph. Suggested mapping —
 reuse existing ids, don't invent new ones: upgrade/win/keep → `i-circle-check`,

@@ -9,7 +9,7 @@
  */
 
 import { els, THEME_KEY } from './state.js';
-import { icon } from '../_vendored/icons/icons.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
 import { restyleCodeUsageCharts } from '../hub/code_usage.js';
 
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');

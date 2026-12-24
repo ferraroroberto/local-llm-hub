@@ -2,8 +2,8 @@
 
 import { els, state, TOKEN_KEY } from './state.js';
 import { clearLastGood } from './last_good.js';
-import { requestSignIn } from '../_vendored/sign-in/sign-in.js';
-import { showToast, hideToast } from '../_vendored/toast/toast.js';
+import { requestSignIn } from '../_vendored/access/sign-in/sign-in.js';
+import { showToast, hideToast } from '../_vendored/surfaces/toast/toast.js';
 
 // --------------------------------------------------------------- tokens
 export function tokenFromUrl() {

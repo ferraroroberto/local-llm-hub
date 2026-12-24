@@ -13,31 +13,31 @@
   <link rel="apple-touch-icon" href="/admin/static/icons/icon-180.png">
   <link rel="stylesheet" href="/admin/static/styles/styles.css">
   <link rel="stylesheet" href="/admin/static/styles/panels.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/button/button.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/icon-button/icon-button.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/action-row/action-row.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/segmented/segmented.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/card/card.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/home-head/home-head.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/disclosure/disclosure.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/switch/switch.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/auto-update/auto-update.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/settings-group/settings-group.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/empty-state/empty-state.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/nav/nav-tabs.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/page-foot/page-foot.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/page-foot/restart-sheet.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/button/button.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/icon-button/icon-button.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/action-row/action-row.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/segmented/segmented.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/surfaces/card/card.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/shell/home-head/home-head.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/surfaces/disclosure/disclosure.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/switch/switch.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/shell/auto-update/auto-update.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/surfaces/settings-group/settings-group.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/surfaces/empty-state/empty-state.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/shell/nav/nav-tabs.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/shell/page-foot/page-foot.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/shell/page-foot/restart-sheet.css">
   <link rel="stylesheet" href="/admin/static/styles/code_usage.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/select-native/select-native.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/modal/modal.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/security-settings/security-settings.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/data-structure/data-structure.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/sign-in/sign-in.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/row-menu/row-menu.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/text-size/text-size.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/select-native/select-native.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/surfaces/modal/modal.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/access/security-settings/security-settings.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/data/data-structure/data-structure.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/access/sign-in/sign-in.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/row-menu/row-menu.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/shell/text-size/text-size.css">
   <link rel="stylesheet" href="/admin/static/_vendored/xterm/xterm.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/toast/toast.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/build-watch/build-watch.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/surfaces/toast/toast.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/shell/build-watch/build-watch.css">
   <link rel="stylesheet" href="/admin/static/styles/rows.css">
   <link rel="stylesheet" href="/admin/static/styles/machines.css">
   <!-- @modulepreload main.js -->
@@ -60,9 +60,9 @@
   </script>
 </head>
 <body>
-  <!-- Primary nav — the vendored fleet component (_vendored/nav). Body-level
+  <!-- Primary nav — the vendored fleet component (_vendored/shell/nav). Body-level
        sibling of the scrolling <main class="app">: iOS captures position:fixed
-       descendants of scroll containers (see _vendored/nav/README.md). -->
+       descendants of scroll containers (see _vendored/shell/nav/README.md). -->
   <nav class="tabs" data-surface="chrome.nav" role="tablist" aria-label="Sections" data-active-tab="hub">
     <button id="tabHub" type="button" class="tab active" data-tab="hub" role="tab" aria-selected="true" aria-controls="paneHub">
       <svg class="icon tab-icon" aria-hidden="true"><use href="#i-house"></use></svg>
@@ -88,7 +88,7 @@
 
   <main class="app">
     <section id="paneHub" data-surface="hub.tab" class="pane" role="tabpanel" aria-labelledby="tabHub" data-wide="cols">
-      <!-- Page header: the vendored home-head (_vendored/home-head) — title, the live
+      <!-- Page header: the vendored home-head (_vendored/shell/home-head) — title, the live
            header line (rows.js setHeadLine: a down service, the error count, an
            unreachable hub; else the uptime), and the theme toggle pinned right. -->
       <div class="card home-head">
@@ -161,7 +161,7 @@
     </section>
 
     <section id="paneModels" data-surface="models.tab" class="pane" hidden role="tabpanel" data-wide="split">
-      <!-- Page header: the vendored home-head (_vendored/home-head) — title, the live
+      <!-- Page header: the vendored home-head (_vendored/shell/home-head) — title, the live
            header line (rows.js setHeadLine: "N failover" / over capacity, else the
            number running), and the theme toggle pinned right. -->
       <div class="card home-head">
@@ -203,7 +203,7 @@
     <aside id="modelsDetail" data-surface="models.detail-pane" class="card wide-detail" aria-label="Model detail"></aside>
 
     <section id="panePlayground" data-surface="playground.tab" class="pane" hidden role="tabpanel" data-wide="cols">
-      <!-- Page header: the vendored home-head (_vendored/home-head) — title, the
+      <!-- Page header: the vendored home-head (_vendored/shell/home-head) — title, the
            header line (rows.js setHeadLine: a mode whose backend is missing or
            stopped; else the mode in use), and the theme toggle pinned right. -->
       <div class="card home-head">
@@ -458,7 +458,7 @@
     </section>
 
     <section id="paneCodeUsage" data-surface="code-usage.tab" class="pane" hidden role="tabpanel" data-wide="cols">
-      <!-- Page header: the vendored home-head (_vendored/home-head) — title, the live
+      <!-- Page header: the vendored home-head (_vendored/shell/home-head) — title, the live
            header line (rows.js setHeadLine: a failed load or an offline AgentsView;
            else the period and its total cost), and the theme toggle pinned right. -->
       <div class="card home-head">
@@ -630,7 +630,7 @@
     </section>
 
     <section id="paneMachines" data-surface="machines.tab" class="pane" hidden role="tabpanel" aria-labelledby="tabMachines" data-wide="split">
-      <!-- Page header: the vendored home-head (_vendored/home-head) — title, the live
+      <!-- Page header: the vendored home-head (_vendored/shell/home-head) — title, the live
            header line (rows.js setHeadLine: "N offline" / stale age, else the machine
            count), and the theme toggle pinned right. -->
       <div class="card home-head">
@@ -677,7 +677,7 @@
 
   <!-- Destructive-action confirm (confirm_dialog.js, shared by Models,
        Machines and Diagnostics) + the Machines SSH terminal overlay. Both use
-       the vendored editor-modal shell (_vendored/modal) — a native <dialog>,
+       the vendored editor-modal shell (_vendored/surfaces/modal) — a native <dialog>,
        so the fleet nav auto-hides itself while either is open
        (body:has(dialog[open])). -->
   <dialog data-surface="chrome.confirm-dialog" data-track-view="confirm-dialog" class="detail-dialog" id="confirmDialog">
@@ -774,7 +774,7 @@
 
   <!-- Settings: the vendored full page (settings-group), opened by the
        home-head gear on every pane. It holds the vendored text-size control
-       (_vendored/text-size) and the groups (Display, Startup, Machines,
+       (_vendored/shell/text-size) and the groups (Display, Startup, Machines,
        Health, Security, About). A row with a body opens it as a fitted sheet. -->
   <dialog data-surface="settings.dialog" data-track-view="settings-dialog" class="settings-page" id="settingsDialog" aria-labelledby="settingsTitle">
     <header class="settings-page-head">

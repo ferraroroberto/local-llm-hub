@@ -13,7 +13,7 @@
 
 import { state } from '../shared/state.js';
 import { jsonApi, postJson, toast, escapeHtml, fmtDuration, isAuthError } from '../shared/api.js';
-import { icon } from '../_vendored/icons/icons.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
 import { infoButton, defineInfo } from '../shared/rows.js';
 
 // The server caches GitHub for 15 s; asking more often only repaints.

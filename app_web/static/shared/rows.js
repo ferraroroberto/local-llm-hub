@@ -3,7 +3,7 @@
  * "a thing that is up or down, with one main action" one way everywhere.
  *
  *   row(opts)            One list row on the vendored action-row
- *                        (_vendored/action-row): a leading avatar whose corner
+ *                        (_vendored/controls/action-row): a leading avatar whose corner
  *                        badge means alive ('up') or down ('down') and nothing
  *                        else, a one-line title, a budgeted meta line (one context
  *                        string that ellipsizes, exception chips, then a lead
@@ -41,7 +41,7 @@
  */
 
 import { escapeHtml } from './api.js';
-import { icon } from '../_vendored/icons/icons.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
 
 // ----------------------------------------------------------------- wide window
 export const WIDE_QUERY = '(min-width: 1100px) and (pointer: fine)';

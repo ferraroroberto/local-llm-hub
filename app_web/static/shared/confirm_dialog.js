@@ -1,4 +1,4 @@
-/* The shared confirm dialog — one vendored native <dialog> (_vendored/modal)
+/* The shared confirm dialog — one vendored native <dialog> (_vendored/surfaces/modal)
  * that Models (Force stop), Machines (Reboot / Shut down) and Diagnostics
  * (Delete capture) all await through confirmDialog(), so no tab owns a
  * listener on its buttons.

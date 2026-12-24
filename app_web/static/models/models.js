@@ -23,8 +23,8 @@ import { servingState, isServing, servingChip, onDemandWord } from './serving_st
 import { LAST_GOOD_MODELS, saveLastGood, readLastGood } from '../shared/last_good.js';
 import { renderConfigChip } from './config_chip.js';
 import { mountGlossaryEditor } from './glossary.js';
-import { icon } from '../_vendored/icons/icons.js';
-import { createRowMenu } from '../_vendored/row-menu/row-menu.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
+import { createRowMenu } from '../_vendored/controls/row-menu/row-menu.js';
 import { confirmDialog } from '../shared/confirm_dialog.js';
 import { pingModel } from './model_ping.js';
 import { row, chip, setHeadLine, defineInfo, isWide, onWideChange, iconVerb } from '../shared/rows.js';

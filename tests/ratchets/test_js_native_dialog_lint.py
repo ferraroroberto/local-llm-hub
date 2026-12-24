@@ -2,7 +2,7 @@
 bare, unqualified form) anywhere under `app_web/static/`.
 
 The fleet design system (`~/.claude/design.md`) requires every confirm,
-rename or detail surface to use the vendored dialog (`_vendored/modal`) --
+rename or detail surface to use the vendored dialog (`_vendored/surfaces/modal`) --
 "Don't call the browser's `confirm()`, `prompt()` or `alert()`." A native
 call renders unstyled, blocks the whole tab (no toast, no `<dialog>`
 backdrop), and nothing else in this SPA uses it, so a stray call is always a
@@ -38,7 +38,7 @@ def test_no_native_browser_dialog():
 
     assert not offenders, (
         "Native browser dialog call(s) -- route confirm/rename/detail through "
-        "the vendored dialog (_vendored/modal), same as "
+        "the vendored dialog (_vendored/surfaces/modal), same as "
         "confirm_dialog.js's confirmDialog, instead of window.confirm()/alert()/prompt():\n"
         + "\n".join(f"  {rel}: lines {lns}" for rel, lns in offenders.items())
     )
