@@ -101,7 +101,7 @@ def test_stored_columns_hold_no_content(usage_db):
 
 
 def test_client_endpoint_is_the_mounted_route(usage_db):
-    source = (STATIC_DIR / "usage.js").read_text(encoding="utf-8")
+    source = (STATIC_DIR / "shared" / "usage.js").read_text(encoding="utf-8")
     endpoint = re.search(r"USAGE_ENDPOINT = '([^']+)'", source).group(1)
     assert endpoint == "/admin/api/usage/events"
     # Same-origin path only: the vendored client refuses anything else.

@@ -2,7 +2,7 @@
  * Settings › About. Every converged hub shows the same sha, so
  * drift between hubs is visible by comparing their /admin pages. */
 
-import { els, state } from './state.js';
+import { els, state } from '../shared/state.js';
 
 export function renderConfigChip() {
   const el = els.modelsConfigSha;

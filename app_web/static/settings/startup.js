@@ -8,9 +8,9 @@
  * only flips once the PATCH confirms, and reverts on failure.
  */
 
-import { els, state } from './state.js';
-import { jsonApi, patchJson, toast } from './api.js';
-import { switchEl, setSwitch } from './_vendored/switch/switch.js';
+import { els, state } from '../shared/state.js';
+import { jsonApi, patchJson, toast } from '../shared/api.js';
+import { switchEl, setSwitch } from '../_vendored/switch/switch.js';
 
 export async function fetchStartupProfile() {
   try {

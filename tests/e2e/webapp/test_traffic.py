@@ -186,7 +186,7 @@ def _trace_links_are_44px_targets(page, admin_url, mark):
     # A stored snake_case model key reads as words; a name without an
     # underscore passes through untouched.
     said = page.evaluate(
-        "() => import('/admin/static/api.js').then(m => ["
+        "() => import('/admin/static/shared/api.js').then(m => ["
         "m.modelLabelText({model: 'claude_opus'}), m.modelLabelText({model: 'parakeet', served_model: 'audio_transcribe'}),"
         "m.modelLabelText({model: 'claude-haiku-4-5'})])"
     )
@@ -218,14 +218,14 @@ def _auth_error_is_a_typed_contract(page, admin_url, mark):
     api() calls showLogin() before it throws."""
     page.goto(admin_url, wait_until="domcontentloaded")
     got = page.evaluate(
-        """() => import('/admin/static/api.js').then(m => [
+        """() => import('/admin/static/shared/api.js').then(m => [
             m.isAuthError(new m.AuthRequiredError()),
             m.isAuthError(new Error('auth required')),
         ])"""
     )
     assert got == [True, False]
 
-    page.evaluate("() => import('/admin/static/api.js').then(m => m.showLogin())")
+    page.evaluate("() => import('/admin/static/shared/api.js').then(m => m.showLogin())")
     sheet = page.locator("dialog.sign-in")
     sheet.wait_for(state="visible", timeout=3000)
     assert sheet.locator("input[type=password]").is_visible()

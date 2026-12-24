@@ -19,4 +19,4 @@ GitHub's own words (`status`, `conclusion`, `in_progress`) are translated once, 
 
 ## Readers
 
-The Machines card ([`app_web/static/machines_runner.js`](../../app_web/static/machines_runner.js)) shows the server's `headline`, `service`, `github` and `last_run` states through label tables keyed by those names; it never re-derives a headline.
+The Machines card ([`app_web/static/machines/machines_runner.js`](../../app_web/static/machines/machines_runner.js)) shows the server's `headline`, `service`, `github` and `last_run` states through label tables keyed by those names; it never re-derives a headline.

@@ -11,10 +11,10 @@
  * fine state (design.md "stale"/unknown rule).
  */
 
-import { state } from './state.js';
-import { jsonApi, postJson, toast, escapeHtml, fmtDuration, isAuthError } from './api.js';
-import { icon } from './_vendored/icons/icons.js';
-import { infoButton, defineInfo } from './rows.js';
+import { state } from '../shared/state.js';
+import { jsonApi, postJson, toast, escapeHtml, fmtDuration, isAuthError } from '../shared/api.js';
+import { icon } from '../_vendored/icons/icons.js';
+import { infoButton, defineInfo } from '../shared/rows.js';
 
 // The server caches GitHub for 15 s; asking more often only repaints.
 const REFRESH_MS = 20000;

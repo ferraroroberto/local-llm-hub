@@ -199,7 +199,7 @@ def _the_usage_cards_read_as_one_aligned_set(page, admin_url):
     # ``fmtTok`` is shared by the Hub, Models and OTel views, so its contract is
     # checked on the function itself, not only through the Code tab.
     for n, expected in _FMT_TOK_CASES:
-        assert page.evaluate("n => import('/admin/static/api.js').then(m => m.fmtTok(n))", n) == expected, n
+        assert page.evaluate("n => import('/admin/static/shared/api.js').then(m => m.fmtTok(n))", n) == expected, n
 
 
 def _counters_group_the_same_under_a_non_english_locale(page, admin_url):
@@ -294,7 +294,7 @@ def _the_trend_is_stacked_vendor_bars(page, admin_url, mark):
         assert got["type"] == "bar" and got["stacked"] == [True, True], (metric, got)
         assert len(got["sets"]) == 6, (metric, got["sets"])
 
-    got = page.evaluate("""() => import('/admin/static/code_usage.js').then(m => ({
+    got = page.evaluate("""() => import('/admin/static/hub/code_usage.js').then(m => ({
         vendors: ['Opus', 'Sonnet', 'Haiku', 'Fable', 'claude-x', 'GPT-5.5', 'GPT-5.5 Pro',
                   'gpt-5-codex', 'o3', 'gemini-3-pro', 'mai-ds-r1', 'copilot-chat',
                   'unknown', 'llama-4'].map(m.modelVendor),

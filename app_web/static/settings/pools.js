@@ -7,8 +7,8 @@
  * server refuses an out-of-range value and its reason is shown as-is.
  */
 
-import { els, state } from './state.js';
-import { jsonApi, putJson, toast } from './api.js';
+import { els, state } from '../shared/state.js';
+import { jsonApi, putJson, toast } from '../shared/api.js';
 
 export async function fetchWorkerPools() {
   try {

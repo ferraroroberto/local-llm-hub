@@ -5,8 +5,8 @@
  * Langfuse sheet and its Activity trace sheet are the callers now.
  */
 
-import { state } from './state.js';
-import { jsonApi, postJson, toast, escapeHtml, isAuthError } from './api.js';
+import { state } from '../shared/state.js';
+import { jsonApi, postJson, toast, escapeHtml, isAuthError } from '../shared/api.js';
 
 // --------------------------------------------------------- health
 /* GET /admin/api/telemetry/health into state.otelHealth. A failed read is

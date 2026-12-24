@@ -11,13 +11,13 @@
  * open (body:has(dialog[open])) and Esc closes for free.
  */
 
-import { startPoll } from './poll.js';
-import { els, state } from './state.js';
-import { jsonApi, postJson, putJson, api, toast, escapeHtml, fmtDuration, isAuthError } from './api.js';
-import { icon } from './_vendored/icons/icons.js';
-import { setSwitch } from './_vendored/switch/switch.js';
-import { metaLine } from './rows.js';
-import { confirmDialog } from './confirm_dialog.js';
+import { startPoll } from '../shared/poll.js';
+import { els, state } from '../shared/state.js';
+import { jsonApi, postJson, putJson, api, toast, escapeHtml, fmtDuration, isAuthError } from '../shared/api.js';
+import { icon } from '../_vendored/icons/icons.js';
+import { setSwitch } from '../_vendored/switch/switch.js';
+import { metaLine } from '../shared/rows.js';
+import { confirmDialog } from '../shared/confirm_dialog.js';
 
 const POLL_MS = 5000;
 let pollHandle = null;

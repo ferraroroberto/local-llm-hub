@@ -8,7 +8,7 @@
  * onTabChange/setTab API and mirrors the active tab into state.tab.
  */
 
-import { state, TAB_KEY } from './state.js';
+import { state, TAB_KEY } from './shared/state.js';
 import { initNavTabs } from './_vendored/nav/nav-tabs.js';
 
 const onTabChangeCallbacks = [];

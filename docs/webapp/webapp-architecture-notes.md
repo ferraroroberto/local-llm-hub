@@ -61,7 +61,7 @@ becomes a **custom-named** event. Only `addEventListener('log', …)` on
 the client fires; the default `onmessage` handler is **silently
 skipped**.
 
-Our `app_web/static/api.js::eventStream()` helper only subscribed to
+Our `app_web/static/shared/api.js::eventStream()` helper only subscribed to
 `onmessage`. The server-side `_sse_pack(data, event="log")` calls were
 emitting named events. Result: the Hub log pane and Live requests pane
 appeared completely empty even though the API was streaming bytes.

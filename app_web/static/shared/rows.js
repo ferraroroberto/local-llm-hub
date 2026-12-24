@@ -41,7 +41,7 @@
  */
 
 import { escapeHtml } from './api.js';
-import { icon } from './_vendored/icons/icons.js';
+import { icon } from '../_vendored/icons/icons.js';
 
 // ----------------------------------------------------------------- wide window
 export const WIDE_QUERY = '(min-width: 1100px) and (pointer: fine)';

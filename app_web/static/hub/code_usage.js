@@ -17,11 +17,11 @@
  * the launch path never pays for it.
  */
 
-import { startPoll } from './poll.js';
-import { loadChartJs } from './script_loader.js';
-import { els, state } from './state.js';
-import { jsonApi, fmtTok, fmtCost, tokPair, escapeHtml, renderTable, toastPending, isAuthError } from './api.js';
-import { row, setHeadLine, setFilterTrigger, defineInfo } from './rows.js';
+import { startPoll } from '../shared/poll.js';
+import { loadChartJs } from '../shared/script_loader.js';
+import { els, state } from '../shared/state.js';
+import { jsonApi, fmtTok, fmtCost, tokPair, escapeHtml, renderTable, toastPending, isAuthError } from '../shared/api.js';
+import { row, setHeadLine, setFilterTrigger, defineInfo } from '../shared/rows.js';
 
 defineInfo('code-usage', 'About these figures',
   '<p><strong>Input tokens</strong> are net new plus cache creation (both billed). <strong>Cache reads</strong> '

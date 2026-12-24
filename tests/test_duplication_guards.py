@@ -25,7 +25,7 @@ def test_install_scripts_download_through_lib_only():
 def test_duration_formatter_defined_only_in_api_js():
     pattern = re.compile(r"function\s+fmt\w*(?:Duration|Uptime|Age)\w*\s*\(")
     offenders = [
-        p.name for p in (ROOT / "app_web" / "static").glob("*.js")
+        p.name for p in (ROOT / "app_web" / "static").rglob("*.js")
         if p.name != "api.js" and pattern.search(p.read_text("utf-8"))
     ]
     assert offenders == []
