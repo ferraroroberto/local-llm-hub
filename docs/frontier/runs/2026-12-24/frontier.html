@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Local LLM Frontier — 2026-11-27</title>
+<title>Local LLM Frontier — 2026-12-24</title>
 <style>
   html, body { margin: 0; padding: 0; background: #F5F1E8; }
   body { font-family: Georgia, "Times New Roman", serif; color: #1A2332; }
@@ -61,7 +61,119 @@
 
 <script id="frontier-data" type="application/json">
 {
-  "run_date": "2026-11-27",
+  "run_date": "2026-12-24",
+  "image_models": [
+    {
+      "name": "FLUX.2 [klein] 4B",
+      "params": "4B",
+      "files_gb": "on disk",
+      "speed": "~14 s at 1024² (measured here)",
+      "elo": 836,
+      "license": "Apache 2.0",
+      "comfyui": "v0.31.0",
+      "outcome": "incumbent (default)"
+    },
+    {
+      "name": "FLUX.1 [dev]",
+      "params": "12B",
+      "files_gb": "on disk",
+      "speed": "~42 s at 1024² (measured here)",
+      "elo": 811,
+      "license": "FLUX.1 non-commercial",
+      "comfyui": "v0.31.0",
+      "outcome": "incumbent"
+    },
+    {
+      "name": "FLUX 3 Image Klein",
+      "params": "5.6B",
+      "files_gb": "11.03 (int8)",
+      "speed": "6.0 s at 1024², 40 s at 2048² with upsampler (5060 Ti, third party)",
+      "elo": 1038,
+      "license": "FLUX Kommunity",
+      "comfyui": "v0.41.0+ (stable now at v0.47.1, 2026-12-02 — engine gate cleared, not acted on)",
+      "outcome": "benchmark first — Elo now flagged self-reported, not on Artificial Analysis's live open-weights board (confirmed 2026-12-24)"
+    },
+    {
+      "name": "Ming-Image-0.2-Design",
+      "params": "6B",
+      "files_gb": "19.24 (int8 + w4a8)",
+      "speed": "~16.5 s (4060 Ti, community)",
+      "elo": 1094,
+      "license": "MIT",
+      "comfyui": "v0.38.0+",
+      "outcome": "second challenger"
+    },
+    {
+      "name": "H3-Image",
+      "params": null,
+      "files_gb": "29.40 (nvfp4)",
+      "speed": null,
+      "elo": 1066,
+      "license": "MiniMax H3 community",
+      "comfyui": "v0.45.0+",
+      "outcome": "dropped: licence excludes the EU, UK, South Korea, USA"
+    },
+    {
+      "name": "Qwen-Image-2.1",
+      "params": null,
+      "files_gb": "14.25 (int8 + w4a8)",
+      "speed": "~18.5 s (5060 Ti, community)",
+      "elo": 1046,
+      "license": "Qwen Research",
+      "comfyui": "v0.37.0+",
+      "outcome": "dropped: research or evaluation use only"
+    },
+    {
+      "name": "Fibo 2.0",
+      "params": null,
+      "files_gb": "13.61 (int8)",
+      "speed": null,
+      "elo": 1035,
+      "license": "CC BY-NC 4.0",
+      "comfyui": null,
+      "outcome": "dropped: ties FLUX 3 Klein, larger, non-commercial"
+    },
+    {
+      "name": "Z-Image-Turbo",
+      "params": "6B",
+      "files_gb": "10.02 (int8 + fp4)",
+      "speed": null,
+      "elo": 935,
+      "license": "Apache 2.0",
+      "comfyui": null,
+      "outcome": "dropped: lower quality score"
+    },
+    {
+      "name": "Cosmos3-Super-Text2Image",
+      "params": "64B",
+      "files_gb": "not checked",
+      "speed": "not checked",
+      "elo": 1230,
+      "license": "OpenMDW-1.1 (commercial use permitted)",
+      "comfyui": "not checked",
+      "outcome": "dropped: oversized — 64B is far outside the 16 GB budget at any quant"
+    },
+    {
+      "name": "GLM-Image",
+      "params": "not checked",
+      "files_gb": "not checked",
+      "speed": "not checked",
+      "elo": 1057,
+      "license": "not checked",
+      "comfyui": "not checked",
+      "outcome": "sourced 2026-12-24, not yet scored — VRAM/quant fit unconfirmed"
+    },
+    {
+      "name": "ERNIE-Image",
+      "params": "8B",
+      "files_gb": "not checked",
+      "speed": "not checked",
+      "elo": null,
+      "license": "Apache 2.0",
+      "comfyui": "not checked",
+      "outcome": "sourced 2026-12-24, not yet scored — no AA ranking or VRAM/quant fit confirmed"
+    }
+  ],
   "hardware": {
     "gpu": "RTX 5060 Ti 16 GB",
     "gpu_bandwidth_gb_s": 448,
@@ -76,9 +188,21 @@
     "longctx": 0.15
   },
   "tier_info": {
-    "A": {"label": "Fast lane", "color": "#7B8B5E", "desc": "Small, fully GPU-resident, sub-50 ms latency"},
-    "B": {"label": "Balanced", "color": "#B5664E", "desc": "Fits in 16 GB VRAM, the workhorse zone"},
-    "C": {"label": "Quality", "color": "#3E5C66", "desc": "CPU offload, slow but highest accuracy"}
+    "A": {
+      "label": "Fast lane",
+      "color": "#7B8B5E",
+      "desc": "Small, fully GPU-resident, sub-50 ms latency"
+    },
+    "B": {
+      "label": "Balanced",
+      "color": "#B5664E",
+      "desc": "Fits in 16 GB VRAM, the workhorse zone"
+    },
+    "C": {
+      "label": "Quality",
+      "color": "#3E5C66",
+      "desc": "CPU offload, slow but highest accuracy"
+    }
   },
   "models": [
     {
@@ -97,7 +221,25 @@
       "fits_vram": true,
       "frontier": true,
       "primary_use": "Incumbent fast lane — OpenClaw routing, fast tool calls, edge",
-      "note": "Feb 2026 release, swapped into agentic_light on 2026-05-10 (role pointer moved to the no-think alias qwen35_4b_nothink on 2026-08-12, #489 — same weights). Hybrid Gated DeltaNet + sparse MoE on a 4B base, 262k native ctx, 201 languages incl. ES/CA. Qwen4-Max launched 2026-11-16 but is API-only, closed-weight (a reversal from Qwen 3.8-Max's open release) — Alibaba's own launch post promises smaller open-weight Qwen4 tiers 'soon' with no size or date given. Still nothing shippable in the 4B class."
+      "note": "Feb 2026 release, swapped into agentic_light on 2026-05-10 (role pointer moved to the no-think alias qwen35_4b_nothink on 2026-08-12, #489 — same weights). Hybrid Gated DeltaNet + sparse MoE on a 4B base, 262k native ctx, 201 languages incl. ES/CA. Alibaba shipped Qwen4-35B-A3B open-weight 2026-12-03/04 (see qwen4-35b-a3b below) — as of 2026-12-24 its own model card still says smaller tiers are 'on its way' with no size or date. Nanbeige4.2-3B (see that entry) was sourced and dropped this window — vendor-only benchmarks, zero multilingual data. Spark-X2.5-4B, Ling-3.0-tiny remain undated community chatter with no independent benchmark — still not sourceable. Still nothing shippable in the 4B class."
+    },
+    {
+      "id": "nanbeige42-3b",
+      "name": "Nanbeige4.2-3B",
+      "family": "Nanbeige",
+      "tier": "A",
+      "params": "3B",
+      "arch": "dense",
+      "quant": "FP8 (also BF16)",
+      "vram_gb": 2,
+      "tps": 0,
+      "quality": 0,
+      "ctx": "unknown",
+      "license": "unverified (no explicit license field on the HF card)",
+      "fits_vram": true,
+      "frontier": false,
+      "primary_use": "—",
+      "note": "Sourced this window (2026-12-24). All published numbers (GPQA-D 87.4, SWE-Bench Verified 63.6, HLE 17.8, Agent-IF-Oneday 67.5 — coding-shaped, 0% weight here) trace only to Nanbeige LLM Lab's own model card and arXiv preprint — no independent eval, and zero multilingual/Spanish/Catalan data anywhere. Not sourceable per the honesty rules: no multilingual coverage at all against the 25%-weighted axis. The lab's own card says a successor (Nanbeige4.5) is already in training."
     },
     {
       "id": "qwen3-4b-2507",
@@ -312,8 +454,8 @@
       "license": "Gemma",
       "fits_vram": true,
       "frontier": true,
-      "primary_use": "Incumbent workhorse — transcripts, documents, deep agentic, EN↔ES↔CA",
-      "note": "Still the standout 16 GB-class model as of late November 2026. Tie with Qwen 3.6 35B-A3B persists through twelve consecutive runs. Mistral Large 4's 'Ecosystem Open-Weight License' reseller/MaaS-hosting carve-out is now independently confirmed (secondary coverage, exact clause wording still unread) — doesn't change the hardware verdict, still 1.8-3.9x over the ~144 GB combined budget. Nemotron 3.5 Bolt still has zero Spanish/Catalan benchmark data anywhere, including NVIDIA's own technical report for the related E4B checkpoint. Two new entrants sourced and dropped this window: Hermes 4.3 36B (English-only per its own HF model card — disqualified outright by the 25%-weighted multilingual axis) and Tencent Hy4 Flash (220B/12B active, Q4_K_M ~157 GB — oversized). Qwen4-Max launched closed-weight 2026-11-16, not eligible. GLM-5.3-Flash, Nemotron 3 Super, Qwen3.8-Flash-Next, Nemotron 3.5 Lightning, GLM-5.2/5.3, Kimi K3 (and K3.1 Pro), DeepSeek V4 Pro, DeepSeek V4.1 Flash, Nemotron 3 Ultra, Muse Spark Open, Ripple-65B Preview stay confirmed NO-GOs."
+      "primary_use": "Incumbent workhorse — transcripts, documents, deep agentic, EN/ES/CA",
+      "note": "Still the standout 16 GB-class model as of 2026-12-24. Tie with Qwen 3.6 35B-A3B persists through fourteen consecutive runs. This window's one genuinely new real entrant, Muse Glimmer 1.5 (Meta, dense 30B, Apache 2.0, shipped 2026-12-18), was sourced and dropped — not a tie-break (see muse-glimmer-15 entry): its smallest usable quant (15.7 GB) leaves zero KV-cache headroom alongside the always-on Tier A model, dense architecture with no transferable tok/s figure on comparable hardware, and no Spanish/Catalan benchmark data. Qwen4-35B-A3B's community LoRA fix (see that entry) trims German-only language mixing and doesn't touch the oversized-footprint disqualifier. Mistral Large 4's licence carve-out and Nemotron 3.5 Bolt's still-absent Spanish/Catalan data carry forward unchanged — neither moves the verdict. Hermes 4.3 36B, Hy4 Flash, GLM-5.3-Flash, Nemotron 3 Super, Qwen3.8-Flash-Next, Nemotron 3.5 Lightning, GLM-5.2/5.3, Kimi K3 (and K3.1 Pro), DeepSeek V4 Pro, DeepSeek V4.1 Flash, Nemotron 3 Ultra, Muse Spark Open, Ripple-65B Preview stay confirmed NO-GOs."
     },
     {
       "id": "qwen36-35b-a3b",
@@ -331,7 +473,43 @@
       "fits_vram": true,
       "frontier": true,
       "primary_use": "Tied with Gemma 4 26B MoE — agentic, long-doc, 201-language multilingual",
-      "note": "Released 2026-04-16; still the newest locally-runnable Apache-2.0 MoE at this VRAM class as of late November 2026. Composite within ~1% of Gemma 4 26B → tie stands."
+      "note": "Released 2026-04-16; still the newest locally-runnable Apache-2.0 MoE at this VRAM class as of 2026-12-24. Composite within ~1% of Gemma 4 26B — tie stands, now for the fourteenth consecutive run."
+    },
+    {
+      "id": "qwen4-35b-a3b",
+      "name": "Qwen4-35B-A3B",
+      "family": "Qwen",
+      "tier": "C",
+      "params": "~56.8B stored / ~3B active (MoE)",
+      "arch": "MoE",
+      "quant": "Q4_K_M (est. 35-37 GB)",
+      "vram_gb": 36,
+      "tps": 0,
+      "quality": 0,
+      "ctx": "1M native",
+      "license": "Apache 2.0",
+      "fits_vram": false,
+      "frontier": false,
+      "primary_use": "—",
+      "note": "Shipped 2026-12-03/04, sourced on 2026-12-10 as the one genuinely new agentic_heavy-class entrant. Sourced and dropped: (1) ~56.8B stored parameters vs Qwen 3.6 35B-A3B's ~35.9B — GGUF Q4_K_M estimates run 35-37 GB against Gemma 4 26B's 13.4 GB fully GPU-resident, needing heavy CPU offload on this 16 GB card; (2) a reported mixed-language token-insertion bug with no confirmed Spanish or Catalan coverage anywhere in its model card — directly threatens the 25%-weighted multilingual axis; (3) its only published benchmarks are coding-shaped (DeepSWE v1.1, Terminal-Bench, FrontierCode — 0% weight here) and it is reported extremely verbose (avg ~205K output tokens/task incl. ~160K reasoning), a latency concern even for the deep lane. This window (2026-12-24): a community LoRA adapter (~18 MB, announced 2026-12-04) cuts German-only language-mixing 71% to 40% — no Spanish/Catalan mixing data exists anywhere, and the LoRA addresses output quality, not the oversized Q4_K_M footprint that already disqualifies this model. Not a tie-break."
+    },
+    {
+      "id": "muse-glimmer-15",
+      "name": "Muse Glimmer 1.5",
+      "family": "Muse (Meta)",
+      "tier": "C",
+      "params": "30B dense",
+      "arch": "dense multimodal",
+      "quant": "Q4_K_M (17.3 GB) / Unsloth UD-Q4_K_XL (15.7 GB)",
+      "vram_gb": 15.7,
+      "tps": 0,
+      "quality": 0,
+      "ctx": "unknown",
+      "license": "Apache 2.0",
+      "fits_vram": false,
+      "frontier": false,
+      "primary_use": "—",
+      "note": "Shipped 2026-12-18, sourced this window. Standard Q4_K_M GGUF is 17.3 GB — doesn't fit 16 GB alone; Unsloth's smallest dynamic quant (UD-Q4_K_XL, 15.7 GB) fits but leaves zero headroom for KV cache or the always-on Tier A model this box runs concurrently. Dense (not MoE) architecture with no transferable tok/s figure — the one GPU number found (271.8-372.6 tok/s INT4) is on an RTX 5090, ~4x this box's memory bandwidth. Meta cites '100+ languages' in training data with no Spanish/Catalan breakout. Sourced and dropped, not scored."
     },
     {
       "id": "hermes43-36b",
@@ -421,7 +599,7 @@
       "fits_vram": false,
       "frontier": false,
       "primary_use": "—",
-      "note": "New this window (early Nov 2026) — a Qwen3.8-27B fine-tune targeting reduced political-topic refusal rate (22%→0.9% on Nous's own eval); general capability (Hermes Bench) unchanged within noise (65.77→65.60). No quality-axis improvement over the already-dominated base Qwen3.8-27B (dense, loses the decode-speed race to the tier-B MoE leaders by ~3-4x). Not actionable."
+      "note": "New this window (early Nov 2026) — a Qwen3.8-27B fine-tune targeting reduced political-topic refusal rate (22% to 0.9% on Nous's own eval); general capability (Hermes Bench) unchanged within noise (65.77 to 65.60). No quality-axis improvement over the already-dominated base Qwen3.8-27B (dense, loses the decode-speed race to the tier-B MoE leaders by ~3-4x). Not actionable."
     },
     {
       "id": "muse-spark-open",
@@ -637,7 +815,7 @@
       "fits_vram": false,
       "frontier": false,
       "primary_use": "—",
-      "note": "Dominated by Gemma 4 26B MoE: same family, higher quality, ~6× faster decode thanks to MoE."
+      "note": "Dominated by Gemma 4 26B MoE: same family, higher quality, ~6x faster decode thanks to MoE."
     },
     {
       "id": "qwen35-35b-moe",
@@ -826,13 +1004,13 @@
       "name": "Parakeet Ultra (Mac ANE)",
       "params": "0.6B",
       "vram_gb": 2,
-      "rtfx": "126.7× measured (M-series ANE, test-clean) — parity with v3",
+      "rtfx": "126.7x measured (M-series ANE, test-clean) — parity with v3",
       "languages": "25 incl. EN/ES (same as v3)",
       "translate": false,
       "license": "NVIDIA-derivative (exact terms unverified) / MIT (FluidAudio runtime)",
       "role": "current",
       "tagline": "Live incumbent since 2026-10-02 (#640) — no transcribe upgrade found this window",
-      "note": "No change this window to the live incumbent. FluidAudio's newest release is v0.18.4 (19 Nov 2026); through it, Parakeet TDT's vocabulary path remains the same post-hoc swap-only CTC rescorer disproven locally (#401) — confirmed directly against the dated GitHub releases list, not inferred. See the new nemotron-asr-streaming entry below for the one genuinely new development this window, on a different architecture."
+      "note": "No change this window (re-confirmed 2026-12-24). No FluidAudio release past v0.18.4 (19 Nov 2026) could be confirmed; FluidAudio's own current docs (docs.fluidinference.com/asr/custom-vocabulary) still describe Parakeet TDT's custom-vocabulary path as 'batch mode only... CTC-based' — the same post-hoc swap-only rescorer disproven locally (#401), not decode-time biasing. Re-open trigger not met. See the nemotron-asr-streaming entry below — still the one dated, unmeasured lead on a different architecture — and the new transcribepsy2 entry, sourced but unverified."
     },
     {
       "id": "canary-1b-v2",
@@ -840,12 +1018,12 @@
       "params": "1B (FastConformer encoder + Transformer decoder)",
       "vram_gb": 2.2,
       "rtfx": "8.3 median measured locally (Mac Mini M4 ANE, #920/PR #990, 2026-11-07)",
-      "languages": "25 European incl. EN/ES (transcribe); EN ↔ 24 European incl. ES (translate)",
+      "languages": "25 European incl. EN/ES (transcribe); EN / 24 European incl. ES (translate)",
       "translate": true,
       "license": "CC-BY-4.0",
       "role": "tested-no-swap",
       "tagline": "Pre-flight tested 2026-11-07 (#920/PR #990) — beats whisper_translate, loses to two-stage, no swap",
-      "note": "No change this window. No spontaneous/dictation-style benchmark data has appeared anywhere (model card or community) since 2026-11-12 — only read/fluent FLEURS-style speech has been measured. The §9 open item (dictation testing, and the 16-clip sample size vs. the two-stage default) stands unresolved. See report §7.2."
+      "note": "No change this window. No spontaneous/dictation-style benchmark data has appeared anywhere (model card or community) since 2026-11-12 — only read/fluent FLEURS-style speech has been measured. The 2026-12-10 run found FluidAudio's own Canary-translation CoreML model card documents a hard ≤15s decode window with token-instability across window seams on longer audio — this window (2026-12-24) found no fix or update to that limitation. NVIDIA's own roadmap guidance (an NVIDIA Perspectives FAQ, dated pre-window) describes a separate Nemotron 3.5 ASR + Riva Translate 1.6B NMT stack for streaming translation beyond 30 languages, reserving Canary-1b-v2 for single-model *batch* translation — pre-existing architecture guidance, not a new release, doesn't change the verdict. A preprint (RosettaSpeech, arXiv 2511.20974) reports a strong 29.86 ASR-BLEU on CVSS-C Spanish-to-English for a different zero-shot speech-to-speech architecture, but publishes no code/weights link — unconfirmed as open-weight, not sourceable yet. The §9 open item (dictation testing, and the 16-clip sample size vs. the two-stage default) stands unresolved. See report §7.2."
     },
     {
       "id": "nemotron-unified-asr",
@@ -865,7 +1043,7 @@
       "name": "NVIDIA Nemotron 3.5 Transcribe Lite",
       "params": "0.6B-class (ASR encoder + CTC timestamp head, no LLM decoder)",
       "vram_gb": 1.5,
-      "rtfx": "~540× est. (FluidAudio's own benchmark: a 49.5-min meeting in ~5.5s on an M5 Pro)",
+      "rtfx": "~540x est. (FluidAudio's own benchmark: a 49.5-min meeting in ~5.5s on an M5 Pro)",
       "languages": "unclear — inherits from Nemotron 3.5 Transcribe's lineage but Spanish coverage is not independently confirmed for this lite variant",
       "translate": false,
       "license": "OpenMDW-1.1 (tentative)",
@@ -878,26 +1056,52 @@
       "name": "NVIDIA Nemotron 3.5 ASR Streaming 0.6B (StreamingNemotronMultilingualAsrManager)",
       "params": "0.6B",
       "vram_gb": 2,
-      "rtfx": "TBD (domain) — LibriSpeech WER 19.77%→18.68% with biasing enabled per FluidAudio's own PR benchmark",
+      "rtfx": "TBD (domain) — LibriSpeech WER 19.77% to 18.68% with biasing enabled per FluidAudio's own PR benchmark",
       "languages": "40 locales incl. EN/ES (19 'transcription-ready')",
       "translate": false,
       "license": "OpenMDW-1.1",
       "role": "watch",
       "tagline": "PRIORITY WATCH — decode-time, insertion-capable vocabulary biasing confirmed shipped 2026-09-10, untested locally",
-      "note": "UPGRADED PRIORITY this window following direct verification against github.com/FluidInference/FluidAudio: PR #866 ('feat(asr/nemotron): decode-time custom vocabulary biasing, no CTC head required') merged 2026-08-19, shipped in release v0.15.7 (2026-09-10). This is genuine decode-time shallow-fusion biasing for this exact model's streaming ASR path — distinct from, and more capable than, Parakeet TDT's post-hoc CTC rescorer (#401), because it can INSERT a vocabulary term the decoder would otherwise drop, not just swap an emitted word for one. The PR's own reviewer notes confirm Parakeet's sliding-window CTC path is untouched by this change. Measured generically (Earnings22-kws keyword recall 39.3%→59.7%, LibriSpeech WER 19.77%→18.68%) but NEVER tested against this project's own 'Claude Code'/'YOLO' jargon corpus. Per local-findings.md's re-open-trigger contract, this satisfies the clause for 'an alternative Parakeet checkpoint/architecture exposing such a hook' — but the contract also requires re-measurement on the same corpus before any verdict upgrade, which has not happened. Verdict stays `watch`, not `upgrade`; the concrete next step is a local pre-flight test, the same pattern #920/PR #990 followed for Canary-1b-v2."
+      "note": "PRIORITY WATCH, unchanged this window. PR #866 ('feat(asr/nemotron): decode-time custom vocabulary biasing, no CTC head required') merged 2026-08-19, shipped in release v0.15.7 (2026-09-10) — genuine decode-time shallow-fusion biasing for this exact model's streaming ASR path, distinct from, and more capable than, Parakeet TDT's post-hoc CTC rescorer (#401), because it can INSERT a vocabulary term the decoder would otherwise drop, not just swap an emitted word for one. Measured generically (Earnings22-kws keyword recall 39.3% to 59.7%, LibriSpeech WER 19.77% to 18.68%) but STILL NEVER tested against this project's own 'Claude Code'/'YOLO' jargon corpus as of 2026-12-24 — the concrete next step remains a local pre-flight test, the same pattern #920/PR #990 followed for Canary-1b-v2. The hosted-endpoint caveat (an NVIDIA developer-forum thread, Aug 2026, reporting the *hosted* multilingual NIM endpoint hardcoded to English) remains unresolved either way this window — NVIDIA's own NIM docs confirm a multilingual selector tag exists (`NIM_TAGS_SELECTOR=\"name=nemotron-asr-streaming,type=multi\"`), suggesting a config issue rather than a model defect, but this concerns the hosted endpoint, not FluidAudio's on-device build (the actual integration path), so it doesn't change the verdict."
     },
     {
       "id": "cohere-transcribe",
       "name": "Cohere Transcribe (2B)",
       "params": "2B",
       "vram_gb": 2,
-      "rtfx": "HF Open ASR Leaderboard (2026-10-09 snapshot, no update found this window): ~5.77% avg WER (generic, not domain-specific)",
+      "rtfx": "HF Open ASR Leaderboard (2026-10-09 snapshot): ~5.77% avg WER (generic, not domain-specific)",
       "languages": "14 incl. EN/ES",
       "translate": false,
       "license": "Apache 2.0",
+      "role": "dropped",
+      "tagline": "Superseded 2026-12-07 by Cohere Transcribe 2 (see that entry)",
+      "note": "Open-sourced by Cohere in March 2026, FluidAudio-integrated since v0.14.0 (2026-04-23). Formally succeeded 2026-12-07 by Cohere Transcribe 2 (2B) + a new 450M Nano variant — WER improved from ~5.77% to ~4.39% on the HF Open ASR Leaderboard's public English sets. Retained for historical completeness."
+    },
+    {
+      "id": "cohere-transcribe-2",
+      "name": "Cohere Transcribe 2 (2B) + Nano (450M)",
+      "params": "2B (450M Nano variant)",
+      "vram_gb": 2,
+      "rtfx": "n/a — ~4.39% avg WER on 7 public English sets (HF Open ASR Leaderboard); claims #1 open-weight + #1 Far-Field ASR Leaderboard",
+      "languages": "14 incl. EN/ES (same as predecessor; no per-language breakout)",
+      "translate": false,
+      "license": "Apache 2.0 (open weights; a separate managed API/\"Model Vault\" option also exists)",
       "role": "watch",
-      "tagline": "Unchanged — still untested on this project's domain corpus",
-      "note": "No change this window. Open-sourced by Cohere in March 2026, FluidAudio-integrated since v0.14.0 (2026-04-23). The HF Open ASR Leaderboard added two private accent test sets (Egyptian/Nigerian English, 2026-11-06) with no change to the default average metric and no Spanish-specific update. No domain-specific measurement exists for this model."
+      "tagline": "Supersedes Cohere Transcribe, still untested on this project's domain corpus",
+      "note": "Released 2026-12-07, sourced 2026-12-10. WER improved from the predecessor's ~5.77% to ~4.39% on 7 public English test sets. Same 14-language coverage (incl. Spanish per vendor, no per-language breakout) and no jargon/wake-phrase data exists for either variant. This window (2026-12-24) found a caution flag for the *predecessor*: an independent (small-sample, 5-file) code-switched EN/ES test found original Cohere Transcribe scored worse than Whisper-large-v3 on Spanish content (19.6% vs 12.4% WER) — not a disproof of v2, but it undercuts the 'Cohere is a serious ES candidate' framing. Stays watch."
+    },
+    {
+      "id": "transcribepsy2",
+      "name": "TranscribePsy2 (Tether AI Research)",
+      "params": "627M (0.6B) + 250M EU-subset variant",
+      "vram_gb": 1.5,
+      "rtfx": "n/a — vendor claims best on all 25 Open ASR Leaderboard European-language test sets vs Parakeet-TDT-0.6B-v3",
+      "languages": "25 European incl. EN/ES",
+      "translate": false,
+      "license": "\"Apache 2.0 for research and educational purposes\" — commercial terms unclear",
+      "role": "watch",
+      "tagline": "New this window (2026-12-24) — vendor-self-reported, no formal leaderboard submission, licence unclear",
+      "note": "Released ~2026-12 per tech press, sourced this window. Claims to beat Parakeet-TDT-0.6B-v3 on all 25 Open ASR Leaderboard European-language sets, but the claim has not landed as a formal leaderboard submission and the licence phrasing leaves commercial use ambiguous. No jargon/wake-phrase or Spanish-specific breakout. Sourced, not actionable."
     },
     {
       "id": "salesforce-sov-transcribe-1",
@@ -910,7 +1114,7 @@
       "license": "Apache 2.0",
       "role": "watch",
       "tagline": "New this window (2026-11-12) — sourced, untested, likely oversized at BF16",
-      "note": "New entrant, sourced 2026-11-12 via this run's sweep. ~53 GB BF16 — needs a memory-budget check against this project's hosts (Mac Mini ANE has no BF16 path; tower's 16 GB VRAM would need heavy CPU offload) before it is even a plausible candidate. No Spanish-only or jargon/wake-phrase data exists. Watch only."
+      "note": "New entrant, sourced 2026-11-12 via this run's sweep. ~53 GB BF16 — needs a memory-budget check against this project's hosts (Mac Mini ANE has no BF16 path; the Windows host's 16 GB VRAM would need heavy CPU offload) before it is even a plausible candidate. No Spanish-only or jargon/wake-phrase data exists. Watch only."
     },
     {
       "id": "reson8-rumble-2-flash",
@@ -943,13 +1147,13 @@
       "name": "Parakeet TDT v3 (Mac ANE)",
       "params": "0.6B",
       "vram_gb": 2,
-      "rtfx": "128.6× measured (ANE, fleet benchmark #343)",
+      "rtfx": "128.6x measured (ANE, fleet benchmark #343)",
       "languages": "25 incl. EN/ES",
       "translate": false,
       "license": "NVIDIA (weights) / MIT (FluidAudio runtime)",
       "role": "dropped",
       "tagline": "Superseded 2026-10-02 (#640) — Ultra is now the incumbent",
-      "note": "Was the incumbent 2026-07-22 through 2026-10-02 (#350 → #640). Dominated on generic accuracy by its own Ultra successor and formally replaced in config/models.yaml. Retained here for historical completeness."
+      "note": "Was the incumbent 2026-07-22 through 2026-10-02 (#350 to #640). Dominated on generic accuracy by its own Ultra successor and formally replaced in config/models.yaml. Retained here for historical completeness."
     },
     {
       "id": "granite-speech-5-turbo-ctc",
@@ -969,7 +1173,7 @@
       "name": "Whisper Large v3 Turbo (failover)",
       "params": "809M",
       "vram_gb": 1.6,
-      "rtfx": "40x tower / 19.3x gaming (measured, boosted)",
+      "rtfx": "40x Windows host / 19.3x gaming (measured, boosted)",
       "languages": "EN, ES + 97 others",
       "translate": false,
       "license": "MIT",
@@ -1026,7 +1230,7 @@
       "translate": true,
       "license": "MIT",
       "role": "alt",
-      "tagline": "Use for ES → EN single-pass translation",
+      "tagline": "Use for ES to EN single-pass translation",
       "note": "Higher accuracy than Turbo and supports task=translate. Fallback for workload G when the LLM slot is busy. Canary-1b-v2 is a purpose-built alternative to this architecture — a comparison is one of the open items in §7.2/§9."
     },
     {
@@ -1061,7 +1265,7 @@
       "id": "single",
       "label": "Architecture (i) — Single-model (repurposed ASR decoder)",
       "headline": "faster-whisper Large v3 with task=translate",
-      "pros": "Simplest pipeline, ~2 GB VRAM, ~30× realtime, single pass",
+      "pros": "Simplest pipeline, ~2 GB VRAM, ~30x realtime, single pass",
       "cons": "Literal English output. No style polish, no summarization, occasional idiom loss.",
       "verdict": "Fallback when LLM slot is occupied",
       "primary": false
@@ -1069,7 +1273,7 @@
     {
       "id": "two-stage",
       "label": "Architecture (ii) — Two-stage",
-      "headline": "faster-whisper Turbo (ES) → Gemma 4 26B MoE (translate + polish + disfluency)",
+      "headline": "faster-whisper Turbo (ES) to Gemma 4 26B MoE (translate + polish + disfluency)",
       "pros": "Higher quality, context-aware translation, polishing + filler removal in same LLM call. Catalan extension comes free.",
       "cons": "~15 GB VRAM total — fast-lane model drops out for batches.",
       "verdict": "Default for batch audio translation",
@@ -1078,9 +1282,9 @@
     {
       "id": "canary-single",
       "label": "Architecture (iii) — Canary-1b-v2 native speech translation",
-      "headline": "NVIDIA Canary-1b-v2 via FluidAudio ANE: direct ES audio → EN text, one model, one pass",
-      "pros": "Purpose-built speech translator (not a repurposed ASR decoder) with pause-aligned long-form decoding; runs on the exact Mac Mini ANE infrastructure already serving the transcribe role; CC-BY-4.0; EN ↔ 24 languages incl. ES; locally measured 7x faster than whisper_translate with higher reliability (#920/PR #990).",
-      "cons": "Loses to the two-stage default on BLEU (25.4 vs 32.6, measured on 16 FLEURS clips); no hub-side server exists yet; not tested on spontaneous dictation (only read FLEURS speech so far — still true as of this run).",
+      "headline": "NVIDIA Canary-1b-v2 via FluidAudio ANE: direct ES audio to EN text, one model, one pass",
+      "pros": "Purpose-built speech translator (not a repurposed ASR decoder) with pause-aligned long-form decoding; runs on the exact Mac Mini ANE infrastructure already serving the transcribe role; CC-BY-4.0; EN / 24 languages incl. ES; locally measured 7x faster than whisper_translate with higher reliability (#920/PR #990).",
+      "cons": "Loses to the two-stage default on BLEU (25.4 vs 32.6, measured on 16 FLEURS clips); no hub-side server exists yet; a hard ≤15s decode window with seam instability on longer audio (confirmed via FluidAudio's own CoreML model card, 2026-12-10) reinforces the known long-form chunking weakness; not tested on spontaneous dictation (only read FLEURS speech so far — still true as of this run).",
       "verdict": "Tested locally 2026-11-07 (#920/PR #990) — beats whisper_translate but not the two-stage default; no swap planned. See docs/frontier/local-findings.md",
       "primary": false
     }
@@ -1095,7 +1299,7 @@
       "id": "two-lanes",
       "label": "Recipe 1 — Two lanes",
       "summary": "Qwen 3.5 4B (GPU ~3 GB) + Gemma 4 26B MoE (GPU ~14 GB).",
-      "note": "Both at full speed. Total ~17 GB — minor shared-memory spill, handled gracefully on Blackwell. Tower GPU is exclusively agentic since the 2026-07-22 audio placement move (#343)."
+      "note": "Both at full speed. Total ~17 GB — minor shared-memory spill, handled gracefully on Blackwell. The Windows host GPU is exclusively agentic since the 2026-07-22 audio placement move (#343)."
     },
     {
       "id": "qwen36-stack",
@@ -1120,27 +1324,35 @@
     {
       "tier": "A",
       "model_id": "qwen35-4b",
-      "why": "Best small agentic model on this hardware as of late November 2026 — and still the incumbent. Hybrid DeltaNet + sparse MoE, 262k native ctx, 201 languages, Apache 2.0. No 4B-class challenger has shipped as open weights (Qwen4-Max launched closed-weight this window)."
+      "why": "Best small agentic model on this hardware as of 2026-12-24 — and still the incumbent. Hybrid DeltaNet + sparse MoE, 262k native ctx, 201 languages, Apache 2.0. Alibaba's Dec 2026 Qwen4 launch shipped only the 35B-A3B tier; Nanbeige4.2-3B was sourced and dropped (vendor-only benchmarks, zero multilingual data); no 4B-class open-weight challenger exists yet."
     },
     {
       "tier": "B",
       "model_id": "gemma4-26b-moe",
-      "why": "99 t/s, full 256k context, Google-grade multilingual including Catalan. Tie with Qwen 3.6 35B-A3B persists through twelve consecutive runs — keep Gemma as default on Catalan track record; switch to Qwen 3.6 if you need pure Apache 2.0. Both MoE leaders beat every new entrant surveyed to date on verified/fitting speed, including Mistral Large 4, Muse Spark Open, Nemotron 3.5 Bolt, Kimi K3.1 Pro, Ripple-65B Preview, and this window's Hermes 4.3 36B / Hy4 Flash."
+      "why": "99 t/s, full 256k context, Google-grade multilingual including Catalan. Tie with Qwen 3.6 35B-A3B persists through fourteen consecutive runs — keep Gemma as default on Catalan track record; switch to Qwen 3.6 if you need pure Apache 2.0. Both MoE leaders beat every new entrant surveyed to date on verified/fitting speed, including Mistral Large 4, Muse Spark Open, Nemotron 3.5 Bolt, Kimi K3.1 Pro, Ripple-65B Preview, Hermes 4.3 36B, Hy4 Flash, Qwen4-35B-A3B, and this window's Muse Glimmer 1.5."
     },
     {
       "tier": "C",
       "model_id": "qwen3-32b",
-      "why": "BFCL leader at 75.7%. ~10 t/s with mild CPU spill — reserve for batch quality runs where correctness > latency. Still beats every other Tier C entrant evaluated to date on verified speed, including this window's three new entrants."
+      "why": "BFCL leader at 75.7%. ~10 t/s with mild CPU spill — reserve for batch quality runs where correctness > latency. Still beats every other Tier C entrant evaluated to date on verified speed."
     }
   ],
   "shortlist": {
+    "image_generation": {
+      "current": "flux2-klein-4b (default) + flux1-dev (counts, 4K)",
+      "current_id": "flux2_klein",
+      "recommended": "FLUX 3 Image Klein",
+      "recommended_id": null,
+      "recommended_action": "watch",
+      "reason": "Ahead of both incumbents by about 200 Elo on published preference scores and fits 16 GB; not yet benchmarked here, which waits on the owner's OK to download it. This window downgrades confidence in that Elo gap — it isn't on Artificial Analysis's live open-weights board and traces to the vendor's own evaluation — though ComfyUI's version blocker (needed v0.41.0+) has now cleared with the stable v0.47.1 release."
+    },
     "agentic_light": {
       "current": "qwen3.5-4b-nothink",
       "current_id": "qwen35_4b_nothink",
       "recommended": "qwen3.5-4b-nothink",
       "recommended_id": "qwen35_4b_nothink",
       "recommended_action": "keep",
-      "reason": "Incumbent (model swapped in 2026-05-10; role pointer moved to this no-think alias 2026-08-12 via #489, same underlying weights) is still the Tier A Pareto pick: ~110 t/s, ~3 GB, 262k native ctx, 201 languages, Apache 2.0. Qwen4-Max launched 2026-11-16 but is API-only/closed-weight — no shippable 4B-class challenger this window."
+      "reason": "Incumbent (model swapped in 2026-05-10; role pointer moved to this no-think alias 2026-08-12 via #489, same underlying weights) is still the Tier A Pareto pick: ~110 t/s, ~3 GB, 262k native ctx, 201 languages, Apache 2.0. Alibaba shipped Qwen4-35B-A3B open-weight 2026-12-03/04, but no smaller open-weight Qwen4 tier exists yet. Nanbeige4.2-3B was sourced this window and dropped — vendor-only benchmarks, zero multilingual/Catalan data. Still no shippable 4B-class challenger."
     },
     "agentic_heavy": {
       "current": "gemma4-26b-a4b-it",
@@ -1148,7 +1360,7 @@
       "recommended": "gemma4-26b-a4b-it",
       "recommended_id": "gemma4_26b",
       "recommended_action": "keep",
-      "reason": "Incumbent and Tier B top pick; tie (≤3%) with Qwen 3.6 35B-A3B persists through twelve consecutive runs. This window independently confirmed Mistral Large 4's license carve-out (reseller/MaaS hosting excluded) without changing the hardware-fit verdict (still 1.8-3.9x over budget), and sourced two new entrants — Hermes 4.3 36B (English-only per its own model card, disqualified on the multilingual axis) and Hy4 Flash (220B/12B active, oversized) — both dropped. Not recommended without a local test."
+      "reason": "Incumbent and Tier B top pick; tie (≤3%) with Qwen 3.6 35B-A3B persists through fourteen consecutive runs. This window's one new real entrant, Muse Glimmer 1.5 (Meta, dense 30B, Apache 2.0, shipped 2026-12-18), was sourced and dropped: smallest usable quant (15.7 GB) leaves no KV-cache headroom alongside the always-on Tier A model, dense architecture with no transferable tok/s figure, and no Spanish/Catalan benchmark data. A community LoRA for Qwen4-35B-A3B trims German-only language mixing but doesn't touch its oversized-footprint disqualifier. Not recommended without a local test."
     },
     "audio_transcribe": {
       "current": "parakeet-ultra (mac ANE) + whisper fallback",
@@ -1156,7 +1368,7 @@
       "recommended": "parakeet-ultra (mac ANE) + whisper fallback",
       "recommended_id": "parakeet",
       "recommended_action": "watch",
-      "reason": "No swap — Parakeet Ultra's own vocabulary path is confirmed unchanged (swap-only CTC rescoring) through FluidAudio's newest release, v0.18.4 (19 Nov). But this window verified a genuinely new, dated fact: FluidAudio's Nemotron ASR Streaming Multilingual path gained real decode-time, insertion-capable vocabulary biasing on 2026-08-19 (PR #866, shipped v0.15.7, 2026-09-10) — satisfying the literal second clause of issue #401's re-open trigger ('an alternative Parakeet checkpoint/architecture exposing such a hook'). That contract also requires re-measurement against this project's own jargon corpus before any verdict upgrade, which has not happened — so the verdict moves from last run's `keep` to `watch`, naming a specific, testable next step rather than generic untested alternatives. See docs/frontier/local-findings.md and report §7.1/§9."
+      "reason": "No swap — Parakeet Ultra's own vocabulary path is confirmed unchanged (swap-only CTC rescoring); FluidAudio's own current docs still describe it as batch-mode CTC, and no release past v0.18.4 (19 Nov) could be confirmed this window. Nemotron ASR Streaming Multilingual's decode-time, insertion-capable vocabulary biasing (shipped 2026-09-10, PR #866) remains the one dated, testable lead — still never run against this project's own jargon corpus. The hosted multilingual NIM endpoint caveat (Aug 2026 forum report) remains unresolved either way — doesn't change the verdict (FluidAudio's on-device build is the integration path, not the hosted endpoint). New entrant TranscribePsy2 (Tether AI Research, ~2026-12) claims to beat Parakeet Ultra on the Open ASR Leaderboard's European sets but is vendor-self-reported, with no formal leaderboard submission and an unclear commercial licence — sourced, not actionable. See docs/frontier/local-findings.md and report §7.1/§9."
     },
     "audio_translate": {
       "current": "whisper-medium",
@@ -1164,7 +1376,7 @@
       "recommended": "whisper-medium (no swap)",
       "recommended_id": "whisper_translate",
       "recommended_action": "watch",
-      "reason": "No change this window. The local pre-flight test (issue #920, PR #990, merged 2026-11-07) still stands: Canary-1b-v2 beats whisper_translate on speed/reliability but loses to the two-stage default (whisper -> gemma4_26b, 32.6 BLEU) on quality. No spontaneous-dictation benchmark data has appeared anywhere since. No hub-side Canary server exists and none is planned. See docs/frontier/local-findings.md for the full disproof record."
+      "reason": "No change this window. The local pre-flight test (issue #920, PR #990, merged 2026-11-07) still stands: Canary-1b-v2 beats whisper_translate on speed/reliability but loses to the two-stage default (whisper -> gemma4_26b, 32.6 BLEU) on quality. No new Canary benchmark data or FluidAudio fix for the <=15s decode-window/seam-instability issue appeared this window. A preprint (RosettaSpeech) reports strong ES->EN BLEU for a different architecture but publishes no code/weights — not sourceable yet. No hub-side Canary server exists and none is planned. See docs/frontier/local-findings.md for the full disproof record."
     }
   }
 }
@@ -1316,12 +1528,12 @@ function App() {
   return (
     <div style={styles.page}>
       <div style={styles.container}>
-        <div style={styles.eyebrow}>Roberto · Local Inference Stack · v.{DATA.run_date}</div>
+        <div style={styles.eyebrow}>Local Inference Stack · v.{DATA.run_date}</div>
         <h1 style={styles.h1}>The Efficient Frontier of Local AI</h1>
         <p style={styles.sub}>
           A hardware- and workload-specific Pareto frontier for the {DATA.hardware.gpu} + {DATA.hardware.ram_gb} GB DDR5 workstation.
-          Optimized for OpenClaw agentic work, transcript polishing, document processing, EN↔ES↔CA translation,
-          and audio (transcription EN/ES + audio translation ES → EN).
+          Optimized for OpenClaw agentic work, transcript polishing, document processing, EN/ES/CA translation,
+          and audio (transcription EN/ES + audio translation ES to EN).
           <em> Coding workloads excluded by design.</em>
         </p>
 
@@ -1331,6 +1543,34 @@ function App() {
           <span style={styles.metaItem}><span style={styles.metaLabel}>CPU</span>{DATA.hardware.cpu}</span>
           <span style={styles.metaItem}><span style={styles.metaLabel}>RAM</span>{DATA.hardware.ram_gb} GB DDR5</span>
           <span style={styles.metaItem}><span style={styles.metaLabel}>MODELS</span>{filtered.length} of {MODELS.length}</span>
+        </div>
+
+        <h2 style={styles.sectionH2}>Image Generation</h2>
+        <div style={styles.sectionRule} />
+        <p style={{ fontSize: '14px', lineHeight: 1.6, opacity: 0.85, marginBottom: '12px', maxWidth: '760px' }}>
+          Open-weight text-to-image models against the two FLUX incumbents on the same card, judged on published
+          preference scores, text rendering, counting, 16:9 high resolution and seconds per image.
+          Verdict: <strong>{DATA.shortlist.image_generation.recommended_action}</strong>. {DATA.shortlist.image_generation.reason}
+        </p>
+        <div style={{ overflowX: 'auto', marginBottom: '28px' }}>
+          <table style={{ borderCollapse: 'collapse', fontSize: '12px', width: '100%', background: '#FBF7EE' }}>
+            <thead>
+              <tr>
+                {['model', 'files GB', 'speed on 16 GB', 'Elo', 'license', 'outcome'].map(h => (
+                  <th key={h} style={{ textAlign: 'left', padding: '6px 8px', borderBottom: '1.5px solid #1A2332' }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {DATA.image_models.map(m => (
+                <tr key={m.name}>
+                  {[m.name, m.files_gb, m.speed || 'not checked', m.elo, m.license, m.outcome].map((v, i) => (
+                    <td key={i} style={{ padding: '6px 8px', borderBottom: '1px solid #1A233222', verticalAlign: 'top' }}>{v}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
         <div style={styles.controls}>
@@ -1366,13 +1606,13 @@ function App() {
                 type="number" dataKey="tps" name="tokens/sec" domain={[0, 130]}
                 tick={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fill: '#1A2332' }}
                 stroke="#1A2332"
-                label={{ value: '→ tokens / second (single-stream, RTX 5060 Ti)', position: 'bottom', offset: 20, style: { fontSize: 13, fill: '#1A2332', fontStyle: 'italic' } }}
+                label={{ value: ' to  tokens / second (single-stream, RTX 5060 Ti)', position: 'bottom', offset: 20, style: { fontSize: 13, fill: '#1A2332', fontStyle: 'italic' } }}
               />
               <YAxis
                 type="number" dataKey="quality" name="quality" domain={[40, 95]}
                 tick={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fill: '#1A2332' }}
                 stroke="#1A2332"
-                label={{ value: '↑ composite quality (non-coding)', angle: -90, position: 'insideLeft', offset: 0, style: { fontSize: 13, fill: '#1A2332', fontStyle: 'italic', textAnchor: 'middle' } }}
+                label={{ value: 'up  composite quality (non-coding)', angle: -90, position: 'insideLeft', offset: 0, style: { fontSize: 13, fill: '#1A2332', fontStyle: 'italic', textAnchor: 'middle' } }}
               />
               <ZAxis type="number" dataKey="vram_gb" range={[80, 600]} name="VRAM" />
               <Tooltip content={<CustomTooltip />} cursor={{ strokeDasharray: '3 3' }} />
@@ -1401,7 +1641,7 @@ function App() {
               <span>Dominated</span>
             </div>
             <div style={styles.legendItem}>
-              <span style={{ fontStyle: 'italic', opacity: 0.7 }}>Bubble size ∝ VRAM at recommended quant. Default view hides everything that doesn't fit fully in 16 GB — including this run's two new oversized entrants (Muse Spark Open, ~210-459 GB and a restrictive license; Nemotron 3.5 Bolt, ~22 GB, fits but unscored for lack of a benchmark) and the carried off-chart giants (Mistral Large 4, DeepSeek V4.1 Flash, Nemotron 3 Ultra, Kimi K3, GLM-5.2+5.3, DeepSeek V4 Pro, Qwen3.8 2.4T, DeepSeek V4 Flash, ~103-594 GB) — toggle "Allow CPU offload" to see them plotted for scale.</span>
+              <span style={{ fontStyle: 'italic', opacity: 0.7 }}>Bubble size ∝ VRAM at recommended quant. Default view hides everything that doesn't fit fully in 16 GB — including Muse Spark Open (~210-459 GB, restrictive license), Nemotron 3.5 Bolt (~22 GB, fits but unscored for lack of a benchmark), the newly-dropped Qwen4-35B-A3B (~35-37 GB), and the off-chart giants (Mistral Large 4, DeepSeek V4.1 Flash, Nemotron 3 Ultra, Kimi K3, GLM-5.2+5.3, DeepSeek V4 Pro, Qwen3.8 2.4T, DeepSeek V4 Flash, ~103-594 GB) — toggle "Allow CPU offload" to see them plotted for scale.</span>
             </div>
           </div>
         </div>
@@ -1443,21 +1683,20 @@ function App() {
         <h2 style={styles.sectionH2}>Audio Stack — ASR (Workloads F, G, H)</h2>
         <div style={styles.sectionRule} />
         <p style={{ fontSize: '14px', lineHeight: 1.6, opacity: 0.85, marginBottom: '20px', maxWidth: '760px' }}>
-          FluidAudio shipped <strong>v0.18.0</strong> on 2026-10-28 — one day before this run — folding{' '}
-          <strong>NVIDIA Canary-1b-v2</strong> speech translation into the exact Swift ANE worker already
-          serving <strong>Parakeet Ultra</strong> on the Mac Mini. That is this run's headline finding: the
-          first concrete, deployable native single-model ES→EN translate candidate this report has found,
-          breaking a nine-run <code>watch</code> streak for <strong>audio_translate</strong> with an{' '}
-          <code>upgrade</code> verdict, pending a local pre-flight test (see the card below and §7.2 of the
-          report). The same release also shipped two new transcribe-adjacent models —{' '}
-          <strong>Nemotron Unified ASR</strong> and <strong>Nemotron 3.5 Transcribe Lite</strong> — plus a
-          genuine sourcing-gap catch, <strong>Cohere Transcribe</strong> (live since March 2026, never
-          previously tracked by this report). None of the three has a domain-specific measurement against
-          this project's own jargon/wake-phrase corpus, so <strong>audio_transcribe</strong> stays{' '}
-          <code>keep</code> — <strong>Parakeet Ultra</strong> remains the incumbent. The long-standing
-          wake-phrase/jargon gap (#401) remains open, with <strong>NVIDIA Nemotron 3.5 ASR Streaming</strong>{' '}
-          and <strong>Granite Speech 4.1 2B</strong> staying on as secondary, unverified candidates for that
-          specific axis.
+          <strong>Parakeet Ultra</strong> stays the <code>audio_transcribe</code> incumbent — its vocabulary
+          path is confirmed unchanged (swap-only CTC rescoring, disproven as a fix by #401) through FluidAudio's
+          newest release, v0.18.4 (19 Nov 2026). The one dated, testable lead on this role is{' '}
+          <strong>NVIDIA Nemotron 3.5 ASR Streaming Multilingual</strong>, which gained genuine decode-time,
+          insertion-capable vocabulary biasing on 2026-09-10 (PR #866) — but it has never been run against this
+          project's own jargon/wake-phrase corpus, so the verdict stays <code>watch</code>, not an upgrade.{' '}
+          <strong>Cohere Transcribe 2</strong> (2B) + a 450M Nano variant shipped 2026-12-07, cutting WER from
+          ~5.77% to ~4.39% on public English sets — sourced this window, still untested on this project's own
+          domain corpus. For <code>audio_translate</code>, <strong>Canary-1b-v2</strong> (tested 2026-11-07,
+          #920/PR #990) still beats the configured <strong>whisper_translate</strong> role model on speed and
+          reliability but loses to the two-stage default (whisper then Gemma 4 26B) on quality, so it stays{' '}
+          <code>watch</code> with no swap planned — reinforced this window by a confirmed ≤15s decode-window
+          limitation on longer audio. Workload H (disfluency removal) still folds into the LLM polishing pass;
+          no dedicated Spanish/Catalan disfluency model exists.
         </p>
 
         <div style={{ ...styles.cardGrid, marginBottom: '32px' }}>
@@ -1487,7 +1726,7 @@ function App() {
         </div>
 
         <h3 style={{ fontSize: '17px', fontWeight: 700, margin: '24px 0 12px', letterSpacing: '-0.01em' }}>
-          Workload G — ES audio → English: which architecture?
+          Workload G — ES audio to English: which architecture?
         </h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
           {ASR_TRANSLATION_PATHS.map(p => {
