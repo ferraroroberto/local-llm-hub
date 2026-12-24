@@ -1282,7 +1282,7 @@ surfaces:
     reach:
       - the Diagnostics row
     holds:
-      - Capture, with a window and a sample interval and Start capture and One-shot snapshot, or the running capture with its progress and Stop capture, or Taking a snapshot… while a one-shot or scheduled snapshot measures
+      - Capture, with a window and a sample interval (segmented controls) and Start capture and One-shot snapshot, or the running capture with its progress and Stop capture, or Taking a snapshot… while a one-shot or scheduled snapshot measures
       - Runs, each with its verdict, trigger and sample count
       - the chosen run's verdict, resource envelope, load by app, heaviest processes, listening ports and drift against the baseline
       - Mark as baseline, Health report, Export JSON and Delete
@@ -1608,3 +1608,95 @@ surfaces:
       - to: hub.by-model-sheet
       - to: code-usage.model-sheet
       - to: code-usage.project-sheet
+
+  # ------------------------------------------------------------------------------------------- states
+  # A state drawn inside another surface's root, named so the e2e capture of it has an entry.
+  - id: code-usage.idle-period
+    area: code-usage
+    title: A period with no usage
+    root:
+      none: "a state drawn inside code-usage.tab, with no element of its own"
+    reach:
+      - a successful summary with nothing in the period
+    holds:
+      - zeroes in the cards and no error
+
+  - id: machines.down-wakeable
+    area: machines
+    title: Offline machine that can wake
+    root:
+      none: "a state drawn inside machines.tab, with no element of its own"
+    reach:
+      - a machine that is down and has a MAC address
+    holds:
+      - the down badge, the word Offline and the Wake verb on its row
+
+  - id: machines.dormant
+    area: machines
+    title: Dormant machines
+    root:
+      none: "a state drawn inside machines.tab, with no element of its own"
+    reach:
+      - a peer marked dormant in Settings
+    holds:
+      - dormant machines last, with no alert and no alive or down badge
+
+  - id: machines.dormant-sheet
+    area: machines
+    title: Dormant machine sheet
+    root:
+      none: "a state drawn inside machines.machine-sheet, with no element of its own"
+    reach:
+      - the row of a dormant machine
+    holds:
+      - how to switch Dormant off in Settings
+
+  - id: machines.peer-out-of-sync-phone
+    area: machines
+    title: Peer hub behind, on a phone
+    root:
+      none: "a state drawn inside machines.machine-sheet, with no element of its own"
+    reach:
+      - the sheet of a peer whose hub is behind main
+    holds:
+      - the wrapped reason and the Sync button
+
+  - id: machines.runner-not-confirmed
+    area: machines
+    title: Runner not confirmed
+    root:
+      none: "a state drawn inside machines.runner, with no element of its own"
+    reach:
+      - a runner host that did not answer
+    holds:
+      - Not confirmed on every line, with Start and Stop off
+
+  - id: models.host-nothing-placeable
+    area: models
+    title: Host with nothing placeable
+    root:
+      none: "a state drawn inside models.host-summary, with no element of its own"
+    reach:
+      - a machine no model can be placed on
+    holds:
+      - a note naming Edit placement
+
+  - id: models.placement-error
+    area: models
+    title: Rejected placement edit
+    root:
+      none: "a state drawn inside models.placement-editor, with no element of its own"
+    reach:
+      - a placement the server refuses
+    holds:
+      - the reason inline, with the draft kept
+
+  - id: settings.health-fix-all
+    area: settings
+    title: Install check with a failure
+    root:
+      none: "a state drawn inside settings.health-page, with no element of its own"
+    reach:
+      - the Health page while a check fails
+    holds:
+      - Fix all beside Refresh

@@ -155,6 +155,22 @@ def _speech_selectors_follow_the_model_capabilities(page, admin_url):
     assert page.locator("#ttsVoice option").all_text_contents() == ["Dora · female", "Alex · male"]
 
 
+def _a_hub_with_no_image_or_voice_model_says_so(page, admin_url, mark):
+    for kind in ("image_models", "tts_models"):
+        page.route(f"**/admin/api/playground/{kind}", lambda route: route.fulfill(
+            status=200, content_type="application/json", json={"models": [], "sizes": []}))
+    page.goto(admin_url, wait_until="load")
+    page.click("#tabPlayground")
+    for mode, note, name in (
+        ("image", "#imageNone", "playground.image-none"),
+        ("speech", "#ttsNone", "playground.speech-none"),
+    ):
+        page.click(f'#playMode [data-mode="{mode}"]')
+        page.wait_for_selector(note, state="visible", timeout=5000)
+        assert "configured on this hub" in page.inner_text(note)
+        mark(name)
+
+
 def _phone_tab_shows_its_empty_card_and_privacy_line(page, admin_url, browser_name, mark):
     """The Chat result card's static Reply/Usage headings are not content; Decide
     shows its third-party privacy line without a tap, at phone width and on a
@@ -251,5 +267,7 @@ def test_playground(browser, admin_url, browser_name):
     with fresh_page(browser, console_errors=True, viewport=PHONE) as page:
         _phone_tab_shows_its_empty_card_and_privacy_line(
             page, admin_url, browser_name, lambda name: surface(page, name))
+    with fresh_page(browser, console_errors=True) as page:
+        _a_hub_with_no_image_or_voice_model_says_so(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser) as page:
         _fields_and_presets_keep_the_design_geometry(page, admin_url)

@@ -383,9 +383,9 @@ def _empty_states_wait_for_the_summary_and_the_first_screen_fits(page, admin_url
     # control that changes it (the period switch or agent filter above) or
     # carries its own action button.
     for opener, empty, name in (
-        (None, "#cldProjectEmpty", "code-usage.project-empty"),
-        ("#cldModelOpenBtn", "#cldModelEmpty", "code-usage.model-sheet-empty"),
-        ("#cldSessionsOpenBtn", "#cldSessionsEmpty", "code-usage.sessions-sheet-empty"),
+        (None, "#cldProjectEmpty", "code-usage.projects-empty"),
+        ("#cldModelOpenBtn", "#cldModelEmpty", "code-usage.model-empty"),
+        ("#cldSessionsOpenBtn", "#cldSessionsEmpty", "code-usage.sessions-empty"),
     ):
         if opener:
             page.click(opener)
@@ -564,7 +564,7 @@ def _retapping_the_active_tab_leaves_one_poll_interval(page, admin_url):
     assert page.evaluate("window.__livePollIntervals()") == baseline
 
 
-def _the_filters_sheet_and_the_period_switch_choose_the_source(page, admin_url):
+def _the_filters_sheet_and_the_period_switch_choose_the_source(page, admin_url, mark):
     """The Filters & sort sheet lists every agent (a runtime AgentsView extra with
     its freshness too) and the Sub-agents (OTel) source, beside the period."""
     summaries, subs = [], []
@@ -614,14 +614,27 @@ def _the_filters_sheet_and_the_period_switch_choose_the_source(page, admin_url):
         "document.getElementById('cldSubSummary').textContent.includes('$0.42')", timeout=PANE_TIMEOUT)
     assert "never added into All" in page.inner_text("#cldSubagents")
     assert "today" in subs
+    mark("code-usage.subagents")
     for period in ("week", "month", "all"):
         page.evaluate("p => document.querySelector('#cldPeriodSeg button[data-period=\"' + p + '\"]').click()", period)
         assert _wait_for(page, lambda: bool(subs) and subs[-1] == period), subs
         active = page.evaluate("document.querySelector('#cldPeriodSeg [aria-pressed=\"true\"]')?.dataset.period")
         assert active == period, f"expected {period!r}, got {active!r}"
     page.wait_for_selector("#cldSubEmpty", state="visible", timeout=PANE_TIMEOUT)
+    mark("code-usage.subagents-empty")
     # The separate store never reaches the summary route.
     assert not [v for _, v in summaries if v == "subagents"], summaries
+
+    # Copilot adds its official billing card, which says why it has no data.
+    page.route("**/admin/api/code/copilot/billing", lambda route: fulfil_json(
+        route, {"available": False, "reason": "No billing token is configured.", "daily": []}))
+    page.click("#cldFilterBtn")
+    page.locator('#cldFilterSheet .cld-agent-row[data-vendor="copilot"] .action-row-main').click()
+    page.keyboard.press("Escape")
+    page.wait_for_selector("#cldCopilotBillingEmpty", state="visible", timeout=PANE_TIMEOUT)
+    assert "No billing token is configured." in page.inner_text("#cldCopilotBillingEmpty")
+    mark("code-usage.copilot-billing")
+    mark("code-usage.billing-empty")
 
 
 # One distinct request count per period, so the cards prove which choice's data
@@ -792,7 +805,8 @@ def test_code_usage_switching(browser, admin_url):
     with fresh_page(browser, console_errors=True) as page:
         _retapping_the_active_tab_leaves_one_poll_interval(page, admin_url)
     with fresh_page(browser, console_errors=True) as page:
-        _the_filters_sheet_and_the_period_switch_choose_the_source(page, admin_url)
+        _the_filters_sheet_and_the_period_switch_choose_the_source(
+            page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser) as page:  # the browser logs the stubbed 503 itself
         _a_switch_says_it_is_loading_until_the_data_lands(page, admin_url)
     with fresh_page(browser) as page:

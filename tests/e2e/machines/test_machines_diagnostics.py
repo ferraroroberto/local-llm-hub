@@ -113,19 +113,21 @@ def _a_poll_tick_keeps_unsaved_form_choices(page, admin_url):
     _open_machines(page, admin_url)
     _open_dialog(page)
 
-    page.select_option("#diagDuration", "28800")
-    page.select_option("#diagInterval", "60")
+    page.click("#diagDuration [data-value='28800']")
+    page.click("#diagInterval [data-value='60']")
     page.click(".diag-settings-block summary")
-    page.select_option("#diagScheduleHours", "48")
-    page.select_option("#diagRetention", "365")
+    page.click("#diagScheduleHours [data-value='48']")
+    page.click("#diagRetention [data-value='365']")
     # Tag the node: a repaint replaces it, so the tag disappears.
     page.evaluate("document.getElementById('diagDuration').dataset.tag = 'kept'")
 
     def choices():
         return page.evaluate(
-            "({duration: diagDuration.value, interval: diagInterval.value,"
-            " hours: diagScheduleHours.value, retention: diagRetention.value,"
-            " open: document.querySelector('.diag-settings-block').open})"
+            "() => { const on = id => document.querySelector("
+            "'#' + id + ' [aria-pressed=\\'true\\']').dataset.value;"
+            " return {duration: on('diagDuration'), interval: on('diagInterval'),"
+            " hours: on('diagScheduleHours'), retention: on('diagRetention'),"
+            " open: document.querySelector('.diag-settings-block').open}; }"
         )
 
     expected = {"duration": "28800", "interval": "60", "hours": "48", "retention": "365", "open": True}

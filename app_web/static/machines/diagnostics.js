@@ -100,6 +100,33 @@ async function fetchSummary(runId) {
 }
 
 // ------------------------------------------------------------------ render
+/* One short time choice as the vendored segmented control. `data-default` is
+ * the server-rendered pick, so a repaint can tell an unsaved one from it. */
+function choiceField(opts) {
+  return '<div class="diag-field"><span>' + opts.label + '</span>'
+    + '<div class="segmented" role="group" id="' + opts.id + '" aria-label="' + opts.label + '"'
+    + ' data-default="' + opts.selected + '">'
+    + opts.options.map(function (o) {
+      return '<button type="button" class="segmented-item" data-track="' + opts.track + '"'
+        + ' data-value="' + o[0] + '" aria-pressed="' + (o[0] === opts.selected) + '">'
+        + o[1] + '</button>';
+    }).join('')
+    + '</div></div>';
+}
+
+function pressChoice(group, value) {
+  group.querySelectorAll('.segmented-item').forEach(function (b) {
+    b.setAttribute('aria-pressed', String(b.dataset.value === value));
+  });
+}
+
+/* The pressed value, or null when the group is absent or nothing is pressed
+ * (a stored setting outside the offered options). */
+function choiceValue(group) {
+  const on = group && group.querySelector('.segmented-item[aria-pressed="true"]');
+  return on ? on.dataset.value : null;
+}
+
 function renderCapture(status) {
   const active = status && status.active;
   // A one-shot has no progress and nothing to stop, only that it is running.
@@ -126,19 +153,14 @@ function renderCapture(status) {
       + '</div></div>';
   }
   return '<div class="diag-capture">'
-    + '<label class="diag-field"><span>Capture window</span>'
-    + '<select data-track="diag-duration" id="diagDuration" class="select-native">'
-    + '<option value="900">15 minutes</option>'
-    + '<option value="3600" selected>1 hour</option>'
-    + '<option value="7200">2 hours</option>'
-    + '<option value="28800">8 hours</option>'
-    + '</select></label>'
-    + '<label class="diag-field"><span>Sample every</span>'
-    + '<select data-track="diag-interval" id="diagInterval" class="select-native">'
-    + '<option value="5">5 seconds</option>'
-    + '<option value="15" selected>15 seconds</option>'
-    + '<option value="60">1 minute</option>'
-    + '</select></label>'
+    + choiceField({
+      id: 'diagDuration', track: 'diag-duration', label: 'Capture window', selected: 3600,
+      options: [[900, '15 min'], [3600, '1 h'], [7200, '2 h'], [28800, '8 h']],
+    })
+    + choiceField({
+      id: 'diagInterval', track: 'diag-interval', label: 'Sample every', selected: 15,
+      options: [[5, '5 s'], [15, '15 s'], [60, '1 min']],
+    })
     + '<div class="diag-capture-actions">'
     + '<button type="button" class="button-primary" data-track="diag-start" data-diag-action="start">'
     + icon('play') + '<span>Start capture</span></button>'
@@ -339,20 +361,14 @@ function renderSettings(status) {
     + '<button type="button" data-diag-action="toggle-schedule" data-diag-switch="'
     + (s.scheduled_enabled ? '1' : '0') + '" aria-label="Daily diagnostics snapshot"></button>'
     + '</label>'
-    + '<label class="diag-field"><span>Snapshot every</span>'
-    + '<select data-track="diag-schedule-hours" id="diagScheduleHours" class="select-native">'
-    + [6, 12, 24, 48].map(function (h) {
-      return '<option value="' + h + '"' + (Number(hours) === h ? ' selected' : '') + '>'
-        + (h === 24 ? 'day' : h + ' hours') + '</option>';
-    }).join('')
-    + '</select></label>'
-    + '<label class="diag-field"><span>Keep raw samples</span>'
-    + '<select data-track="diag-retention" id="diagRetention" class="select-native">'
-    + [30, 90, 180, 365].map(function (d) {
-      return '<option value="' + d + '"' + (Number(s.retention_days) === d ? ' selected' : '') + '>'
-        + d + ' days</option>';
-    }).join('')
-    + '</select></label>'
+    + choiceField({
+      id: 'diagScheduleHours', track: 'diag-schedule-hours', label: 'Snapshot every', selected: Number(hours),
+      options: [[6, '6 h'], [12, '12 h'], [24, '1 d'], [48, '2 d']],
+    })
+    + choiceField({
+      id: 'diagRetention', track: 'diag-retention', label: 'Keep raw samples', selected: Number(s.retention_days),
+      options: [[30, '30 d'], [90, '90 d'], [180, '180 d'], [365, '365 d']],
+    })
     + '<p class="muted small">Database ' + escapeHtml(fmtMb((s.db_size_bytes || 0) / (1024 * 1024)))
     + ' · run metadata and verdicts are kept indefinitely.</p>'
     + '<div class="diag-capture-actions">'
@@ -361,27 +377,24 @@ function renderSettings(status) {
     + '</div>';
 }
 
-/* The form choices the user has made but not acted on: a <select> whose value
- * differs from the option the server rendered as selected, and whether the
- * Settings <details> is open. The 5 s poll rebuilds diagBody through
- * innerHTML, which would otherwise reset all of it. */
+/* The form choices the user has made but not acted on: a segmented group whose
+ * pick differs from the one the server rendered, and whether the Settings
+ * <details> is open. The 5 s poll rebuilds diagBody through innerHTML, which
+ * would otherwise reset all of it. */
 function captureFormState(root) {
-  const selects = {};
-  root.querySelectorAll('select[id]').forEach(function (sel) {
-    const rendered = Array.from(sel.options).find(function (o) { return o.defaultSelected; })
-      || sel.options[0];
-    if (rendered && sel.value !== rendered.value) selects[sel.id] = sel.value;
+  const choices = {};
+  root.querySelectorAll('.segmented[id]').forEach(function (group) {
+    const value = choiceValue(group);
+    if (value !== null && value !== group.dataset.default) choices[group.id] = value;
   });
   const details = root.querySelector('details.diag-settings-block');
-  return { selects, settingsOpen: !!(details && details.open) };
+  return { choices, settingsOpen: !!(details && details.open) };
 }
 
 function restoreFormState(root, saved) {
-  Object.keys(saved.selects).forEach(function (id) {
-    const sel = root.querySelector('#' + id);
-    if (sel && Array.from(sel.options).some(function (o) { return o.value === saved.selects[id]; })) {
-      sel.value = saved.selects[id];
-    }
+  Object.keys(saved.choices).forEach(function (id) {
+    const group = root.querySelector('#' + id);
+    if (group) pressChoice(group, saved.choices[id]);
   });
   const details = root.querySelector('details.diag-settings-block');
   if (details && saved.settingsOpen) details.open = true;
@@ -432,8 +445,8 @@ function renderDiagnostics() {
     + '<details class="diag-section diag-settings-block"><summary data-track="diag-settings" class="diag-h3">'
     + icon('wrench') + 'Settings</summary>' + renderSettings(status) + '</details>';
 
-  // A poll tick that changed nothing leaves the DOM alone, so an open select
-  // list, focus and scroll position survive it.
+  // A poll tick that changed nothing leaves the DOM alone, so focus
+  // and scroll position survive it.
   if (html === lastBodyHtml) return;
   const saved = captureFormState(els.diagBody);
   els.diagBody.innerHTML = html;
@@ -472,11 +485,9 @@ function updateCardChip() {
 
 // ----------------------------------------------------------------- actions
 async function startCapture() {
-  const durationEl = document.getElementById('diagDuration');
-  const intervalEl = document.getElementById('diagInterval');
   const payload = {
-    duration_s: Number(durationEl && durationEl.value) || 3600,
-    interval_s: Number(intervalEl && intervalEl.value) || 15,
+    duration_s: Number(choiceValue(document.getElementById('diagDuration'))) || 3600,
+    interval_s: Number(choiceValue(document.getElementById('diagInterval'))) || 15,
   };
   try {
     await postJson('/admin/api/diagnostics/start', payload);
@@ -578,13 +589,13 @@ async function download(path, filename) {
 }
 
 async function saveSettings(overrides) {
-  const hoursEl = document.getElementById('diagScheduleHours');
-  const retentionEl = document.getElementById('diagRetention');
+  const hours = choiceValue(document.getElementById('diagScheduleHours'));
+  const retention = choiceValue(document.getElementById('diagRetention'));
   const current = (state.diagStatus && state.diagStatus.settings) || {};
   const payload = Object.assign({
     scheduled_enabled: !!current.scheduled_enabled,
-    scheduled_interval_hours: Number(hoursEl && hoursEl.value) || 24,
-    retention_days: Number(retentionEl && retentionEl.value) || 90,
+    scheduled_interval_hours: Number(hours) || current.scheduled_interval_hours || 24,
+    retention_days: Number(retention) || current.retention_days || 90,
   }, overrides || {});
   try {
     const body = await putJson('/admin/api/diagnostics/settings', payload);
@@ -647,6 +658,11 @@ export async function refreshDiagnosticsChip() {
 }
 
 function onBodyClick(ev) {
+  const seg = ev.target.closest('.segmented-item');
+  if (seg) {
+    pressChoice(seg.parentElement, seg.dataset.value);
+    return;
+  }
   const runBtn = ev.target.closest('[data-diag-run]');
   if (runBtn) {
     state.diagSelectedRun = runBtn.dataset.diagRun;
