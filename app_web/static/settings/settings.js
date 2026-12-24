@@ -12,8 +12,8 @@
 
 import { els, state } from '../shared/state.js';
 import { jsonApi, postJson, toast, escapeHtml } from '../shared/api.js';
-import { icon } from '../_vendored/icons/icons.js';
-import { bindTextSize } from '../_vendored/text-size/text-size.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
+import { bindTextSize } from '../_vendored/shell/text-size/text-size.js';
 import { langfuseUiBase } from '../hub/langfuse.js';
 import { fetchDormant } from '../hub/dormant.js';
 import { fetchWorkerPools } from './pools.js';

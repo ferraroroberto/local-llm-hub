@@ -1,5 +1,5 @@
 /* Usage log wiring: which views and controls the owner uses, and on
- * which device class — the contract is _vendored/usage-log/README.md.
+ * which device class — the contract is _vendored/data/usage-log/README.md.
  *
  * The desktop is loopback and bypasses the bearer gate; a phone on the tunnel
  * or tailnet does not, so the one endpoint carries the token or its events
@@ -9,7 +9,7 @@
  * navigator.sendBeacon, and no other request is touched.
  */
 
-import { initUsageLog } from '../_vendored/usage-log/usage-log.js';
+import { initUsageLog } from '../_vendored/data/usage-log/usage-log.js';
 import { authHeaders } from './api.js';
 
 // The sub-app is mounted at /admin (see app_web/server.py); the path is

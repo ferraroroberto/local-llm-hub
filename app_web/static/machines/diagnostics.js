@@ -6,7 +6,7 @@
  * template-string rendering, delegated clicks, escapeHtml on every value, and
  * the five design.md async states.
  *
- * The dialog is the vendored native <dialog> shell (_vendored/modal) driven
+ * The dialog is the vendored native <dialog> shell (_vendored/surfaces/modal) driven
  * with showModal()/close(), so the fleet nav auto-hides itself while it is
  * open (body:has(dialog[open])) and Esc closes for free.
  */
@@ -14,8 +14,8 @@
 import { startPoll } from '../shared/poll.js';
 import { els, state } from '../shared/state.js';
 import { jsonApi, postJson, putJson, api, toast, escapeHtml, fmtDuration, isAuthError } from '../shared/api.js';
-import { icon } from '../_vendored/icons/icons.js';
-import { setSwitch } from '../_vendored/switch/switch.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
+import { setSwitch } from '../_vendored/controls/switch/switch.js';
 import { metaLine } from '../shared/rows.js';
 import { confirmDialog } from '../shared/confirm_dialog.js';
 

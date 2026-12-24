@@ -10,7 +10,7 @@
 
 import { els, state } from '../shared/state.js';
 import { jsonApi, putJson, toast } from '../shared/api.js';
-import { switchEl, setSwitch } from '../_vendored/switch/switch.js';
+import { switchEl, setSwitch } from '../_vendored/controls/switch/switch.js';
 import { fetchMachinesStatus } from '../machines/machines.js';
 
 export async function fetchDormant() {

@@ -97,7 +97,7 @@ def test_the_spa_loads_the_startup_toast_and_the_settings_row():
     index = (static / "index.html").read_text(encoding="utf-8")
     assert "initStartupUpdate(" in main_js and "'/admin/api/restart/startup-check'" in main_js
     assert "bindAutoUpdate(" in main_js and "'/admin/api/restart/auto-update'" in main_js
-    assert 'id="autoUpdateRow"' in index and "_vendored/auto-update/auto-update.css" in index
+    assert 'id="autoUpdateRow"' in index and "_vendored/shell/auto-update/auto-update.css" in index
 
 
 def test_the_sub_apps_update_check_starts_only_when_enabled(monkeypatch: pytest.MonkeyPatch):

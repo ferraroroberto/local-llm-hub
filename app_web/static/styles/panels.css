@@ -97,7 +97,7 @@
 .startup-policy { font-size: var(--font-caption); }
 /* The row's one trailing kebab (action-row: one accessory per row): an unpainted
  * icon-button at the 44px row box. Its menu is the vendored row-menu, mounted on
- * <body> (_vendored/row-menu); the open kebab takes the accent from that CSS. */
+ * <body> (_vendored/controls/row-menu); the open kebab takes the accent from that CSS. */
 .row-kebab { --icon-btn-box: var(--row-sm); flex: none; }
 
 /* ---------- Models tab: read-only placement cards ----------
@@ -361,7 +361,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Label + vendored switch on one row (the switch itself is _vendored/switch). */
+/* Label + vendored switch on one row (the switch itself is _vendored/controls/switch). */
 .opt-switch-row {
   display: flex;
   align-items: center;
@@ -682,6 +682,6 @@ details.services-detail[open] > summary .icon { transform: rotate(180deg); }
 
 /* ---------- empty state ----------
  * The canonical zero-items block is the vendored component
- * (_vendored/empty-state) — no app-side .empty style anymore. */
+ * (_vendored/surfaces/empty-state) — no app-side .empty style anymore. */
 
 

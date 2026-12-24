@@ -1,5 +1,5 @@
 /* Shared parts — the app-side half of rows.js. The row itself is the
- * vendored action-row (_vendored/action-row/action-row.css); the chip and the
+ * vendored action-row (_vendored/controls/action-row/action-row.css); the chip and the
  * tone map live in styles.css. This file adds only what the vendored row
  * leaves to the app: the selected row of a list-plus-detail split, the header
  * line's tones, the ⓘ button, the info sheet, the sheet's own rows and the

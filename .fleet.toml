@@ -266,39 +266,39 @@ security_ratchet_doc = { src = "docs/ratchets/safety/security-ratchet.md", sha =
 join_background = { src = "tests/background/_join_background.py", sha = "adbee1bb5cb91ec62955d6aa37a9fce6c3636b32", dest = "tests/background/_join_background.py" }
 design_lint_ratchet_doc = { src = "docs/ratchets/web/design-lint-ratchet.md", sha = "8720322", dest = "docs/ratchets/web/design-lint-ratchet.md" }
 classify_e2e  = { src = "scripts/classify_e2e.py", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "scripts/classify_e2e.py" }
-button        = { src = "app/webapp/static/_vendored/button", sha = "480893038d0adb33031aa7cb388617cce0f39ea7", dest = "app_web/static/_vendored/button" }
-card          = { src = "app/webapp/static/_vendored/card", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/card" }
-disclosure    = { src = "app/webapp/static/_vendored/disclosure", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/disclosure" }
-empty-state   = { src = "app/webapp/static/_vendored/empty-state", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/empty-state" }
-home-head     = { src = "app/webapp/static/_vendored/home-head", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/home-head" }
-icons         = { src = "app/webapp/static/_vendored/icons", sha = "480893038d0adb33031aa7cb388617cce0f39ea7", dest = "app_web/static/_vendored/icons" }
-page-foot = { src = "app/webapp/static/_vendored/page-foot", sha = "b8125296cfde467c881f1811a01a9925042b748c", dest = "app_web/static/_vendored/page-foot" }
-security-settings = { src = "app/webapp/static/_vendored/security-settings", sha = "954dd62088a59fb13ba2ac758daea68bd8b05fe6", dest = "app_web/static/_vendored/security-settings" }
-modal         = { src = "app/webapp/static/_vendored/modal", sha = "01922b364a39ee759cf096685402dd19d2370182", dest = "app_web/static/_vendored/modal" }
-sign-in       = { src = "app/webapp/static/_vendored/sign-in", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "app_web/static/_vendored/sign-in" }
-nav           = { src = "app/webapp/static/_vendored/nav", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "app_web/static/_vendored/nav" }
-row-menu      = { src = "app/webapp/static/_vendored/row-menu", sha = "a592025570c170c016e8af40a2d109c23523c53c", dest = "app_web/static/_vendored/row-menu" }
-select-native = { src = "app/webapp/static/_vendored/select-native", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "app_web/static/_vendored/select-native" }
-settings-group = { src = "app/webapp/static/_vendored/settings-group", sha = "978ef661f001567a1df31c29a7f7a885b69de1a2", dest = "app_web/static/_vendored/settings-group" }
-switch        = { src = "app/webapp/static/_vendored/switch", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "app_web/static/_vendored/switch" }
-text-size     = { src = "app/webapp/static/_vendored/text-size", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/text-size" }
-icon-button = { src = "app/webapp/static/_vendored/icon-button", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/icon-button" }
-action-row  = { src = "app/webapp/static/_vendored/action-row", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/action-row" }
-segmented   = { src = "app/webapp/static/_vendored/segmented", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/segmented" }
-usage-log    = { src = "app/webapp/static/_vendored/usage-log", sha = "6c8ae06472edc4c7448a767656060cd2b79cefe9", dest = "app_web/static/_vendored/usage-log" }
-data-structure = { src = "app/webapp/static/_vendored/data-structure", sha = "b2aee10ff3db033495dc535e6993ec6a331b98b6", dest = "app_web/static/_vendored/data-structure" }
+button        = { src = "app/webapp/static/_vendored/controls/button", sha = "f6ffc0d", dest = "app_web/static/_vendored/controls/button" }
+card          = { src = "app/webapp/static/_vendored/surfaces/card", sha = "f6ffc0d", dest = "app_web/static/_vendored/surfaces/card" }
+disclosure    = { src = "app/webapp/static/_vendored/surfaces/disclosure", sha = "f6ffc0d", dest = "app_web/static/_vendored/surfaces/disclosure" }
+empty-state   = { src = "app/webapp/static/_vendored/surfaces/empty-state", sha = "f6ffc0d", dest = "app_web/static/_vendored/surfaces/empty-state" }
+home-head     = { src = "app/webapp/static/_vendored/shell/home-head", sha = "f6ffc0d", dest = "app_web/static/_vendored/shell/home-head" }
+icons         = { src = "app/webapp/static/_vendored/shell/icons", sha = "f6ffc0d", dest = "app_web/static/_vendored/shell/icons" }
+page-foot = { src = "app/webapp/static/_vendored/shell/page-foot", sha = "f6ffc0d", dest = "app_web/static/_vendored/shell/page-foot" }
+security-settings = { src = "app/webapp/static/_vendored/access/security-settings", sha = "f6ffc0d", dest = "app_web/static/_vendored/access/security-settings" }
+modal         = { src = "app/webapp/static/_vendored/surfaces/modal", sha = "f6ffc0d", dest = "app_web/static/_vendored/surfaces/modal" }
+sign-in       = { src = "app/webapp/static/_vendored/access/sign-in", sha = "f6ffc0d", dest = "app_web/static/_vendored/access/sign-in" }
+nav           = { src = "app/webapp/static/_vendored/shell/nav", sha = "f6ffc0d", dest = "app_web/static/_vendored/shell/nav" }
+row-menu      = { src = "app/webapp/static/_vendored/controls/row-menu", sha = "f6ffc0d", dest = "app_web/static/_vendored/controls/row-menu" }
+select-native = { src = "app/webapp/static/_vendored/controls/select-native", sha = "f6ffc0d", dest = "app_web/static/_vendored/controls/select-native" }
+settings-group = { src = "app/webapp/static/_vendored/surfaces/settings-group", sha = "f6ffc0d", dest = "app_web/static/_vendored/surfaces/settings-group" }
+switch        = { src = "app/webapp/static/_vendored/controls/switch", sha = "f6ffc0d", dest = "app_web/static/_vendored/controls/switch" }
+text-size     = { src = "app/webapp/static/_vendored/shell/text-size", sha = "f6ffc0d", dest = "app_web/static/_vendored/shell/text-size" }
+icon-button = { src = "app/webapp/static/_vendored/controls/icon-button", sha = "f6ffc0d", dest = "app_web/static/_vendored/controls/icon-button" }
+action-row  = { src = "app/webapp/static/_vendored/controls/action-row", sha = "f6ffc0d", dest = "app_web/static/_vendored/controls/action-row" }
+segmented   = { src = "app/webapp/static/_vendored/controls/segmented", sha = "f6ffc0d", dest = "app_web/static/_vendored/controls/segmented" }
+usage-log    = { src = "app/webapp/static/_vendored/data/usage-log", sha = "f6ffc0d", dest = "app_web/static/_vendored/data/usage-log" }
+data-structure = { src = "app/webapp/static/_vendored/data/data-structure", sha = "f6ffc0d", dest = "app_web/static/_vendored/data/data-structure" }
 request_budget_probe = { src = "tests/e2e/budget/_request_budget.py", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "tests/e2e/budget/_request_budget.py" }
 webkit_budget_check = { src = "scripts/tools/webkit_budget_check.py", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "scripts/tools/webkit_budget_check.py" }
-poll = { src = "app/webapp/static/_vendored/poll", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/poll" }
+poll = { src = "app/webapp/static/_vendored/data/poll", sha = "f6ffc0d", dest = "app_web/static/_vendored/data/poll" }
 surface_capture = { src = "tests/e2e/_surface.py", sha = "c52594aa8229d12e99c71e7553bb392eae65ec15", dest = "tests/e2e/_surface.py" }
 synthetic_host = { src = "tests/host/_synthetic_host.py", sha = "160b54e2e0bcf76541d0a5f9bb4d6265dd493c31", dest = "tests/host/_synthetic_host.py" }
 paced_browser = { src = "tests/e2e/_paced_browser.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "tests/e2e/_paced_browser.py" }
 geometry = { src = "tests/e2e/_geometry.py", sha = "3af2ddd093e691c69e931df6c9414ca5471161cc", dest = "tests/e2e/_geometry.py" }
 single_instance = { src = "app/tray/single_instance.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "tray/single_instance.py" }
-toast = { src = "app/webapp/static/_vendored/toast", sha = "8d158466f990d070308b1d1a66fc80b295ea4a86", dest = "app_web/static/_vendored/toast" }
+toast = { src = "app/webapp/static/_vendored/surfaces/toast", sha = "f6ffc0d", dest = "app_web/static/_vendored/surfaces/toast" }
 js_bundle = { src = "src/js_bundle.py", sha = "a592025570c170c016e8af40a2d109c23523c53c", dest = "app_web/js_bundle.py" }
-auto-update = { src = "app/webapp/static/_vendored/auto-update", sha = "a592025570c170c016e8af40a2d109c23523c53c", dest = "app_web/static/_vendored/auto-update" }
-build-watch = { src = "app/webapp/static/_vendored/build-watch", sha = "8d158466f990d070308b1d1a66fc80b295ea4a86", dest = "app_web/static/_vendored/build-watch" }
+auto-update = { src = "app/webapp/static/_vendored/shell/auto-update", sha = "f6ffc0d", dest = "app_web/static/_vendored/shell/auto-update" }
+build-watch = { src = "app/webapp/static/_vendored/shell/build-watch", sha = "f6ffc0d", dest = "app_web/static/_vendored/shell/build-watch" }
 installer = { src = "src/installer.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/installer.py" }
 installer_migrate = { src = "src/installer_migrate.py", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "src/installer_migrate.py" }
 installer_declaration = { src = "src/installer_declaration.py", sha = "48169b83d116d89d467338b6a70e048f0fe01ea9", dest = "src/installer_declaration.py" }
@@ -448,12 +448,14 @@ baseline = ".ratchets/dead-code.json"
 # gate. Rules: no-window (the hub runs windowless under pythonw on Windows),
 # logging-not-print (the hub, app_web and tray are library code), no-drive-path
 # (a drive-letter literal breaks the Linux and macOS satellites), password-input-vendored
-# (a password input outside _vendored/sign-in/ is a bespoke sign-in), hub-client-id (a
+# (a password input outside _vendored/access/sign-in/ is a bespoke sign-in), hub-client-id (a
 # feature's hub call sends X-Client-Id; liveness probes and benchmarks carry the
 # `# hub-client-id-exempt: <reason>` marker). secret-compare and git-wrapper stay off:
 # the hub has no shared constant-time-compare or git-run helper.
 # Procedure + limits: project-scaffolding docs/ratchets/code/conventions-ratchet.md.
 [conventions_ratchet]
+# The pinned ratchets know the password components only ungrouped; drop this on the next bump.
+exclude_by_rule = { "password-input-vendored" = ["**/_vendored/access/**"] }
 enabled     = true
 baseline    = ".ratchets/conventions.json"
 rules       = ["no-window", "logging-not-print", "no-drive-path", "password-input-vendored", "nav-standalone-head", "login-lockout", "subprocess-timeout", "browser-per-iteration", "state-literal", "state-set-repeat", "state-write", "host-identity", "path-sep", "launcher-tmp-ignored", "hub-client-id"]

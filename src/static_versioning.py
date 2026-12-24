@@ -34,7 +34,7 @@ _BUNDLE_PREFIX = "js-bundle/"
 
 # Matches a relative ES-module import and splits it into (prefix, path,
 # basename, existing-stamp, close-quote). The path segment allows subdirs
-# (e.g. ``./_vendored/icons/``) so a vendored module nested under static/ is
+# (e.g. ``./_vendored/shell/icons/``) so a vendored module nested under static/ is
 # stamped too — the hash map is keyed by static-dir-relative path, and the
 # ``./``/``../`` specifier is resolved against the importing file's own
 # directory before the lookup (see ``_resolve_specifier``).
@@ -42,7 +42,7 @@ _JS_IMPORT_RE = re.compile(
     r"""(from\s*['"])(\.{1,2}/(?:[\w\-.]+/)*)([\w\-.]+\.js)(\?v=[^'"]*)?(['"])"""
 )
 
-# The path segment allows subdirs (e.g. ``_vendored/nav/nav-tabs.css``) so a
+# The path segment allows subdirs (e.g. ``_vendored/shell/nav/nav-tabs.css``) so a
 # vendored stylesheet linked from index.html is stamped too — any user-visible
 # asset outside the ?v= scheme rides iOS Safari's heuristic cache across
 # deploys. The captured group is already the
@@ -71,7 +71,7 @@ def compute_asset_hashes(static_dir: Path) -> Dict[str, str]:
     """Return ``{relpath: fleet_hash}`` for every hashable static file.
 
     Keyed by the file's static-dir-relative posix path (e.g.
-    ``_vendored/icons/icons.js``), not the bare basename — two files
+    ``_vendored/shell/icons/icons.js``), not the bare basename — two files
     sharing a basename in different directories (e.g. two vendored
     components each shipping their own ``icons.js``) must get distinct
     keys, or one silently gets the other's stamp.
@@ -103,8 +103,8 @@ def _resolve_specifier(from_dir: str, spec: str) -> str:
     ``from_dir`` is the static-dir-relative posix directory of the file
     doing the importing (empty string at the static root). Returns the
     static-dir-relative posix path used as the ``hashes`` lookup key,
-    e.g. ``_resolve_specifier("_vendored/empty-state", "../icons/icons.js")
-    == "_vendored/icons/icons.js"``.
+    e.g. ``_resolve_specifier("_vendored/surfaces/empty-state", "../icons/icons.js")
+    == "_vendored/shell/icons/icons.js"``.
     """
     joined = posixpath.join(from_dir, spec) if from_dir else spec
     return posixpath.normpath(joined)
@@ -116,7 +116,7 @@ def rewrite_js_imports(body: str, hashes: Dict[str, str], from_dir: str = "") ->
     ``from_dir`` is the static-dir-relative posix directory of the file
     being rewritten (empty string for a file at the static root) — needed
     to resolve ``./``/``../`` specifiers (including into subdirectories,
-    e.g. ``./_vendored/icons/icons.js``) against ``hashes``, which is
+    e.g. ``./_vendored/shell/icons/icons.js``) against ``hashes``, which is
     keyed by static-dir-relative path, not bare basename. Imports with no
     matching entry are left alone.
     """
@@ -138,7 +138,7 @@ def rewrite_index_html(body: str, hashes: Dict[str, str]) -> str:
     """Stamp ``?v=<hash>`` onto every ``/admin/static/<file>.(css|js)`` href/src.
 
     ``filename`` may include subdirectories (e.g.
-    ``_vendored/nav/nav-tabs.css``) and maps directly onto a ``hashes``
+    ``_vendored/shell/nav/nav-tabs.css``) and maps directly onto a ``hashes``
     key — no resolution needed, unlike a relative JS import.
     """
     if not hashes:

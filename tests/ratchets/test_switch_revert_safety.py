@@ -1,6 +1,6 @@
 """Structural check for the switch-revert class of bug (audit #850, finding 1).
 
-The fleet switch (``_vendored/switch``) is optimistic-free by convention: a
+The fleet switch (``_vendored/controls/switch``) is optimistic-free by convention: a
 row's ``onToggle`` applies the change and ``setSwitch()``s to the confirmed
 value on success, reverting on failure. ``dormant.js`` reverts to a mutable
 value (`m.dormant`) kept current by the success branch; the bug this repro

@@ -6,7 +6,7 @@
  */
 
 import { jsonApi, writeClipboard } from '../shared/api.js';
-import { initDataStructure } from '../_vendored/data-structure/data-structure.js';
+import { initDataStructure } from '../_vendored/data/data-structure/data-structure.js';
 
 /* Returns `{refresh}`, or null where the page has no group for it. */
 export function wireDataStructure() {

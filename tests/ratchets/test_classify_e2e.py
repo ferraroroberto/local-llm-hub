@@ -34,7 +34,7 @@ def test_real_rules_route_representative_paths() -> None:
     # The admin SPA (routers + static CSS/JS/HTML) -> full.
     assert tier("app_web/routers/hub.py") == "full"
     assert tier("app_web/static/js/models.js") == "full"
-    assert tier("app_web/static/_vendored/card/card.css") == "full"
+    assert tier("app_web/static/_vendored/surfaces/card/card.css") == "full"
 
     # The e2e suite itself + its boot conftest -> full.
     assert tier("tests/e2e/webapp/test_smoke.py") == "surface"
@@ -42,7 +42,7 @@ def test_real_rules_route_representative_paths() -> None:
 
     # Inert static assets -> static.
     assert tier("app_web/static/icons/foo.svg") == "static"
-    assert tier("app_web/static/_vendored/nav/nav-tabs.html") == "static"
+    assert tier("app_web/static/_vendored/shell/nav/nav-tabs.html") == "static"
 
     # Backend / tray / tests / docs / markdown -> skip.
     assert tier("src/process/server_process.py") == "skip"

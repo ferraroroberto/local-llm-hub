@@ -4,13 +4,13 @@
  * Thin CRUD view over GET/PATCH /admin/api/startup-profile. Model autostart
  * lives elsewhere — per model (`startup: eager|on_demand`) in the placement
  * cards, summarized read-only in the Fleet summary card. Each row is the
- * vendored fleet switch (_vendored/switch) — optimistic-free: the toggle
+ * vendored fleet switch (_vendored/controls/switch) — optimistic-free: the toggle
  * only flips once the PATCH confirms, and reverts on failure.
  */
 
 import { els, state } from '../shared/state.js';
 import { jsonApi, patchJson, toast } from '../shared/api.js';
-import { switchEl, setSwitch } from '../_vendored/switch/switch.js';
+import { switchEl, setSwitch } from '../_vendored/controls/switch/switch.js';
 
 export async function fetchStartupProfile() {
   try {

@@ -7,7 +7,7 @@
 
 import { els, state, PLAYGROUND_MODE_KEY } from '../shared/state.js';
 import { api, jsonApi, toast } from '../shared/api.js';
-import { setSwitch } from '../_vendored/switch/switch.js';
+import { setSwitch } from '../_vendored/controls/switch/switch.js';
 import { setHeadLine } from '../shared/rows.js';
 
 const PLAY_MODES = ['chat', 'image', 'speech', 'decide'];
@@ -318,7 +318,7 @@ export function wirePlayground() {
   }
 }
 
-// The Stream control is the vendored fleet switch (_vendored/switch) —
+// The Stream control is the vendored fleet switch (_vendored/controls/switch) —
 // a .toggle button whose state lives in aria-checked, not a checkbox.
 function _streamOn() {
   return !!(els.ttsStream && els.ttsStream.getAttribute('aria-checked') === 'true');
