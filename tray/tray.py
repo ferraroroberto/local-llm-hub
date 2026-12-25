@@ -73,6 +73,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 # the first ingress hostname.
 TUNNEL_CONFIG_PATH = PROJECT_ROOT / "config" / "cloudflared.yml"
 
+# The tray-spawned hub's stdout and stderr, rotating. Its own file: nothing else
+# may write it, since two writers cannot rotate one file.
+SERVER_LOG_PATH = PROJECT_ROOT / "data" / "logs" / "server.log"
+
 # Names the tray on the hub's request rows (the hub reads X-Client-Id for attribution).
 _CLIENT_ID_HEADERS = {"X-Client-Id": "local-llm-hub/tray"}
 
@@ -159,9 +163,8 @@ class HubProcess:
         return SpawnSpec(
             cmd=[sys.executable, "-m", "src.server"],
             cwd=PROJECT_ROOT,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
             env=env,
+            log_path=SERVER_LOG_PATH,
             creationflags=WIN_NEW_GROUP,
         )
 

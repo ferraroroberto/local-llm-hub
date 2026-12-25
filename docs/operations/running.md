@@ -67,6 +67,14 @@ ever crashes, a single-shot `tray-crash.log` is written at the repo
 root with the traceback (delete it any time — it's only recreated on
 the next crash).
 
+**Hub output.** A hub the tray started writes its stdout and stderr, tracebacks
+included, to `data/logs/server.log`, with a marker line at each start (PID) and
+exit (exit code, missing when the tray itself is killed). The file stays within
+2 MB with three older files beside it (`server.log.1` to `.3`); the helper is
+`src.logfiles.server_log` from `fleet-helpers`. A hub relaunched by the admin's
+Restart writes to `data/logs/restart.log` instead, because it outlives the tray's
+pipe; the Mac LaunchAgent writes to `data/logs/launchagent.log`.
+
 **Quit.** The tray menu's Quit stops the hub and then every model server of
 this checkout: the ones this hub started, one still loading, the ones left
 running across a restart and any started from `launchers/`. The tray does it

@@ -81,7 +81,7 @@ local-llm-hub/
 │   └── transcription_glossary.local.sample.json  # template for the gitignored private
 │                                      #   boost-term overlay
 ├── data/                     # runtime artefacts (gitignored)
-│   ├── logs/                    # per-backend stdout/stderr: backend-<id>.log (+ one .log.1 backup)
+│   ├── logs/                    # server.log (tray-started hub output, rotating) + backend-<id>.log (+ one .log.1 backup)
 │   └── diagnostics.db           # SQLite capture store
 ├── src/
 │   ├── server.py             # FastAPI hub (both shapes) + /admin sub-app mount

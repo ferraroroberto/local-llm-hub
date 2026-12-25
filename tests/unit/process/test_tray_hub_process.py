@@ -74,6 +74,7 @@ def test_start_wires_the_hub_module_as_the_spawn_command(monkeypatch):
     spec = _FakeSupervisor.last_kwargs["build_spawn_spec"]()
     assert spec.cmd[-2:] == ["-m", "src.server"]
     assert spec.creationflags == tray_mod.WIN_NEW_GROUP
+    assert spec.log_path == tray_mod.SERVER_LOG_PATH
 
 
 def test_stop_delegates_to_shared_stop_popen(monkeypatch):
