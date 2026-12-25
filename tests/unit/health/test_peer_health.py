@@ -11,6 +11,7 @@ import pytest
 from src.fleet import machine_console as mc
 from src.fleet import peer_health
 from src.host_profile import get_host
+from src.snapshots.read_snapshot import Reading
 from tests._worker_loop import run_on_worker_thread as _run
 
 PEER_VERDICT = {
@@ -122,7 +123,7 @@ def test_a_reachable_hub_peer_card_carries_its_health(monkeypatch):
         return host.address
 
     async def _collect(host):
-        return {"uptime_seconds": 42}
+        return Reading({"uptime_seconds": 42}, "current", 0.0, None, None)
 
     async def _hub_up(host_id):
         return {"reachable": True, "local_git_sha": "a", "remote_git_sha": "a", "git_sha_match": True}
@@ -141,7 +142,7 @@ def test_a_peer_whose_hub_is_down_is_not_asked_for_health(monkeypatch):
         return host.address
 
     async def _collect(host):
-        return {"uptime_seconds": 42}
+        return Reading({"uptime_seconds": 42}, "current", 0.0, None, None)
 
     async def _hub_down(host_id):
         return {"reachable": False, "local_git_sha": None, "remote_git_sha": None, "git_sha_match": None}

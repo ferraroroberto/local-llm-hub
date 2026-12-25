@@ -19,6 +19,7 @@ from src import server as server_mod
 from src.fleet import machine_console as mc
 from src.fleet import ssh_exec
 from src.host_profile import HostProfile, all_hosts, get_host, resolve
+from src.snapshots.read_snapshot import Reading
 from tests._worker_loop import run_on_worker_thread as _run
 
 
@@ -257,7 +258,8 @@ def test_probe_machine_online_peer_keeps_full_actions(monkeypatch):
         return host.address  # located_address: the LAN path answered (#396)
 
     async def _fake_collect(host):
-        return {"uptime_seconds": 42}  # no "network" key — an older/unsupported probe result
+        # No "network" key: an older/unsupported probe result.
+        return Reading({"uptime_seconds": 42}, "current", 0.0, None, None)
 
     monkeypatch.setattr(mc.remote_stats, "located_address", _reachable)
     monkeypatch.setattr(mc.remote_stats, "collect", _fake_collect)
@@ -280,7 +282,7 @@ def test_probe_machine_online_peer_carries_network_and_flaky(monkeypatch):
            "ssid": "MOVISTAR_9CC0", "signal_dbm": -86.0}
 
     async def _fake_collect(host):
-        return {"uptime_seconds": 42, "network": net}
+        return Reading({"uptime_seconds": 42, "network": net}, "current", 0.0, None, None)
 
     monkeypatch.setattr(mc.remote_stats, "located_address", _reachable)
     monkeypatch.setattr(mc.remote_stats, "collect", _fake_collect)
@@ -327,7 +329,7 @@ def test_probe_machine_hub_peer_carries_build_identity_without_error_text(monkey
         return host.address
 
     async def _fake_collect(host):
-        return {"uptime_seconds": 42}
+        return Reading({"uptime_seconds": 42}, "current", 0.0, None, None)
 
     async def _fake_health(host_id):
         return {"reachable": True, "error": "RawError: detail", "address": "http://x",
@@ -374,7 +376,7 @@ def test_probe_machine_managed_only_peer_has_no_hub_block(monkeypatch):
         return host.address
 
     async def _fake_collect(host):
-        return {"uptime_seconds": 42}
+        return Reading({"uptime_seconds": 42}, "current", 0.0, None, None)
 
     async def _no_health(host_id):
         raise AssertionError("peer_health must not run for a machine without a hub")

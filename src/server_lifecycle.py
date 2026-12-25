@@ -187,6 +187,8 @@ async def wire_observatory_loop() -> None:
     # Code-tab summary: build the opening view once so the first tab
     # open after a restart is a cache hit, not a multi-second cold build.
     _BACKGROUND_TASKS.append(loop.create_task(_prewarm_code_usage()))
+    # Peer stats: one SSH read each, so the first Machines open has them.
+    _BACKGROUND_TASKS.append(loop.create_task(_prewarm_machine_stats()))
     # Weekly coding-agent usage digest + per-agent budget alert to Telegram.
     _BACKGROUND_TASKS.append(loop.create_task(_usage_digest_loop()))
 
@@ -200,6 +202,13 @@ async def _prewarm_code_usage() -> None:
     from .usage import code_usage
 
     await code_usage.prewarm_default_summary()
+
+
+async def _prewarm_machine_stats() -> None:
+    """Fill each peer's SSH stats in the background."""
+    from .fleet import remote_stats
+
+    await remote_stats.prewarm_stats()
 
 
 async def _autostart_configured_backends() -> None:

@@ -493,9 +493,9 @@ def _hermetic_remote_probes(monkeypatch):
     """
     from src.fleet import remote_stats
 
+    remote_stats._reset_stats_snapshots_for_tests()
     monkeypatch.setattr(remote_stats, "_probe_port", lambda address, port: False)
     caches = (
-        remote_stats._cache,
         remote_stats._liveness_cache,
         remote_stats._dormant_cache,
         remote_stats._dial_cache,
@@ -506,6 +506,7 @@ def _hermetic_remote_probes(monkeypatch):
     yield
     for cache in caches:
         cache.clear()
+    remote_stats._reset_stats_snapshots_for_tests()
 
 
 @pytest.fixture(autouse=True)

@@ -310,11 +310,23 @@ function gauge(label, pct, valueText) {
     + '</div>';
 }
 
+/* A peer's stats are the hub's last reading, never waited for: say when there
+ * is none yet, or how old an old one is. A current one needs no words. */
+function statsReadingNote(r) {
+  if (!r || r.state === 'current') return '';
+  const text = r.state === 'unknown'
+    ? 'Stats unknown: not read yet'
+    : 'Stats read ' + fmtDuration(r.age_seconds) + ' ago';
+  return '<p class="sheet-meta">' + escapeHtml(text) + '</p>';
+}
+
 /* CPU / RAM / GPU / disk on every machine that reports stats (this host +
  * every reachable peer); two columns on a wide window (.wide-cols). */
 function statsSection(m) {
   const s = m.stats;
-  if (!s) return '';
+  const note = statsReadingNote(m.stats_reading);
+  const bare = note ? '<div class="sheet-section">' + note + '</div>' : '';
+  if (!s) return bare;
   const gauges = [];
   if (s.cpu && Number.isFinite(s.cpu.percent)) {
     gauges.push(gauge('CPU', s.cpu.percent, fmtPct(s.cpu.percent)));
@@ -331,8 +343,8 @@ function statsSection(m) {
   if (s.disk) {
     gauges.push(gauge('Disk', s.disk.percent, fmtGbValue(s.disk.used_gb) + ' / ' + fmtGbValue(s.disk.total_gb) + ' GB'));
   }
-  if (!gauges.length) return '';
-  return '<div class="sheet-section"><div class="machine-stats wide-cols">' + gauges.join('') + '</div></div>';
+  if (!gauges.length) return bare;
+  return '<div class="sheet-section">' + note + '<div class="machine-stats wide-cols">' + gauges.join('') + '</div></div>';
 }
 
 function actionButton(action, glyph, label, available) {

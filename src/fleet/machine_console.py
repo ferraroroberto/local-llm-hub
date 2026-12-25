@@ -174,6 +174,24 @@ async def _hub_facts(host: HostProfile) -> Optional[Dict[str, Any]]:
     return facts
 
 
+async def _dormant_card(host: HostProfile) -> Dict[str, Any]:
+    """The neutral card of a machine that is intentionally off."""
+    # Dormant node — intentionally off: a neutral card, never SSH'd,
+    # hub-probed or counted as an outage. The one thing this view does is a
+    # cached TCP connect, so a box that came back (after Wake, say) reads as
+    # `answering` with a hint to switch dormant off; the flag never flips by
+    # itself, and no automated path (failover, placement, sync) does this.
+    card = _card_base(host, is_host=False, reachable=None)
+    answering = bool(host.address) and await remote_stats.is_answering_cached(host)
+    card.update(
+        state="dormant", reachable=None, answering=answering,
+        uptime_seconds=None, stats=None,
+        detail="Dormant",
+        network=None, flaky=None,
+    )
+    return card
+
+
 async def _probe_machine(host: HostProfile, active_id: str) -> Dict[str, Any]:
     """Build one machine's full card: static fields + live probe."""
     is_host = host.id == active_id
@@ -196,21 +214,8 @@ async def _probe_machine(host: HostProfile, active_id: str) -> Dict[str, Any]:
             card["ip"] = lan_ip()
         return card
 
-    # Dormant node — intentionally off: a neutral card, never SSH'd,
-    # hub-probed or counted as an outage. The one thing this view does is a
-    # cached TCP connect, so a box that came back (after Wake, say) reads as
-    # `answering` with a hint to switch dormant off; the flag never flips by
-    # itself, and no automated path (failover, placement, sync) does this.
     if host.dormant:
-        card = _card_base(host, is_host=False, reachable=None)
-        answering = bool(host.address) and await remote_stats.is_answering_cached(host)
-        card.update(
-            state="dormant", reachable=None, answering=answering,
-            uptime_seconds=None, stats=None,
-            detail="Dormant",
-            network=None, flaky=None,
-        )
-        return card
+        return await _dormant_card(host)
 
     # A peer with a network address — liveness by TCP (is the box on?),
     # then the same CPU/RAM/GPU/disk/uptime snapshot over general SSH. The
@@ -223,13 +228,14 @@ async def _probe_machine(host: HostProfile, active_id: str) -> Dict[str, Any]:
         card = _card_base(host, is_host=False, reachable=reachable)
         health = None
         if reachable:
-            stats, hub = await asyncio.gather(remote_stats.collect(host), _hub_facts(host))
+            reading, hub = await asyncio.gather(remote_stats.collect(host), _hub_facts(host))
+            stats = reading.value if reading else None
             # Only a peer whose hub answers has a health watch to ask; a hub
             # that is down is already its own exception on the row.
             if hub and hub["reachable"]:
                 health = await peer_health.peer_health_summary(host)
         else:
-            stats, hub = None, _hub_facts_down(host)
+            reading, stats, hub = None, None, _hub_facts_down(host)
         card.update(
             state="up" if reachable else "down",
             reachable=reachable,
@@ -239,6 +245,9 @@ async def _probe_machine(host: HostProfile, active_id: str) -> Dict[str, Any]:
             ),
             uptime_seconds=stats.get("uptime_seconds") if stats else None,
             stats=stats,
+            # How old `stats` is, and whether it was ever read. None when
+            # there is no probe or the box is down.
+            stats_reading=reading.meta() if reading else None,
             # Live connection type/MAC/AP/signal — riding the same SSH
             # round-trip as the rest of `stats`, so no extra probe cost. None
             # when the platform has no probe for it, or the box is down.

@@ -21,6 +21,7 @@ from src import system_stats
 from src.fleet import fleet_reconcile, remote_stats  # noqa: E402
 from src.health.probes.live_stats import LIVE  # noqa: E402
 from src.process import backend_process as bp  # noqa: E402
+from src.snapshots.read_snapshot import Reading
 from tests._placement_fixture import FIXTURE_DESIRED_PLACEMENT  # noqa: E402
 
 
@@ -48,7 +49,7 @@ def _stub_collect(monkeypatch, stats=None):
     GPU snapshot (#436) would spawn a real nvidia-smi. Tests that assert the
     live-GPU path override gpu_stats after calling this."""
     async def collect(host):
-        return stats
+        return None if stats is None else Reading(stats, "current", 0.0, None, None)
 
     monkeypatch.setattr(remote_stats, "collect", collect)
     monkeypatch.setattr(system_stats, "gpu_stats", lambda: [])

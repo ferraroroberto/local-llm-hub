@@ -235,6 +235,7 @@ async def _peer_host_status(
     running_unknown = False
     ram = None
     gpu = None
+    stats_reading = None
     if reachable and runs_hub:
         # Only a hub-running peer exposes a models API for live running badges.
         rows = await remote_stats.remote_models(profile, timeout_s=_GRID_PROBE_TIMEOUT_S)
@@ -246,19 +247,19 @@ async def _peer_host_status(
                 if isinstance(r, dict) and r.get("id") in eligible_set and r.get("reachable")
             ]
     if reachable and profile.can_ssh:
-        # Live RAM + GPU over the same cached SSH probe the Machines tab uses:
-        # remote_stats.collect keeps a 30 s cache and this
-        # GET is tab-triggered (never polled), so no SSH storm. Best-effort: a
-        # failed probe leaves both None and the UI shows the declared total /
-        # the ~estimate.
-        stats = await remote_stats.collect(profile)
+        # RAM + GPU from the same held SSH reading the Machines tab uses; this
+        # never waits for SSH. Before the peer has answered once both are None
+        # and the UI shows the declared total / the ~estimate.
+        reading = await remote_stats.collect(profile)
+        stats = reading.value if reading else None
+        stats_reading = reading.meta() if reading else None
         ram = stats.get("ram") if stats else None
         gpu = _gpu_snapshot(stats.get("gpus")) if stats else None
     return {
         **base, "local": False, "reachable": reachable,
         "dormant": profile.dormant, "running": running, "running_unknown": running_unknown,
         "external": [],
-        "ram": ram, "gpu": gpu,
+        "ram": ram, "gpu": gpu, "stats_reading": stats_reading,
         **_capacity(profile, placed, running, vram, devices),
     }
 
