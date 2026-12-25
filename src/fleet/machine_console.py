@@ -174,6 +174,24 @@ async def _hub_facts(host: HostProfile) -> Optional[Dict[str, Any]]:
     return facts
 
 
+async def _dormant_card(host: HostProfile) -> Dict[str, Any]:
+    """The neutral card of a machine that is intentionally off."""
+    # Dormant node — intentionally off: a neutral card, never SSH'd,
+    # hub-probed or counted as an outage. The one thing this view does is a
+    # cached TCP connect, so a box that came back (after Wake, say) reads as
+    # `answering` with a hint to switch dormant off; the flag never flips by
+    # itself, and no automated path (failover, placement, sync) does this.
+    card = _card_base(host, is_host=False, reachable=None)
+    answering = bool(host.address) and await remote_stats.is_answering_cached(host)
+    card.update(
+        state="dormant", reachable=None, answering=answering,
+        uptime_seconds=None, stats=None,
+        detail="Dormant",
+        network=None, flaky=None,
+    )
+    return card
+
+
 async def _probe_machine(host: HostProfile, active_id: str) -> Dict[str, Any]:
     """Build one machine's full card: static fields + live probe."""
     is_host = host.id == active_id
@@ -196,21 +214,8 @@ async def _probe_machine(host: HostProfile, active_id: str) -> Dict[str, Any]:
             card["ip"] = lan_ip()
         return card
 
-    # Dormant node — intentionally off: a neutral card, never SSH'd,
-    # hub-probed or counted as an outage. The one thing this view does is a
-    # cached TCP connect, so a box that came back (after Wake, say) reads as
-    # `answering` with a hint to switch dormant off; the flag never flips by
-    # itself, and no automated path (failover, placement, sync) does this.
     if host.dormant:
-        card = _card_base(host, is_host=False, reachable=None)
-        answering = bool(host.address) and await remote_stats.is_answering_cached(host)
-        card.update(
-            state="dormant", reachable=None, answering=answering,
-            uptime_seconds=None, stats=None,
-            detail="Dormant",
-            network=None, flaky=None,
-        )
-        return card
+        return await _dormant_card(host)
 
     # A peer with a network address — liveness by TCP (is the box on?),
     # then the same CPU/RAM/GPU/disk/uptime snapshot over general SSH. The
