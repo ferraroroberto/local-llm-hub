@@ -100,6 +100,7 @@ def _check_deps() -> Check:
     missing = []
     for mod in _REQUIRED_DEPS:
         try:
+            # security-exempt: the names are the constant _REQUIRED_DEPS
             importlib.import_module(mod)
         except ImportError:
             missing.append(mod)

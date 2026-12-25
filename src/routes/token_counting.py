@@ -33,6 +33,8 @@ from typing import Any, Dict, List, Optional
 import httpx
 from fastapi import HTTPException
 
+from src.safe_files.safe_redact import redact
+
 from ..chat_translation import (
     MessagesRequest,
     _content_to_text,
@@ -97,7 +99,7 @@ def _post_upstream(url: str, payload: Dict[str, Any]) -> httpx.Response:
         return get_sync_client().post(url, json=payload, timeout=_UPSTREAM_TIMEOUT_S)
     except httpx.HTTPError as exc:
         raise HTTPException(
-            status_code=502, detail=f"upstream {url} unreachable: {exc}"
+            status_code=502, detail=f"upstream {url} unreachable: {redact(exc)}"
         ) from exc
 
 
@@ -258,7 +260,7 @@ def _count_via_remote_hub(
         )
     except httpx.HTTPError as exc:
         raise HTTPException(
-            status_code=502, detail=f"remote hub {url} unreachable: {exc}"
+            status_code=502, detail=f"remote hub {url} unreachable: {redact(exc)}"
         ) from exc
     if r.status_code >= 400:
         raise HTTPException(

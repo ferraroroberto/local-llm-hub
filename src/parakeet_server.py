@@ -38,12 +38,16 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 
 from src.concurrency.pools import MEDIA, run_on
+from src.safe_files.safe_body import limited_upload
 
 from .event_loop import LOOP_FACTORY
 from .fsio.runtime_files import save_bytes
 from .no_window import NO_WINDOW
 from .process.backend_process import resolve_model_for_engine
 from .routes.security_headers import SecurityHeadersMiddleware
+
+#: The hub's own limit for an uploaded recording.
+MAX_AUDIO_BYTES = 512 * 1024 * 1024
 
 log = logging.getLogger("parakeet_server")
 
@@ -199,7 +203,7 @@ def build_app(model_id: str = DEFAULT_MODEL_ID) -> FastAPI:
 
             with tempfile.TemporaryDirectory() as tmpdir:
                 raw_path = _upload_path(tmpdir, file.filename)
-                save_bytes(raw_path, await file.read())
+                save_bytes(raw_path, await limited_upload(file, MAX_AUDIO_BYTES))
                 try:
                     wav_path = await run_on(MEDIA, _to_wav16k_mono, raw_path)
                 except subprocess.TimeoutExpired:

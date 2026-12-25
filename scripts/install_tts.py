@@ -300,6 +300,7 @@ def _download_piper_assets() -> None:
             download(_PIPER_RELEASE_URL, zip_path, skip_existing=True)
             log.info("extracting Piper binary to %s", vendor_dir / "piper")
             with zipfile.ZipFile(zip_path) as zf:
+                # security-exempt: a release file of the pinned project; zipfile drops ../ and drive parts of a member's name
                 zf.extractall(vendor_dir)
         else:
             log.info("Piper binary already present: %s", piper_exe)

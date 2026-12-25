@@ -64,6 +64,7 @@ async def build_whisper_upstream_request(
 
     files: Optional[WhisperFiles] = None
     if upload is not None:
+        # security-exempt: the observability layer refuses a body over MAX_REQUEST_BYTES before this route runs
         file_bytes = await upload.read()
         files = {
             "file": (

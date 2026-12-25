@@ -12,7 +12,11 @@ from typing import Any, AsyncIterator, Callable, Dict, List, Optional, TypeVar
 from fastapi import HTTPException, Request
 from fastapi.responses import StreamingResponse
 
+from src.safe_files.safe_body import limited_json
 from src.webapp_config import WebappConfig
+
+#: The largest JSON body an admin page sends.
+MAX_JSON_BYTES = 8 * 1024 * 1024
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
@@ -28,8 +32,10 @@ IDENTITY_ENCODING = {"Content-Encoding": "identity"}
 async def maybe_json(request: Request) -> Dict[str, Any]:
     if request.headers.get("content-type", "").startswith("application/json"):
         try:
-            data = await request.json()
+            data = await limited_json(request, MAX_JSON_BYTES)
             return data if isinstance(data, dict) else {}
+        except HTTPException:  # over the limit: tell the caller
+            raise
         except Exception:
             return {}
     return {}

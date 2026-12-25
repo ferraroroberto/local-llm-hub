@@ -290,7 +290,7 @@ Step "personal data ratchet" {
 }
 
 Step "security ratchet" {
-    # Maintained scanners (ruff bandit codes, Semgrep, pip-audit) keyed into one baseline. Called
+    # Maintained scanners (ruff bandit codes, Semgrep, pip-audit, gitleaks) keyed into one baseline. Called
     # directly: any non-zero exit fails, so exit 3 (a listed scanner missing or silent) stops the gate.
     & $Python -m fleet_ratchets.security_ratchet
 }

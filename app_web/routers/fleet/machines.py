@@ -58,6 +58,7 @@ from src.health import watch as health_watch
 from src.health.probes import tailscale_keys
 from src.health.resources import resource_watch
 from src.host_profile import all_hosts, get_host, resolve
+from src.safe_files.safe_redact import redact
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -176,7 +177,7 @@ async def machine_wake(host_id: str) -> Dict[str, Any]:
     try:
         send_wake(host.mac)
     except WakeOnLanError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise HTTPException(status_code=502, detail=redact(exc)) from exc
     return {"ok": True, "sent": True}
 
 
@@ -253,6 +254,7 @@ async def machine_terminal(websocket: WebSocket, host_id: str) -> None:
     terminal didn't open instead of a silent close."""
     if not await authorize_websocket(websocket, _admin_token_getter(websocket)):
         return
+    # security-exempt: authorize_websocket above refuses another site's page or a caller without a ticket
     await websocket.accept()
     host = get_host(host_id)
     if host is None or not host.can_ssh:

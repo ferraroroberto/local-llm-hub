@@ -18,6 +18,8 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
+from src.safe_files.safe_redact import redact
+
 from .. import on_demand as _on_demand
 from ..chat_translation import (
     _extract_media_blocks,
@@ -358,7 +360,7 @@ def _complete_via_cli(
         raise
     except (ClaudeCLIError, GeminiCLIError) as e:
         label.value = "upstream_cli_error"
-        raise tag_error(HTTPException(status_code=502, detail=str(e)), error_class_of(e))
+        raise tag_error(HTTPException(status_code=502, detail=redact(e)), error_class_of(e))
     text = env.get("result", "")
     usage = env.get("usage") or {}
     in_t = int(usage.get("input_tokens", 0) or 0)

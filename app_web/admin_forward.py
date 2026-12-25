@@ -17,6 +17,7 @@ import httpx
 from fastapi import HTTPException
 
 from src.http_client import get_async_client
+from src.safe_files.safe_redact import redact
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +44,7 @@ async def forward_admin_request(
             method, url, headers=headers or {}, timeout=30.0, **kwargs
         )
     except httpx.HTTPError as exc:
-        raise HTTPException(status_code=502, detail=f"{unreachable_detail}: {exc}")
+        raise HTTPException(status_code=502, detail=f"{unreachable_detail}: {redact(exc)}")
     try:
         body = r.json()
     except Exception:  # noqa: BLE001

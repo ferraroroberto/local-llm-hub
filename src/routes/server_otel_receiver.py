@@ -22,7 +22,12 @@ import logging
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
 
+from src.safe_files.safe_body import limited_body
+
 from ..usage.claude_code_otel import ingest_export_request
+
+#: One metrics export is a few kilobytes.
+MAX_EXPORT_BYTES = 16 * 1024 * 1024
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -43,7 +48,7 @@ async def receive_otlp_metrics(request: Request) -> Response:
     side.
     """
     try:
-        raw = await request.body()
+        raw = await limited_body(request, MAX_EXPORT_BYTES)
         n = ingest_export_request(raw)
         if n:
             logger.debug("ℹ️ ingested %d Claude Code OTel usage point(s)", n)

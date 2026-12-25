@@ -25,7 +25,11 @@ from src.model_reachability import reachability_by_id
 from src.model_registry import enabled_models
 from src.model_registry import resolve as resolve_model
 from src.routes import server_systemone
+from src.safe_files.safe_body import limited_upload
 from src.tts_engines import capabilities_for_engine
+
+#: The largest file tried out in the playground.
+MAX_ATTACHMENT_BYTES = 64 * 1024 * 1024
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -330,7 +334,7 @@ async def playground_send(
 
     content: List[Dict[str, Any]] = [{"type": "text", "text": prompt}]
     if attachment is not None and attachment.filename:
-        raw = await attachment.read()
+        raw = await limited_upload(attachment, MAX_ATTACHMENT_BYTES)
         suffix = (attachment.filename.rsplit(".", 1)[-1] or "").lower()
         b64 = base64.b64encode(raw).decode("ascii")
         if suffix in _IMAGE_MEDIA_TYPES:
@@ -491,7 +495,7 @@ async def playground_generate_image(
 
     base = f"http://127.0.0.1:{hub_port()}"
     if image is not None and image.filename:
-        raw = await image.read()
+        raw = await limited_upload(image, MAX_ATTACHMENT_BYTES)
         files = {
             "image": (
                 image.filename, raw,

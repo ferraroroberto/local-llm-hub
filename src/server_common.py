@@ -18,6 +18,8 @@ from typing import Any, Iterator, Mapping, Optional
 
 from fastapi import HTTPException, Request
 
+from src.safe_files.safe_redact import redact
+
 from .model_registry import Model, enabled_models
 from .model_registry import resolve as resolve_model
 from .observability import record_genai_metrics
@@ -55,7 +57,7 @@ def ensure_backend_ready_or_503(model: Model) -> None:
     except on_demand.OnDemandNotReady as exc:
         from .hub_observability import ERROR_BACKEND_NOT_LOADED, tag_error
 
-        raise tag_error(HTTPException(status_code=503, detail=str(exc)), ERROR_BACKEND_NOT_LOADED)
+        raise tag_error(HTTPException(status_code=503, detail=redact(exc)), ERROR_BACKEND_NOT_LOADED)
 
 
 def client_id_from(request: Request) -> str:

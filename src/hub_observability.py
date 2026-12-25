@@ -387,8 +387,12 @@ OBS = Observatory()
 
 # ---------------------------------------------------------------- middleware
 
+from starlette.exceptions import HTTPException  # noqa: E402
 from starlette.middleware.base import BaseHTTPMiddleware  # noqa: E402
 from starlette.requests import Request  # noqa: E402
+from starlette.responses import JSONResponse  # noqa: E402
+
+from src.safe_files.safe_body import limited_body  # noqa: E402
 
 from .server_common import (  # noqa: E402
     current_otel_span,
@@ -396,6 +400,10 @@ from .server_common import (  # noqa: E402
     set_span_attrs,
     stash_trace_id_on_ctx,
 )
+
+#: The largest request a model route takes, an uploaded recording included. Checked here, before any route
+#: reads the body, so one oversized request cannot fill the memory every model call shares.
+MAX_REQUEST_BYTES = 512 * 1024 * 1024
 
 OBSERVABLE_PATHS = (
     "/v1/messages",
@@ -423,15 +431,18 @@ def stamp_failure(request: Request, error_class: str, detail: str) -> None:
 async def _peek_model(request: Request) -> str:
     """The JSON body's ``model``, read without consuming the request.
 
-    Starlette caches the bytes on first read; a multipart body never parses
-    and the audio route stamps its own model instead.
+    The bytes are kept where Starlette's own ``body()`` keeps them, so the
+    route reads them again; a multipart body never parses and the audio route
+    stamps its own model instead. A body over ``MAX_REQUEST_BYTES`` raises 413.
     """
     try:
-        body_bytes = await request.body()
+        body_bytes = request._body = await limited_body(request, MAX_REQUEST_BYTES)
         if body_bytes:
             doc = json.loads(body_bytes)
             if isinstance(doc, dict):
                 return str(doc.get("model") or "")
+    except HTTPException:
+        raise
     except Exception:  # noqa: BLE001 - best-effort peek
         pass
     return ""
@@ -489,7 +500,6 @@ class ObservatoryMiddleware(BaseHTTPMiddleware):
         # route still carries the trace id the Activity row deep-links to.
         span = current_otel_span()
         stash_trace_id_on_ctx(ctx, span)
-        ctx.model = await _peek_model(request)
 
         status = 500
         deferred_record = False
@@ -525,6 +535,11 @@ class ObservatoryMiddleware(BaseHTTPMiddleware):
             )
 
         try:
+            try:
+                ctx.model = await _peek_model(request)
+            except HTTPException as exc:
+                status = exc.status_code
+                return JSONResponse({"detail": exc.detail}, status_code=status)
             response = await call_next(request)
             status = response.status_code
             content_type = response.headers.get("content-type", "")

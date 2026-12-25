@@ -83,6 +83,7 @@ def test_parse_export_request_extracts_token_and_cost():
     assert len(points) == 2
 
     token_point = next(p for p in points if p.metric == "token")
+    # security-exempt: a field name of the usage metric, not a credential
     assert token_point.model == "claude-haiku-4-5-20251001"
     assert token_point.query_source == "auxiliary"
     assert token_point.token_type == "input"

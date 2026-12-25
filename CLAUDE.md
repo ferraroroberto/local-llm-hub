@@ -53,7 +53,7 @@ Detail: [`docs/operations/multi-host.md`](docs/operations/multi-host.md) ("Edita
 - `[install_standard_ratchet]`: `docs/ratchets/machine/install-standard-ratchet.md`.
 - `[personal_data_ratchet]`: `docs/ratchets/safety/personal-data-ratchet.md`.
 - `[glossary_ratchet]`: `docs/ratchets/writing/glossary-ratchet.md`.
-- `[security_ratchet]`: `docs/ratchets/safety/security-ratchet.md`. semgrep and pip-audit are isolated tools on `PATH`.
+- `[security_ratchet]`: `docs/ratchets/safety/security-ratchet.md`. semgrep, pip-audit and gitleaks are isolated tools on `PATH`.
 
 Two checks are owned by this repo:
 - **mmd history check:** `scripts/gates/mmd_history_check.py`, zero tolerance, no baseline: no `docs/**/*.mmd` diagram carries an issue reference, the docs ratchet only reading `.md`.

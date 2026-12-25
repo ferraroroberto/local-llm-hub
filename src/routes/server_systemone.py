@@ -146,7 +146,7 @@ def _upstream_error_detail(status: int, text: str) -> str:
 async def systemone(request: Request) -> Response:
     """Forward one System One evaluation to TypeSafe and relay its answer."""
     ctx = getattr(request.state, "obs_ctx", None)
-    body = await request.body()
+    body = await request.body()  # security-exempt: hub_observability already refused a body over MAX_REQUEST_BYTES
     try:
         doc = json.loads(body) if body else None
     except ValueError:
