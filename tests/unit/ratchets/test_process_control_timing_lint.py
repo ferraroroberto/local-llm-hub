@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import ast
 
-from tests.ratchets._js_lint_support import REPO_ROOT
+from tests.unit.ratchets._js_lint_support import REPO_ROOT
 
 _STOP_TIMEOUT_KWARGS = {"terminate_timeout", "kill_timeout"}
 

@@ -5,7 +5,7 @@ there the real value is the expected one, and fails on every other host (a macOS
 colleague's box). Tests read host identity through this module instead; the conventions ratchet's
 `host-identity` rule flags the direct reads.
 
-    from tests.host._synthetic_host import synthetic_host  # in tests/conftest.py, registers the fixture
+    from tests.unit.host._synthetic_host import synthetic_host  # in tests/conftest.py, registers the fixture
 
     def test_shows_config_path(synthetic_host):
         assert render_path() == str(synthetic_host.home / ".config" / "app.toml")

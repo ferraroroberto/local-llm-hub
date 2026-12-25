@@ -23,7 +23,7 @@ from src.no_window import NO_WINDOW
 
 _RATCHETS = __import__("pathlib").Path(fleet_ratchets.__path__[0])
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 VENDORED = _RATCHETS / "conventions_ratchet.py"
 # The ratchet loads these siblings from beside itself, so a throwaway copy needs all four.
 VENDORED_SIBLINGS = (

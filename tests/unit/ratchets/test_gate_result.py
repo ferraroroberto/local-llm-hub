@@ -22,7 +22,7 @@ import pytest
 
 from src.no_window import NO_WINDOW
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 GATE = REPO_ROOT / "scripts" / "verify-before-ship.ps1"
 POWERSHELL = Path(os.environ.get("SystemRoot", "/")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
 

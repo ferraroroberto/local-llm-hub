@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from tests.ratchets._js_lint_support import REPO_ROOT, tracked_js
+from tests.unit.ratchets._js_lint_support import REPO_ROOT, tracked_js
 
 # One `(expr.field || 0)` term.
 _TERM = r"\(\s*[\w$]+(?:\.\w+)*\.(\w+)\s*\|\|\s*0\)"

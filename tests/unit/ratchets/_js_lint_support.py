@@ -1,4 +1,4 @@
-"""Shared helper for the hand-rolled JS lints under `tests/ratchets/` --
+"""Shared helper for the hand-rolled JS lints under `tests/unit/ratchets/` --
 `_tracked_js()` lists every tracked `app_web/static/**/*.js` file, excluding
 the vendored admin-SPA components (copies by design, same exclusion the
 static ratchet uses, `.fleet.toml [static_ratchet]`). Three lints
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from src.no_window import NO_WINDOW
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 _EXCLUDED_PREFIXES = ("app_web/static/_vendored/",)
 

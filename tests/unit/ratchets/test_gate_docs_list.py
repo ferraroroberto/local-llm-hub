@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 GATE = REPO_ROOT / "scripts" / "verify-before-ship.ps1"
 CLAUDE_MD = REPO_ROOT / "CLAUDE.md"
 README = REPO_ROOT / "README.md"

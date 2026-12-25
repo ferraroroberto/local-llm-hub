@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 
-from tests.ratchets._js_lint_support import REPO_ROOT, tracked_js
+from tests.unit.ratchets._js_lint_support import REPO_ROOT, tracked_js
 
 _CATCH_RE = re.compile(r"catch\s*\(([^)]*)\)\s*\{")
 

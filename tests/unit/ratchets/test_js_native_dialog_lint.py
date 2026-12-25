@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 
-from tests.ratchets._js_lint_support import REPO_ROOT, tracked_js
+from tests.unit.ratchets._js_lint_support import REPO_ROOT, tracked_js
 
 # Scoped to the explicit `window.` form -- that's the shape every actual
 # violation in this codebase has taken, and prose in a comment or string
