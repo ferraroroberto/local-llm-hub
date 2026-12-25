@@ -155,14 +155,14 @@ Step "byte-compile" {
 
 Step "static ratchet" {
     # The wrapper maps the script's exit 3 to NOT CONFIRMED
-    # (tests/ratchets/test_static_ratchet_gate.py pins it); call it, never
+    # (tests/unit/ratchets/test_static_ratchet_gate.py pins it); call it, never
     # fleet_ratchets.static_ratchet directly.
     & $Python -m scripts.gates.static_ratchet_gate
 }
 
 Step "docs ratchet" {
     # Same shape: the wrapper maps exit 3 (a doc could not be read) to NOT
-    # CONFIRMED (tests/ratchets/test_docs_ratchet_gate.py pins it); call it, never
+    # CONFIRMED (tests/unit/ratchets/test_docs_ratchet_gate.py pins it); call it, never
     # fleet_ratchets.docs_ratchet directly.
     & $Python -m scripts.gates.docs_ratchet_gate
 }

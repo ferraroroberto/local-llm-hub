@@ -34,7 +34,7 @@ from tests.e2e._port_pool import (  # noqa: F401 - port-pool report hooks
     pytest_terminal_summary,
 )
 from tests.e2e._surface import pytest_collection_modifyitems  # noqa: F401
-from tests.host._synthetic_host import synthetic_host_env
+from tests.unit.host._synthetic_host import synthetic_host_env
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 

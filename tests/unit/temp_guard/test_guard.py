@@ -6,7 +6,7 @@ import os
 import stat
 from pathlib import Path
 
-from tests.temp_guard.guard import leftovers, remove_tree
+from tests.unit.temp_guard.guard import leftovers, remove_tree
 
 
 def test_remove_tree_deletes_read_only_files(tmp_path: Path) -> None:

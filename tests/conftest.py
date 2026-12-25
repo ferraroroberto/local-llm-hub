@@ -44,8 +44,8 @@ import shutil  # noqa: E402
 import pytest  # noqa: E402
 import yaml  # noqa: E402
 
-from tests.host._synthetic_host import synthetic_host  # noqa: E402,F401 -- registers the fixture
-from tests.temp_guard.guard import leftovers, remove_tree  # noqa: E402
+from tests.unit.host._synthetic_host import synthetic_host  # noqa: E402,F401 -- registers the fixture
+from tests.unit.temp_guard.guard import leftovers, remove_tree  # noqa: E402
 
 # Interrupted runs skip ``pytest_unconfigure``; the exit hook is the fallback that still removes the root.
 atexit.register(remove_tree, _TEST_TEMP_ROOT)

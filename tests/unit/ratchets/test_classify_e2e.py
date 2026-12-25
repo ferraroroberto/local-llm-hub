@@ -3,7 +3,7 @@
 Loads the real `.fleet.toml` and asserts representative paths land in the
 tier their rule intends — an edit that silently under-routes a real e2e
 surface fails here. Mechanism + fail-safe behavior are covered by
-project-scaffolding's own `tests/ratchets/test_classify_e2e.py`; this file only
+project-scaffolding's own `tests/unit/ratchets/test_classify_e2e.py`; this file only
 guards this repo's declared rules.
 """
 
@@ -13,7 +13,7 @@ from pathlib import Path
 
 from scripts.classify_e2e import classify, load_config
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 REAL_FLEET_TOML = REPO_ROOT / ".fleet.toml"
 
 

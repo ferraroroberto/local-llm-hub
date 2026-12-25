@@ -332,13 +332,13 @@ local-llm-hub/
 │   ├── chat/                 # /v1/messages + /v1/chat/completions: routing, streaming,
 │   │                         #   think stripping, tool use, headers, images
 │   ├── audio/                # ASR proxy + failover, whisper args, TTS, glossary
-│   ├── unit/                 # unit tests by domain: concurrency, core, fleet, health, install, process
+│   ├── unit/                 # unit tests by domain: concurrency, core, fleet, health, install, process, and the folders below
+│   │   ├── usage/                # Code-tab usage parsers, history and OTel receivers
+│   │   ├── ratchets/             # pre-ship gate stages, e2e routing, static JS lints
+│   │   ├── e2e_harness/          # unit tests of the e2e harness itself (the port-pool failure label)
+│   │   └── temp_guard/           # the per-run temp root conftest redirects TEMP to, its leak check and removal
 │   ├── routers/              # admin /admin/api routers and the auth middleware
-│   ├── usage/                # Code-tab usage parsers, history and OTel receivers
 │   ├── diagnostics/          # machine diagnostics capture, rules, report
-│   ├── ratchets/             # pre-ship gate stages, e2e routing, static JS lints
-│   ├── e2e_harness/          # unit tests of the e2e harness itself (the port-pool failure label)
-│   ├── temp_guard/           # the per-run temp root conftest redirects TEMP to, its leak check and removal
 │   └── e2e/                  # Playwright smoke tests: tab-level coverage
 │                             #   for Code Usage, Fleet Placement, Machines, Roles, Telemetry;
 │                             #   the test hub boots via _isolated_hub.py — cut off from live

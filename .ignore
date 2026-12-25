@@ -59,6 +59,6 @@
 /tests/e2e/_paced_browser.py
 /tests/e2e/_surface.py
 /tests/e2e/budget/_request_budget.py
-/tests/host/_synthetic_host.py
+/tests/unit/host/_synthetic_host.py
 /tray/single_instance.py
 # END vendored-copies

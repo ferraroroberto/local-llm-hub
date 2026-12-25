@@ -146,13 +146,13 @@
     {"key": "tests/test_startup_profile.py", "counts": {"term-domain": 1}},
     {"key": "tests/unit/fleet/test_tailnet_fallback.py", "counts": {"personal-email": 1, "term-domain": 1}},
     {"key": "tests/test_webapp_config_unreadable.py", "counts": {"term-domain": 2}},
-    {"key": "tests/usage/test_agentsview_usage.py", "counts": {"user-path": 1, "term-app": 3}},
-    {"key": "tests/usage/test_claude_code_otel.py", "counts": {"personal-email": 3, "term-name": 3, "term-email": 3}},
-    {"key": "tests/usage/test_code_usage_summary_cache.py", "counts": {"term-domain": 1}},
-    {"key": "tests/usage/test_codex_usage.py", "counts": {"user-path": 7}},
-    {"key": "tests/usage/test_copilot_usage.py", "counts": {"user-path": 6, "term-app": 2}},
-    {"key": "tests/usage/test_pi_usage.py", "counts": {"user-path": 2}},
-    {"key": "tests/usage/test_usage_log_wiring.py", "counts": {"term-domain": 1}},
+    {"key": "tests/unit/usage/test_agentsview_usage.py", "counts": {"user-path": 1, "term-app": 3}},
+    {"key": "tests/unit/usage/test_claude_code_otel.py", "counts": {"personal-email": 3, "term-name": 3, "term-email": 3}},
+    {"key": "tests/unit/usage/test_code_usage_summary_cache.py", "counts": {"term-domain": 1}},
+    {"key": "tests/unit/usage/test_codex_usage.py", "counts": {"user-path": 7}},
+    {"key": "tests/unit/usage/test_copilot_usage.py", "counts": {"user-path": 6, "term-app": 2}},
+    {"key": "tests/unit/usage/test_pi_usage.py", "counts": {"user-path": 2}},
+    {"key": "tests/api/usage/test_usage_log_wiring.py", "counts": {"term-domain": 1}},
     {"key": "tray.bat", "counts": {"handle-default": 1}}
   ]
 }

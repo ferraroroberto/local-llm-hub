@@ -15,11 +15,11 @@
     {"key": "src/fleet/remote_bootstrap.py", "counts": {"avoided-word": 3}},
     {"key": "src/fleet/remote_proxy.py", "counts": {"avoided-word": 1}},
     {"key": "src/routes/token_counting.py", "counts": {"avoided-word": 1}},
-    {"key": "tests/ratchets/test_conventions_ratchet_gate.py", "counts": {"avoided-word": 2}},
-    {"key": "tests/ratchets/test_docs_ratchet_gate.py", "counts": {"avoided-word": 2}},
-    {"key": "tests/ratchets/test_gate_docs_list.py", "counts": {"avoided-word": 4}},
-    {"key": "tests/ratchets/test_gate_result.py", "counts": {"avoided-word": 1}},
-    {"key": "tests/ratchets/test_static_ratchet_gate.py", "counts": {"avoided-word": 2}},
+    {"key": "tests/unit/ratchets/test_conventions_ratchet_gate.py", "counts": {"avoided-word": 2}},
+    {"key": "tests/unit/ratchets/test_docs_ratchet_gate.py", "counts": {"avoided-word": 2}},
+    {"key": "tests/unit/ratchets/test_gate_docs_list.py", "counts": {"avoided-word": 4}},
+    {"key": "tests/unit/ratchets/test_gate_result.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/unit/ratchets/test_static_ratchet_gate.py", "counts": {"avoided-word": 2}},
     {"key": "tests/routers/test_startup_profile_router.py", "counts": {"avoided-word": 2}},
     {"key": "tray/tray.py", "counts": {"avoided-word": 1}}
   ]
