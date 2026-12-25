@@ -81,7 +81,7 @@ The sampler runs in a worker thread every `interval_s` (600 s), never on the eve
 
 ## Port watch
 
-Ephemeral-port exhaustion builds and drains in minutes, and every fleet web app fails at once when it happens. A 10-minute sample falls between bursts, so a third loop samples ports every `ports.interval_s` (30 s) and adds its findings to the health verdict. The diagnosis runbook is `fleet-config`'s `docs/recurring-gotchas.md` (port exhaustion); this watch is the detector, never the fix. It never closes a socket, stops a process or changes a machine setting: `TcpTimedWaitDelay` and the dynamic range are the owner's call.
+Ephemeral-port exhaustion builds and drains in minutes, and every fleet web app fails at once when it happens. A 10-minute sample falls between bursts, so a third loop samples ports every `ports.interval_s` (30 s) and adds its findings to the health verdict. The diagnosis runbook is `fleet-config`'s `docs/standards/recurring-gotchas.md` (port exhaustion); this watch is the detector, never the fix. It never closes a socket, stops a process or changes a machine setting: `TcpTimedWaitDelay` and the dynamic range are the owner's call.
 
 ### What it reads
 

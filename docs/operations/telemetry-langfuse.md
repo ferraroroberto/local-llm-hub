@@ -653,7 +653,7 @@ through this receiver correctly.
 a `claude` PowerShell function into `$PROFILE` that derives `project.name`
 from the current git repo and sets `OTEL_RESOURCE_ATTRIBUTES` before every
 invocation — no per-repo setup needed. See
-[`fleet-config`'s `docs/otel-project-attribution.md`](https://github.com/ferraroroberto/fleet-config/blob/main/docs/otel-project-attribution.md)
+[`fleet-config`'s `docs/agents/otel-project-attribution.md`](https://github.com/ferraroroberto/fleet-config/blob/main/docs/agents/otel-project-attribution.md)
 for the actual mechanism, why it lives there rather than here (it's host/shell
 infrastructure with exactly one consumer — this repo's receiver — not a
 generic requirement), and how to verify/troubleshoot it.
