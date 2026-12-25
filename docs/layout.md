@@ -210,11 +210,11 @@ local-llm-hub/
 │   │   ├── classifier.py         #   pure ok/watch/act/unknown verdict + suggested fix
 │   │   ├── settings.py           #   config/health_watch.json loader + defaults
 │   │   ├── watch.py              #   the loop, rolling history, act/cleared alerts
-│   │   ├── port_trace.py         #   reads the owner-armed socket trace saved after a 4231/4266 (never starts or stops it)
 │   │   ├── ports/
 │   │   │   ├── port_label.py         #   a process's repo and entry-point label, never a path or argument
 │   │   │   ├── port_probe.py         #   one port sample (TCP + UDP endpoints per process in each dynamic range) + Tcpip exhaustion events from the System log
 │   │   │   ├── port_rules.py         #   pure port findings, holders with growth, the endpoint's ports block
+│   │   │   ├── port_trace.py         #   reads the owner-armed socket trace saved after a 4231/4266 (never starts or stops it)
 │   │   │   ├── port_store.py         #   24 h port history + exhaustion events (SQLite under the runtime-data root)
 │   │   │   ├── port_watch.py         #   the 30 s port loop; its findings join the health verdict
 │   │   │   └── port_window.py        #   rolling 60 s window of per-second per-process endpoint counts; peak holders stored with a 4231/4266 event

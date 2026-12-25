@@ -48,7 +48,7 @@
     {"key": "docs/webapp/webapp-design-language.md", "counts": {"term-app": 4}},
     {"key": "docs/audio/whisper-asr.md", "counts": {"term-app": 1}},
     {"key": "scripts/bench/bench_agentic.py", "counts": {"term-domain": 1}},
-    {"key": "scripts/bench_agentic_prompts.json", "counts": {"term-name": 1}},
+    {"key": "scripts/bench/bench_agentic_prompts.json", "counts": {"term-name": 1}},
     {"key": "scripts/bench/bench_voice.py", "counts": {"term-domain": 2}},
     {"key": "scripts/gen_icons.py", "counts": {"user-path": 1}},
     {"key": "src/config_write.py", "counts": {"term-domain": 3}},

@@ -14,7 +14,7 @@
     folder as trace-<UTC stamp>.etl with a trace-<UTC stamp>.json beside it (what
     the session captured and the excluded port ranges at save time), keeps the
     newest -Keep saved files, and starts the session again. The hub only reads those saved files
-    (src/health/port_trace.py); it never starts or stops the session.
+    (src/health/ports/port_trace.py); it never starts or stops the session.
 
     -Disarm stops the session, removes the task and the armed marker, and leaves
     the saved traces in place.
@@ -51,7 +51,7 @@ function Resolve-TraceDir {
     $python = Join-Path $RepoRoot '.venv\Scripts\python.exe'
     if (-not (Test-Path $python)) { throw "No .venv at $RepoRoot; run setup first." }
     Push-Location $RepoRoot
-    try { $dir = (& $python -m src.health.port_trace).Trim() } finally { Pop-Location }
+    try { $dir = (& $python -m src.health.ports.port_trace).Trim() } finally { Pop-Location }
     if (-not $dir) { throw 'The hub did not name a trace folder.' }
     return $dir
 }
