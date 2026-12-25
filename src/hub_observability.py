@@ -387,8 +387,8 @@ OBS = Observatory()
 
 # ---------------------------------------------------------------- middleware
 
-from starlette.middleware.base import BaseHTTPMiddleware  # noqa: E402
 from starlette.exceptions import HTTPException  # noqa: E402
+from starlette.middleware.base import BaseHTTPMiddleware  # noqa: E402
 from starlette.requests import Request  # noqa: E402
 from starlette.responses import JSONResponse  # noqa: E402
 

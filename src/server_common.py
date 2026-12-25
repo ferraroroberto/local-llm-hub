@@ -18,10 +18,11 @@ from typing import Any, Iterator, Mapping, Optional
 
 from fastapi import HTTPException, Request
 
+from src.safe_files.safe_redact import redact
+
 from .model_registry import Model, enabled_models
 from .model_registry import resolve as resolve_model
 from .observability import record_genai_metrics
-from src.safe_files.safe_redact import redact
 
 logger = logging.getLogger(__name__)
 

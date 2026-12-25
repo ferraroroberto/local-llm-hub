@@ -22,8 +22,9 @@ import logging
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
 
-from ..usage.claude_code_otel import ingest_export_request
 from src.safe_files.safe_body import limited_body
+
+from ..usage.claude_code_otel import ingest_export_request
 
 #: One metrics export is a few kilobytes.
 MAX_EXPORT_BYTES = 16 * 1024 * 1024

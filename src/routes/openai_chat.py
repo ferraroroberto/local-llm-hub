@@ -18,6 +18,8 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
+from src.safe_files.safe_redact import redact
+
 from .. import on_demand as _on_demand
 from ..chat_translation import (
     _extract_media_blocks,
@@ -71,7 +73,6 @@ from ..server_common import (
     stash_trace_id_on_ctx as _stash_trace_id_on_ctx,
 )
 from .sse_response import SSE_HEADERS, ClosingStreamingResponse, reject_non_chat_backend
-from src.safe_files.safe_redact import redact
 
 logger = logging.getLogger(__name__)
 router = APIRouter()

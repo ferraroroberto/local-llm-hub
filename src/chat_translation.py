@@ -34,6 +34,8 @@ from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple, Type, U
 from fastapi import HTTPException
 from pydantic import BaseModel
 
+from src.safe_files.safe_redact import redact
+
 from .claude_cli import ClaudeCLIError, call_claude
 from .fleet.remote_proxy import remote_auth_headers, remote_base_url
 from .fsio.runtime_files import save_bytes
@@ -58,7 +60,6 @@ from .translation.anthropic_sse import (  # noqa: F401
     iter_claude_anthropic_sse,
     iter_openai_anthropic_sse,
 )
-from src.safe_files.safe_redact import redact
 
 logger = logging.getLogger(__name__)
 
