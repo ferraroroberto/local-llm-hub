@@ -22,6 +22,7 @@ import { loadChartJs } from '../shared/script_loader.js';
 import { els, state } from '../shared/state.js';
 import { jsonApi, fmtTok, fmtCost, tokPair, escapeHtml, renderTable, toastPending, isAuthError } from '../shared/api.js';
 import { row, setHeadLine, setFilterTrigger, defineInfo } from '../shared/rows.js';
+import { followSummary, freshnessText } from './code_usage_reading.js';
 
 defineInfo('code-usage', 'About these figures',
   '<p><strong>Input tokens</strong> are net new plus cache creation (both billed). <strong>Cache reads</strong> '
@@ -236,22 +237,21 @@ function startChoiceLoad() {
  * reason (already shown through the load-failure banner). */
 async function fetchSummary(ctl, gen) {
   const sub = state.cldVendor === SUBAGENTS;
+  const url = sub
+    ? '/admin/api/telemetry/claude-code/usage?period=' + state.cldPeriod
+    : '/admin/api/code/usage/summary?period=' + state.cldPeriod + '&vendor=' + state.cldVendor;
   try {
-    const body = await jsonApi(sub
-      ? '/admin/api/telemetry/claude-code/usage?period=' + state.cldPeriod
-      : '/admin/api/code/usage/summary?period=' + state.cldPeriod + '&vendor=' + state.cldVendor,
-      { signal: ctl.signal }
-    );
-    if (ctl.signal.aborted || gen !== _gen) return 'aborted';
-    // Belt and braces: the route now answers 503 on a failed build, so
-    // jsonApi throws and the catch below owns the error state. A 200 that
-    // still carries `error` (an older hub on a peer machine) is a failure too
-    // — read the field rather than trusting the status alone.
-    if (body && body.error) throw new Error(String(body.error));
-    setLoadError(null);
-    if (sub) renderSubagents(body);
-    else renderSummary(body);
-    return 'ok';
+    return await followSummary(url, {
+      signal: ctl.signal,
+      wanted: function () { return !ctl.signal.aborted && gen === _gen; },
+      watched: function () { return !document.hidden && _pollHandle !== null; },
+      show: function (body) {
+        setLoadError(null);
+        if (sub) renderSubagents(body);
+        // 'unknown' has no figures: the view keeps what it has until a build lands.
+        else if (!body.reading || body.reading.state !== 'unknown') renderSummary(body);
+      },
+    });
   } catch (exc) {
     if (ctl.signal.aborted || (exc && exc.name === 'AbortError') || gen !== _gen) return 'aborted';
     if (isAuthError(exc)) return 'auth';
@@ -584,7 +584,7 @@ function render(body) {
   renderModelTable(body.by_model || []);
   renderProjects(body.by_project || []);
   renderSessions(body.recent_sessions || []);
-  setFreshness('updated ' + new Date().toLocaleTimeString());
+  setFreshness(freshnessText(body.reading));
   applyView();
   drawChart();
 }

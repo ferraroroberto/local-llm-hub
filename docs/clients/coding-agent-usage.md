@@ -50,17 +50,22 @@ subprocesses, no wrapper around any binary, no impact on the running CLIs:
   or PATH). Setup and behaviour:
   [code-usage-agentsview.md](code-usage-agentsview.md).
 
-**Freshness.** The summary is cached per period × vendor and is never
-served more than 25 s old. While a tab keeps polling, the hub rebuilds it in the
-background, so the 30 s poll answers from cache instead of re-walking every
-transcript (a warm build is several seconds on a busy machine).
+**Freshness.** No read waits for a build. The hub holds the last summary per
+period × vendor and answers with it and its age (the `reading` block: `state`,
+`age_seconds`, `built_at`, `error`); one read older than 25 s starts a rebuild
+behind the reply, and the tab shows "updated … ago". A period or vendor nobody
+has opened since the start answers `unknown` with no figures, and the tab asks
+again until the first build lands. A summary left over from before anyone was
+looking (over a minute old) is replaced as soon as its rebuild ends. The rule
+and the helper are `fleet-helpers`' `read_snapshot`
+(project-scaffolding's `docs/webapp/slow-reads.md`). The Claude Code OTel log
+behind the Sub-agents source is read incrementally, from the last offset; a
+shorter or replaced file is read again from the start.
 
 **Prewarm.** At hub start the opening view (Day, All vendors) is built in
 the background, off the startup path. A restarted hub parses every transcript
-once (about 50 s on the tower); doing that at start means the first tab open
-finds a fresh summary, and every later build runs off warm parser caches. The
-log carries `prewarmed summary today/all in …s`, or a `prewarm … failed`
-warning (the first request then builds for itself).
+once (about 50 s on the tower); until that lands the view reads "Reading
+usage…", and every later build runs off warm parser caches.
 
 **Layout.** The tab opens on totals and cost: the **Day / Week / Month /
 All** switch over the four counters (requests, input, output, cache reads), each

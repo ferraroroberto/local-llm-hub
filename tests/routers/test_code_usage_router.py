@@ -24,6 +24,11 @@ def _client() -> TestClient:
     return TestClient(server_mod.app)
 
 
+def _built(period: str = "today", vendor: str = "all") -> None:
+    """Build the summary first: the route never waits for a build."""
+    asyncio.run(code_usage.summary_snapshot(period, vendor).warm())
+
+
 def _record(vendor: str) -> UsageRecord:
     return UsageRecord(
         session_id=f"{vendor}-s1",
@@ -62,6 +67,7 @@ def test_summary_shape_for_every_period(one_record_per_vendor):
     the keys the Code tab reads, including the equivalent-API-cost totals
     (#52)."""
     for period in ("today", "week", "month", "all"):
+        _built(period)
         r = _client().get("/admin/api/code/usage/summary", params={"period": period})
         assert r.status_code == 200, f"period={period}: {r.text}"
         body = r.json()
@@ -88,6 +94,7 @@ def test_vendor_param_scopes_by_vendor_rows(one_record_per_vendor):
         "copilot": {"copilot"},
     }
     for vendor, want in expected.items():
+        _built("all", vendor)
         r = _client().get(
             "/admin/api/code/usage/summary", params={"period": "all", "vendor": vendor},
         )
@@ -133,9 +140,26 @@ def test_summary_parse_runs_off_the_event_loop(monkeypatch):
         return {"period": period, "vendor": vendor}
 
     monkeypatch.setattr(code_usage, "get_summary", fake_get_summary)
+    _built()
     r = _client().get("/admin/api/code/usage/summary")
     assert r.status_code == 200, r.text
     assert seen == {"on_loop": False}
+
+
+def test_a_never_built_summary_answers_unknown_without_figures(one_record_per_vendor):
+    r = _client().get("/admin/api/code/usage/summary")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["reading"]["state"] == "unknown"
+    assert body["reading"]["age_seconds"] is None
+    assert "totals" not in body
+
+
+def test_a_built_summary_carries_its_age(one_record_per_vendor):
+    _built()
+    reading = _client().get("/admin/api/code/usage/summary").json()["reading"]
+    assert reading["state"] == "current"
+    assert reading["age_seconds"] >= 0
 
 
 def test_failed_summary_is_not_a_zero_usage_day(monkeypatch):
@@ -151,14 +175,16 @@ def test_failed_summary_is_not_a_zero_usage_day(monkeypatch):
         raise RuntimeError("transcript store unreadable")
 
     monkeypatch.setattr(code_usage, "get_summary", boom)
+    _built()
     r = _client().get("/admin/api/code/usage/summary?period=today&vendor=all")
 
     assert r.status_code == 503, r.text
     body = r.json()
-    # The reason reaches the surface, both for the client and for a human
-    # reading the response directly.
-    assert "transcript store unreadable" in body["error"]
-    assert "transcript store unreadable" in body["detail"]
+    # The failure's type reaches the surface; its message stays in the hub log,
+    # since it can hold a path or a host.
+    assert body["error"] == "RuntimeError"
+    assert "RuntimeError" in body["detail"]
+    assert "transcript store unreadable" not in r.text
     # Crucially: no zero-shaped payload for a caller to mistake for data.
     for key in ("totals", "daily", "by_model", "by_project", "by_vendor",
                 "recent_sessions"):
@@ -179,6 +205,7 @@ def test_zero_usage_day_still_renders_as_data(monkeypatch):
         }
 
     monkeypatch.setattr(code_usage, "get_summary", empty)
+    _built()
     r = _client().get("/admin/api/code/usage/summary?period=today&vendor=all")
 
     assert r.status_code == 200, r.text

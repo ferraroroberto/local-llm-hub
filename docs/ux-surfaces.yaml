@@ -884,7 +884,7 @@ surfaces:
     holds:
       - a line saying which period and agent are shown, and a Filters & sort button that shows how many filters are on
       - the total equivalent API cost and four counters with their cost and a delta against the previous period
-      - how fresh the data is, an ⓘ and a note that Claude figures undercount
+      - the age of the shown summary (and a failed refresh), an ⓘ and a note that Claude figures undercount
     does:
       - a counter picks the trend's metric
       - Filters & sort opens the sheet that holds the period and the agent

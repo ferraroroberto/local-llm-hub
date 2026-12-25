@@ -51,12 +51,13 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from src.usage.usage_common import iter_jsonl, model_display, period_since
+from src.usage.usage_common import model_display, period_since
 
 _log = logging.getLogger(__name__)
 
@@ -185,49 +186,86 @@ def ingest_export_request(raw: bytes) -> int:
 
 # --------------------------------------------------------------------- reads
 
+# The log is never rotated by the hub and runs to hundreds of MB, so a load
+# parses only the bytes added since the last one.
+_TAIL_BYTES = 64
+
+
 @dataclass
 class _FileCache:
-    mtime: float
+    mtime_ns: int
+    size: int
+    offset: int  # bytes consumed, always at a line end
+    tail: bytes  # the bytes just before ``offset``: a replaced file no longer matches
     points: List[UsagePoint]
 
 
 _file_cache: Optional[_FileCache] = None
+_file_lock = threading.Lock()
+
+
+def _parse_point(line: bytes) -> Optional[UsagePoint]:
+    try:
+        row = json.loads(line.decode("utf-8", errors="replace"))
+        return UsagePoint(
+            ts=datetime.fromisoformat(row["ts"]),
+            metric=row["metric"],
+            model=row["model"],
+            query_source=row["query_source"],
+            token_type=row.get("token_type"),
+            value=float(row["value"]),
+            project=row.get("project"),
+        )
+    except Exception:  # noqa: BLE001 — a blank or corrupt line is skipped
+        return None
 
 
 def _load_points() -> List[UsagePoint]:
-    """Reparse the JSONL log only when its mtime changes (same technique as
-    ``code_usage.py``'s ``_file_cache``, simpler since it's a single file)."""
+    """Every point in the JSONL log, reading only what was appended since the
+    last call.
+
+    A file that shrank, or whose bytes before the last offset changed (rotated,
+    truncated, rewritten), is read again from the start. A last line still being
+    written is left for the next call.
+    """
     global _file_cache
-    try:
-        mtime = _DATA_FILE.stat().st_mtime
-    except OSError:
-        return []
+    with _file_lock:
+        try:
+            st = _DATA_FILE.stat()
+        except OSError:
+            return []
 
-    if _file_cache is not None and _file_cache.mtime == mtime:
-        return _file_cache.points
+        cache = _file_cache
+        if cache is not None and (cache.mtime_ns, cache.size) == (st.st_mtime_ns, st.st_size):
+            return cache.points
 
-    points: List[UsagePoint] = []
-    try:
-        for row in iter_jsonl(_DATA_FILE):
-            try:
-                points.append(
-                    UsagePoint(
-                        ts=datetime.fromisoformat(row["ts"]),
-                        metric=row["metric"],
-                        model=row["model"],
-                        query_source=row["query_source"],
-                        token_type=row.get("token_type"),
-                        value=float(row["value"]),
-                        project=row.get("project"),
-                    )
-                )
-            except Exception:  # noqa: BLE001
-                continue
-    except OSError:
-        return []
+        offset = 0
+        points: List[UsagePoint] = []
+        added: List[UsagePoint] = []
+        try:
+            with _DATA_FILE.open("rb") as fh:
+                if cache is not None and st.st_size >= cache.offset:
+                    fh.seek(cache.offset - len(cache.tail))
+                    if fh.read(len(cache.tail)) == cache.tail:
+                        offset, points = cache.offset, cache.points
+                fh.seek(offset)
+                for line in fh:
+                    if not line.endswith(b"\n"):
+                        break
+                    offset += len(line)
+                    point = _parse_point(line)
+                    if point is not None:
+                        added.append(point)
+                fh.seek(max(offset - _TAIL_BYTES, 0))
+                tail = fh.read(min(offset, _TAIL_BYTES))
+        except OSError:
+            return []
 
-    _file_cache = _FileCache(mtime=mtime, points=points)
-    return points
+        # A new list, never an append: a caller may still be walking the old one.
+        if added:
+            points = points + added
+        _file_cache = _FileCache(st.st_mtime_ns, st.st_size, offset, tail, points)
+        return points
 
 
 def get_usage_summary(period: str = "today") -> Dict[str, Any]:

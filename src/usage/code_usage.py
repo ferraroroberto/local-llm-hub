@@ -11,9 +11,9 @@ Design constraints:
 - **Passive** — nothing runs on the Claude Code request path; the SPA
   polls this module on its own 30 s interval.
 - **Mtime cache** — each file is only re-parsed when its mtime changes.
-- **Summary cache** — the built summary is cached per ``(period, vendor)``
-  and refreshed ahead while polled, so a poll doesn't pay the
-  several-second walk over every record.
+- **Summary snapshot** — one :class:`ReadSnapshot` per ``(period, vendor)``
+  answers with the last built summary and its age and rebuilds behind the
+  reply, so no read pays the several-second walk over every record.
 
 Token fields used from each ``assistant`` entry::
 
@@ -38,11 +38,12 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Tuple
 
+from src.concurrency.pools import HEAVY_READ, run_on
+from src.snapshots.read_snapshot import ReadSnapshot
 from src.usage.usage_charts import MAX_DAILY_DAYS, build_prev_totals, build_time_series
 from src.usage.usage_common import (
     FileStats,
@@ -487,161 +488,64 @@ def get_summary(period: str = "today", vendor: str = "all") -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Built-summary cache
+# Built-summary snapshots
 # ---------------------------------------------------------------------------
 #
 # The mtime caches above make re-reading cheap, but a warm get_summary() still
-# walks every live record (~745k on the tower, several passes) — 4-9 s per
-# call, paid on every 30 s Code-tab poll. So the built summary is cached per
-# ``(period, vendor)``, and a key that is still being polled is rebuilt in the
-# background before it expires: a lone tab polling every 30 s would otherwise
-# miss any cache younger than its own poll interval.
+# walks every live record (~745k on the tower, several passes), and a fresh
+# process parses every transcript once. So no read waits for a build: it gets the
+# last one with its age (docs/webapp/slow-reads.md in project-scaffolding), and
+# the reply says ``unknown`` while a key has never been built.
 
-_SUMMARY_MAX_AGE_S = 25.0  # never serve a summary older than this (< 30 s poll)
-_SUMMARY_REFRESH_S = 15.0  # refresh-ahead rebuilds a polled key at this age
-_SUMMARY_WATCH_S = 65.0    # a key counts as polled this long after its last request
-_SUMMARY_TICK_S = 1.0      # refresh-ahead thread wake-up interval
+_SUMMARY_MAX_AGE_S = 25.0  # a read past this starts a rebuild (< 30 s poll)
+_SUMMARY_RETRY_S = 15.0    # least gap before a read retries a failed rebuild
 
-_now = time.monotonic  # test seam
-
-
-@dataclass
-class _SummaryEntry:
-    # One lock per key: concurrent callers wait for one build, not N.
-    lock: threading.Lock = field(default_factory=threading.Lock)
-    body: Optional[dict] = None
-    built_at: float = 0.0      # _now() when the build *started* (data as-of)
-    last_request: float = 0.0
-    retry_at: float = 0.0      # refresh-ahead back-off after a failed build
+_snapshots: Dict[Tuple[str, str], ReadSnapshot[dict]] = {}
+_snapshots_lock = threading.Lock()
+_prewarm_enabled = True
 
 
-_summary_cache: Dict[Tuple[str, str], _SummaryEntry] = {}
-_summary_cache_lock = threading.Lock()
-_refresher_started = False
-_refresher_enabled = True
+def _reset_summary_snapshots_for_tests() -> None:
+    """Drop every built summary and keep the startup fill off."""
+    global _prewarm_enabled
+    with _snapshots_lock:
+        _snapshots.clear()
+        _prewarm_enabled = False
 
 
-def _reset_summary_cache_for_tests() -> None:
-    """Drop every cached summary and keep the refresh-ahead thread off."""
-    global _refresher_enabled
-    with _summary_cache_lock:
-        _summary_cache.clear()
-        _refresher_enabled = False
-
-
-def _rebuild(key: Tuple[str, str], entry: _SummaryEntry, why: str) -> None:
-    """Build ``key``'s summary into ``entry`` (call with ``entry.lock`` held)."""
-    started = _now()
-    body = get_summary(*key)
-    entry.body = body
-    entry.built_at = started
-    _log.debug(
-        "code_usage: summary %s/%s rebuilt (%s) in %.2fs",
-        key[0], key[1], why, _now() - started,
+def _build(period: str, vendor: str) -> dict:
+    started = time.monotonic()
+    body = get_summary(period, vendor)
+    _log.info(
+        "ℹ️ code_usage: summary %s/%s built in %.2fs",
+        period, vendor, time.monotonic() - started,
     )
+    return body
 
 
-def _fresh(entry: _SummaryEntry) -> bool:
-    return entry.body is not None and _now() - entry.built_at < _SUMMARY_MAX_AGE_S
+def summary_snapshot(period: str = "today", vendor: str = "all") -> ReadSnapshot[dict]:
+    """The held :func:`get_summary` of one ``(period, vendor)``.
 
-
-def get_summary_cached(period: str = "today", vendor: str = "all") -> dict:
-    """:func:`get_summary`, served from a per-``(period, vendor)`` cache.
-
-    A summary is never served older than ``_SUMMARY_MAX_AGE_S``; past that the
-    caller rebuilds, and concurrent callers share that one build. A failed
-    build raises and is not cached. Returns a shallow copy, so the caller may
-    add top-level keys without touching what the next caller is served.
+    Callers must not mutate the value it returns: every reader shares it.
     """
     if period not in _VALID_PERIODS:
         period = "today"
     if not is_valid_vendor(vendor):
         vendor = "all"
-    key = (period, vendor)
-    with _summary_cache_lock:
-        entry = _summary_cache.setdefault(key, _SummaryEntry())
-    entry.last_request = _now()
-    _start_refresher()
-
-    if not _fresh(entry):
-        with entry.lock:
-            # A caller that waited on the lock finds the build it waited for.
-            if not _fresh(entry):
-                _rebuild(key, entry, "expired" if entry.body else "cold")
-                return dict(entry.body)
-    _log.debug(
-        "code_usage: summary %s/%s served from cache (age %.1fs)",
-        period, vendor, _now() - entry.built_at,
-    )
-    return dict(entry.body)
+    with _snapshots_lock:
+        snapshot = _snapshots.get((period, vendor))
+        if snapshot is None:
+            snapshot = _snapshots[(period, vendor)] = ReadSnapshot(
+                f"code_usage {period}/{vendor}",
+                lambda: run_on(HEAVY_READ, _build, period, vendor),
+                max_age_s=_SUMMARY_MAX_AGE_S,
+                tick_s=_SUMMARY_RETRY_S,
+            )
+    return snapshot
 
 
-def prewarm_default_summary() -> bool:
-    """Build the key the Code tab opens with, so the first request after a
-    restart is a cache hit instead of a cold build.
-
-    Blocking — the hub runs it on a worker thread at start. It goes through
-    :func:`get_summary_cached`, so the key then counts as polled for
-    ``_SUMMARY_WATCH_S`` and refresh-ahead keeps it warm for that one window;
-    a key nobody opens stops being rebuilt after it. A fresh process
-    parses every transcript once (~50 s on the tower), which is older than
-    ``_SUMMARY_MAX_AGE_S`` the moment it lands — so one more build, off the
-    now-warm parser caches (a few seconds), leaves the entry actually fresh.
-    Never raises: a failed prewarm is logged and the first real request builds
-    for itself.
-    """
-    if not _refresher_enabled:
-        return False
-    key = ("today", "all")
-    started = _now()
-    try:
-        get_summary_cached(*key)
-        with _summary_cache_lock:
-            entry = _summary_cache[key]
-        if not _fresh(entry):
-            get_summary_cached(*key)
-    except Exception as exc:  # noqa: BLE001 — startup must never fail on this
-        _log.warning("⚠️ code_usage: prewarm of %s/%s failed: %s", *key, exc)
-        return False
-    _log.info(
-        "ℹ️ code_usage: prewarmed summary %s/%s in %.2fs", *key, _now() - started,
-    )
-    return True
-
-
-def _refresh_due_summaries() -> None:
-    """Rebuild every still-polled key whose summary is due (one tick)."""
-    with _summary_cache_lock:
-        items = list(_summary_cache.items())
-    for key, entry in items:
-        now = _now()
-        if entry.body is None or now - entry.last_request > _SUMMARY_WATCH_S:
-            continue
-        if now - entry.built_at < _SUMMARY_REFRESH_S or now < entry.retry_at:
-            continue
-        if not entry.lock.acquire(blocking=False):
-            continue  # a caller is already building this key
-        try:
-            _rebuild(key, entry, "refresh-ahead")
-        except Exception as exc:  # noqa: BLE001 — the next caller rebuilds and reports
-            entry.retry_at = now + _SUMMARY_REFRESH_S
-            _log.warning("⚠️ code_usage: refresh-ahead of %s/%s failed: %s", *key, exc)
-        finally:
-            entry.lock.release()
-
-
-def _refresher_loop() -> None:
-    while True:
-        time.sleep(_SUMMARY_TICK_S)
-        _refresh_due_summaries()
-
-
-def _start_refresher() -> None:
-    global _refresher_started
-    with _summary_cache_lock:
-        if _refresher_started or not _refresher_enabled:
-            return
-        _refresher_started = True
-    threading.Thread(
-        target=_refresher_loop, daemon=True, name="code-usage-refresh"
-    ).start()
+async def prewarm_default_summary() -> None:
+    """Build the key the Code tab opens with, so the first open after a restart
+    finds a summary. A failure is logged and leaves the first read to retry."""
+    if _prewarm_enabled:
+        await summary_snapshot("today", "all").warm()

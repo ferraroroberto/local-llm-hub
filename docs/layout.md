@@ -267,7 +267,7 @@ local-llm-hub/
 │   │                         #   diagnostics / worker_pools / data_structure
 │   └── static/               #   index.html (+ sheets.html and settings_sheets.html, spliced in at serve time) + main.js + state.js + tabs.js + api.js +
 │                             #   hub.js + models.js + model_ping.js (the Ping action) + serving_state.js + startup.js + fleet_placement.js +
-│                             #   playground.js + playground_jev.js + code_usage.js/.css +
+│                             #   playground.js + playground_jev.js + code_usage.js/.css + code_usage_reading.js (follows a held summary until it is current) +
 │                             #   confirm_dialog.js + data_structure.js + diagnostics.js + glossary.js + machines.js/.css + pools.js +
 │                             #   machines_terminal.js + rows.js/.css + settings.js +
 │                             #   langfuse.js + dormant.js + theme.js + poll.js (visible-only polls) + last_good.js (the last good services and models reads, painted on a relaunch) + config_chip.js (the models.yaml version in Settings › About) + script_loader.js (chart.js and xterm imported on first use) +

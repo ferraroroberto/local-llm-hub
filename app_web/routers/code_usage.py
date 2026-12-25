@@ -15,9 +15,8 @@ import logging
 from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
-from src.concurrency.pools import HEAVY_READ, HOT_POLL, run_on
-from src.safe_files.safe_redact import redact
-from src.usage.code_usage import _VALID_PERIODS, get_summary_cached, is_valid_vendor
+from src.concurrency.pools import HEAVY_READ, run_on
+from src.usage.code_usage import _VALID_PERIODS, is_valid_vendor, summary_snapshot
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -36,8 +35,10 @@ async def code_usage_summary(
 ) -> dict | JSONResponse:
     """Return totals, per-model / per-project / per-vendor breakdowns, and
     recent sessions for the requested period and vendor.  Safe to call
-    frequently — the built summary is cached per period/vendor (never served
-    older than 25 s) on top of the parsers' per-file mtime caches.  The
+    frequently: it never waits for a build.  It answers with the last built
+    summary and a ``reading`` block (state, age) and rebuilds behind the reply;
+    before the first build of a period/vendor the state is ``unknown`` and the
+    reply has no figures.  The
     ``agentsview`` block carries the optional external
     AgentsView service's reachability + discovered gap-fill vendors —
     the Code-tab mirror of the Telemetry tab's ``langfuse_reachable``.
@@ -55,26 +56,25 @@ async def code_usage_summary(
         period = "today"
     if not is_valid_vendor(vendor):
         vendor = "all"
-    try:
-        # Off the loop: a cold/changed-file parse would otherwise stall every
-        # /v1/* request this process serves.
-        body = await run_on(HOT_POLL, get_summary_cached, period, vendor)
-        body["agentsview"] = agentsview_usage.status()
-        return body
-    except Exception as exc:
-        logger.warning("⚠️ code_usage_summary error: %s", exc, exc_info=True)
+    reading = await summary_snapshot(period, vendor).read()
+    if reading.value is None and reading.error:
         # No `totals`/`by_*` keys at all — an empty breakdown is a *value*, and
         # emitting one here is what let the tab draw a flat zero chart over a
         # failed load. `detail` is what api.js's jsonApi surfaces to the user.
+        # `reading.error` is the failure's type; the message is in the hub log.
         return JSONResponse(
             status_code=503,
             content={
                 "period": period,
                 "vendor": vendor,
-                "error": redact(exc),
-                "detail": f"Could not build the code-usage summary: {redact(exc)}",
+                "error": reading.error,
+                "detail": f"Could not build the code-usage summary: {reading.error} (see the hub log)",
             },
         )
+    body = dict(reading.value or {"period": period, "vendor": vendor})
+    body["reading"] = reading.meta()
+    body["agentsview"] = agentsview_usage.status()
+    return body
 
 
 @router.get("/usage/history", response_model=None)
