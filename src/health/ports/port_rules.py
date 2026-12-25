@@ -19,9 +19,9 @@ import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from src.health.classifier import fmt_count, restart_fix
-from src.health.port_trace import KERNEL_CAPTURE, TraceState
-from src.health.port_trace import Finding as TraceFinding
 from src.health.ports.port_probe import SNAPSHOT_EVENTS
+from src.health.ports.port_trace import KERNEL_CAPTURE, TraceState
+from src.health.ports.port_trace import Finding as TraceFinding
 
 LABELS = {"tcp": "TCP", "udp": "UDP"}
 RUNBOOK_FIX = ("No reboot: ports drain in minutes once the burst stops; find the client opening "

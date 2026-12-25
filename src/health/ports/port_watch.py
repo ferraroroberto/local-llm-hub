@@ -24,11 +24,11 @@ from typing import Any, Callable, Deque, Dict, List, Optional
 from src.concurrency.pools import BACKGROUND, run_on
 from src.health import settings
 from src.health.core import periodic
-from src.health.port_trace import PortTrace, TraceState
-from src.health.port_trace import default_dir as port_trace_dir
 from src.health.ports import port_probe, port_rules
 from src.health.ports.port_probe import PortProbe
 from src.health.ports.port_store import PortStore
+from src.health.ports.port_trace import PortTrace, TraceState
+from src.health.ports.port_trace import default_dir as port_trace_dir
 from src.health.ports.port_window import PortWindow
 
 logger = logging.getLogger(__name__)
