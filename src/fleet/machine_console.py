@@ -223,13 +223,14 @@ async def _probe_machine(host: HostProfile, active_id: str) -> Dict[str, Any]:
         card = _card_base(host, is_host=False, reachable=reachable)
         health = None
         if reachable:
-            stats, hub = await asyncio.gather(remote_stats.collect(host), _hub_facts(host))
+            reading, hub = await asyncio.gather(remote_stats.collect(host), _hub_facts(host))
+            stats = reading.value if reading else None
             # Only a peer whose hub answers has a health watch to ask; a hub
             # that is down is already its own exception on the row.
             if hub and hub["reachable"]:
                 health = await peer_health.peer_health_summary(host)
         else:
-            stats, hub = None, _hub_facts_down(host)
+            reading, stats, hub = None, None, _hub_facts_down(host)
         card.update(
             state="up" if reachable else "down",
             reachable=reachable,
@@ -239,6 +240,9 @@ async def _probe_machine(host: HostProfile, active_id: str) -> Dict[str, Any]:
             ),
             uptime_seconds=stats.get("uptime_seconds") if stats else None,
             stats=stats,
+            # How old `stats` is, and whether it was ever read. None when
+            # there is no probe or the box is down.
+            stats_reading=reading.meta() if reading else None,
             # Live connection type/MAC/AP/signal — riding the same SSH
             # round-trip as the rest of `stats`, so no extra probe cost. None
             # when the platform has no probe for it, or the box is down.

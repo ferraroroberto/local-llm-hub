@@ -110,6 +110,16 @@ Post-reboot the settled facts all survived: `pmset womp=1` / `autorestart=1` sti
 
 **Pending manual items** — all requiring physical presence: BIOS-level WOL + AC-restore on `tower` and `gaming` (`mac-mini-m4` needs no BIOS step — `autorestart` covers it, and Apple silicon has no BIOS); the reboot-with-nobody-logged-in Tailscale proof on `tower` (the other three are proven above); the UPS-outlet mapping; and a USB-ethernet adapter for `openclaw` (no wired NIC controller exists — WOL is structurally impossible without one) if WOL there is ever wanted.
 
+## Peer stats are the last reading, never a wait
+
+One SSH read of a peer takes over a second, so no request waits for it (the rule is project-scaffolding's `docs/webapp/slow-reads.md`). The hub holds each probed peer's stats in a `ReadSnapshot` (`src/fleet/remote_stats.py`), filled at startup. `GET /admin/api/machines/status` and `/admin/api/fleet-placement` answer at once with `stats` (or `ram`/`gpu`) and a `stats_reading` of `state`, `age_seconds`, `built_at` and `error`:
+
+- `current`: read within the last 60 s.
+- `stale`: older. The views show the age, and a refresh is already running behind the reply.
+- `unknown`: the peer has never answered, so there are no stats.
+
+A read older than 30 s starts the refresh. A failed refresh keeps the last reading and names the failure in `error`. Whether the box is on stays a live TCP probe, not part of the reading.
+
 ## Live connection status — type, AP/signal, link health
 
 Beyond the static `mac:` field above (config, WOL-only), the Machines-tab peer

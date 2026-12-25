@@ -21,7 +21,7 @@
  */
 
 import { els, state } from '../shared/state.js';
-import { jsonApi, escapeHtml, fmtGb, fmtGbValue, isAuthError } from '../shared/api.js';
+import { jsonApi, escapeHtml, fmtDuration, fmtGb, fmtGbValue, isAuthError } from '../shared/api.js';
 import { icon } from '../_vendored/shell/icons/icons.js';
 import { emptyStateEl } from '../_vendored/surfaces/empty-state/empty-state.js';
 import { row } from '../shared/rows.js';
@@ -247,6 +247,9 @@ function capacityHtml(host) {
   } else if (ramTotalMb) {
     parts.push('RAM ' + fmtGbWhole(ramTotalMb));
   }
+  const reading = host.stats_reading;
+  if (reading && reading.state === 'unknown') parts.push('live stats unknown');
+  else if (reading && reading.state === 'stale') parts.push('read ' + fmtDuration(reading.age_seconds) + ' ago');
   return parts.length
     ? '<span class="muted small">' + parts.join(' · ') + '</span>'
     : '';

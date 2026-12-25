@@ -1196,7 +1196,7 @@ surfaces:
       - a machine row on a phone
     holds:
       - the state, role and exception chips
-      - CPU, RAM, GPU and disk gauges
+      - CPU, RAM, GPU and disk gauges, for a peer headed by how old the reading is once it is old, or that none has been read yet
       - Health with its verdict, findings and suggested fix, and Resources with each disk's live busy, queue and latency and the drive stall summary
       - Terminal and Remote
       - Connection, a disclosure with address, MAC, network, tailnet and link quality

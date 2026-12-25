@@ -23,6 +23,7 @@ import pytest
 from src.fleet import machine_console as mc
 from src.fleet import remote_stats, ssh_exec
 from src.host_profile import HostProfile, get_host
+from src.snapshots.read_snapshot import Reading
 from tests._worker_loop import run_on_worker_thread as _run
 
 
@@ -267,7 +268,7 @@ def test_probe_machine_badges_via_tailnet(monkeypatch):
         return h.tailscale
 
     async def _fake_collect(h):
-        return {"uptime_seconds": 42}
+        return Reading({"uptime_seconds": 42}, "current", 0.0, None, None)
 
     monkeypatch.setattr(mc.remote_stats, "located_address", _located)
     monkeypatch.setattr(mc.remote_stats, "collect", _fake_collect)

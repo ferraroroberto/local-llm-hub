@@ -20,12 +20,14 @@ where noted:
 
 Per-OS commands emit ``key value`` lines that :func:`_parse` folds into the
 same shape as ``machine_console.self_snapshot``'s stats, so a peer card and
-the local card render through identical code. Results are briefly cached —
-an SSH round-trip per poll tick would be wasteful and noisy.
+the local card render through identical code. No request waits for the SSH
+round-trip (over 1 s): each peer's stats are a ``ReadSnapshot``, answered with
+the last reading and its age, refreshed behind the reply and filled at startup.
 """
 
 from __future__ import annotations
 
+import asyncio
 import concurrent.futures
 import logging
 import socket
@@ -35,14 +37,17 @@ from typing import Any, Dict, List, Optional
 
 from src.concurrency.pools import FAN_OUT, run_on
 from src.fleet.ssh_exec import run_ssh
-from src.host_profile import HostProfile, hub_port
+from src.host_profile import HostProfile, all_hosts, hub_port, resolve
 from src.http_client import get_async_client
+from src.snapshots.read_snapshot import Reading, ReadSnapshot
 
 logger = logging.getLogger(__name__)
 
 _TCP_TIMEOUT_S = 2.0
 _SSH_CONNECT_TIMEOUT_S = 6
-_CACHE_TTL_S = 30.0
+_STATS_MAX_AGE_S = 30.0       # a read past this starts a refresh behind the reply
+_STATS_STALE_AFTER_S = 60.0   # past two refresh windows the views show the reading's age
+_STATS_RETRY_S = 15.0         # least gap before a read retries a failed refresh
 _LIVENESS_PORTS = (22, 3389)  # SSH, then RDP
 _WARMUP_RETRY_DELAY_S = 0.5   # pause before the one liveness warm-up retry
 # Under MACHINES_POLL_MS (10 s, app_web/static/shared/state.js) so a poll tick always
@@ -63,8 +68,11 @@ _DIAL_TTL_S = 30.0
 REMOTE_HUB_PROBE_TIMEOUT_S = 8.0
 
 
-# host_id -> (expiry_monotonic, stats_or_None)
-_cache: Dict[str, tuple[float, Optional[Dict[str, Any]]]] = {}
+# host_id -> the held SSH stats, and the profile its next refresh dials (the
+# latest one a caller passed, so an edited address or user takes effect).
+_stats_snapshots: Dict[str, ReadSnapshot[Dict[str, Any]]] = {}
+_stats_hosts: Dict[str, HostProfile] = {}
+_prewarm_enabled = True
 
 # host_id -> (expiry_monotonic, located_address_or_None) — shared by
 # is_reachable()/located_address() below. It remembers WHICH
@@ -564,21 +572,64 @@ def _parse(raw: str) -> Dict[str, Any]:
     return stats
 
 
-async def collect(host: HostProfile) -> Optional[Dict[str, Any]]:
-    """The peer's CPU/RAM/GPU/disk/uptime snapshot over general SSH, cached
-    briefly. Returns None when the platform is unsupported, the host has no
-    SSH target, or the probe fails (caller still has TCP reachability)."""
+def _fetch_stats(host_id: str) -> Dict[str, Any]:
+    """One SSH read of a peer's stats. Raises when nothing was read, so the
+    snapshot keeps the last good reading instead of storing an empty one."""
+    host = _stats_hosts[host_id]
     command = _stats_command(host.platform)
-    if command is None or not host.can_ssh:
+    raw = _run_ssh(host, command) if command else None
+    if not raw:
+        raise RuntimeError(f"no stats from {host_id}")
+    return _parse(raw)
+
+
+def _stats_snapshot(host: HostProfile) -> Optional[ReadSnapshot[Dict[str, Any]]]:
+    """``host``'s held stats; None when the platform has no probe or the host
+    has no SSH target."""
+    if _stats_command(host.platform) is None or not host.can_ssh:
         return None
-    now = time.monotonic()
-    cached = _cache.get(host.id)
-    if cached is not None and cached[0] > now:
-        return cached[1]
-    raw = await run_on(FAN_OUT, _run_ssh, host, command)
-    stats = _parse(raw) if raw else None
-    _cache[host.id] = (now + _CACHE_TTL_S, stats)
-    return stats
+    _stats_hosts[host.id] = host
+    snapshot = _stats_snapshots.get(host.id)
+    if snapshot is None:
+        host_id = host.id
+        snapshot = _stats_snapshots[host_id] = ReadSnapshot(
+            f"machine_stats {host_id}",
+            lambda: run_on(FAN_OUT, _fetch_stats, host_id),
+            max_age_s=_STATS_MAX_AGE_S,
+            stale_after_s=_STATS_STALE_AFTER_S,
+            tick_s=_STATS_RETRY_S,
+        )
+    return snapshot
+
+
+async def collect(host: HostProfile) -> Optional[Reading[Dict[str, Any]]]:
+    """The peer's CPU/RAM/GPU/disk/uptime over general SSH, without waiting for
+    SSH: the last reading with its age and state (``unknown`` with no value
+    until the peer has answered once). None when there is no probe for it
+    (caller still has TCP reachability). Callers must not mutate the value."""
+    snapshot = _stats_snapshot(host)
+    return None if snapshot is None else await snapshot.read()
+
+
+async def prewarm_stats() -> None:
+    """Read every probed peer once, so the first open after a restart has
+    stats. A peer that does not answer stays ``unknown`` for a read to retry."""
+    if not _prewarm_enabled:
+        return
+    active_id = resolve().id
+    snapshots = [
+        _stats_snapshot(h) for h in all_hosts()
+        if h.id != active_id and h.address and not h.dormant
+    ]
+    await asyncio.gather(*(s.warm() for s in snapshots if s is not None))
+
+
+def _reset_stats_snapshots_for_tests() -> None:
+    """Drop every held reading and keep the startup fill off."""
+    global _prewarm_enabled
+    _stats_snapshots.clear()
+    _stats_hosts.clear()
+    _prewarm_enabled = False
 
 
 # ------------------------------------------------------------- peer probes
