@@ -16,8 +16,7 @@ from typing import Dict, List, Optional
 import psutil
 import pytest
 
-from src.health.ports import port_trace, watch
-from src.health.ports import port_probe, port_watch
+from src.health.ports import port_probe, port_trace, port_watch, watch
 from tests.unit.health import test_port_watch as watch_tests
 from tests.unit.health.test_port_watch import (
     NAMES,
