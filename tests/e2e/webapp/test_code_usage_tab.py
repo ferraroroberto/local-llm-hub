@@ -63,8 +63,14 @@ def _usage_data_is_hermetic(admin_url):
     source leaked in.
     """
     base = admin_url.rstrip("/") + "/api/code/usage/summary"
-    r = httpx.get(base, params={"period": "all", "vendor": "all"}, timeout=30.0)
-    assert r.status_code == 200, f"usage summary failed: {r.text}"
+    deadline = time.monotonic() + 30.0
+    while True:  # the first answer is 'unknown' while the build it started runs
+        r = httpx.get(base, params={"period": "all", "vendor": "all"}, timeout=30.0)
+        assert r.status_code == 200, f"usage summary failed: {r.text}"
+        if "totals" in r.json():
+            break
+        assert time.monotonic() < deadline, f"usage summary never built: {r.text}"
+        time.sleep(0.2)
     assert r.json()["totals"]["requests"] == 0, (
         "the e2e hub read real usage history; see _isolate_usage_data in tests/e2e/_isolated_hub.py"
     )
@@ -148,7 +154,11 @@ _CARDS = """() => [...document.querySelectorAll('#cldCounterGrid .cld-counter')]
 
 def _the_usage_cards_read_as_one_aligned_set(page, admin_url):
     page.set_viewport_size(PHONE)
-    page.route("**/api/code/usage/summary*", lambda route: fulfil_json(route, _COUNTERS))
+    # The first answer is a summary never built: the tab asks again by itself.
+    unbuilt = {"period": "today", "vendor": "all", "reading": {"state": "unknown", "error": None}}
+    answers = [unbuilt]
+    page.route("**/api/code/usage/summary*",
+               lambda route: fulfil_json(route, answers.pop() if answers else _COUNTERS))
     _open_code_tab(page, admin_url)
     _await_first_summary(page)
     page.wait_for_function("document.getElementById('cldInputTok').textContent !== '—'", timeout=PANE_TIMEOUT)

@@ -8,6 +8,8 @@ Code actually sends (verified against a real capture during planning).
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from src.usage import claude_code_otel as cco
@@ -276,3 +278,51 @@ def test_get_usage_summary_invalid_period_falls_back_to_all():
     summary = cco.get_usage_summary(period="bogus")
     assert summary["period"] == "all"
     assert summary["totals"]["input"] == 5
+
+
+def _log_line(value: float) -> str:
+    return json.dumps({
+        "ts": "2026-01-02T03:04:05+00:00", "metric": "token", "model": "claude-opus",
+        "query_source": "main", "token_type": "input", "value": value, "project": None,
+    }) + "\n"
+
+
+def _values() -> list:
+    return [p.value for p in cco._load_points()]
+
+
+def _write(text: str, mode: str = "a") -> None:
+    cco._DATA_DIR.mkdir(parents=True, exist_ok=True)
+    with cco._DATA_FILE.open(mode, encoding="utf-8") as f:
+        f.write(text)
+
+
+def test_load_parses_only_the_appended_bytes(monkeypatch):
+    _write(_log_line(1) + _log_line(2))
+    assert _values() == [1, 2]
+    parsed = []
+    real = cco._parse_point
+    monkeypatch.setattr(cco, "_parse_point", lambda line: parsed.append(line) or real(line))
+
+    _write(_log_line(3))
+    assert _values() == [1, 2, 3]
+    assert len(parsed) == 1
+
+
+def test_load_waits_for_a_half_written_line():
+    line = _log_line(2)
+    _write(_log_line(1) + line[:20])
+    assert _values() == [1]
+    _write(line[20:])
+    assert _values() == [1, 2]
+
+
+@pytest.mark.parametrize("replacement", [
+    [9],           # truncated: shorter than the last offset
+    [7, 8, 9],     # rotated: a different file that already grew past it
+])
+def test_load_reads_a_truncated_or_rotated_log_from_the_start(replacement):
+    _write(_log_line(1) + _log_line(2))
+    assert _values() == [1, 2]
+    _write("".join(_log_line(v) for v in replacement), mode="w")
+    assert _values() == replacement

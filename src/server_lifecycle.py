@@ -194,12 +194,12 @@ async def wire_observatory_loop() -> None:
 async def _prewarm_code_usage() -> None:
     """Build the Code tab's opening summary in the background.
 
-    Off the event loop and off the startup path: the build walks every usage
-    record (5-10 s on the tower) and nothing at start waits for it.
+    Off the startup path: the build walks every usage record and nothing at
+    start waits for it.
     """
     from .usage import code_usage
 
-    await run_on(BACKGROUND, code_usage.prewarm_default_summary)
+    await code_usage.prewarm_default_summary()
 
 
 async def _autostart_configured_backends() -> None:
