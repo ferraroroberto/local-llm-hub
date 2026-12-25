@@ -37,7 +37,7 @@ Design notes:
   it round-trips through this receiver correctly. The host's ``fleet-config``
   repo wires a ``claude`` shell-function wrapper into ``$PROFILE`` that sets
   this automatically from the current git repo — see that repo's
-  ``docs/otel-project-attribution.md`` for the mechanism (deliberately not
+  ``docs/agents/otel-project-attribution.md`` for the mechanism (deliberately not
   duplicated here: this repo is just the one consumer of an attribute a
   different repo is responsible for setting). ``docs/operations/telemetry-langfuse.md``
   covers the manual fallback for invocations outside an interactive shell.
