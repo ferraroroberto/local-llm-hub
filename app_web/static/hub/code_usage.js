@@ -906,7 +906,7 @@ function _chartOptions(isTok) {
         ticks: {
           color: tickColor,
           font: { size: 11 },
-          callback: isTok ? function (v) { return fmtTok(v); } : undefined,
+          callback: isTok ? function (v) { return v === 0 ? '0' : fmtTok(v); } : undefined,
         },
       },
     },
