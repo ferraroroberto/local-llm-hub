@@ -16,6 +16,8 @@ from enum import Enum
 from pathlib import Path
 from typing import IO, Callable, Optional
 
+from src.logfiles.server_log import spawn_logged
+
 # Stop budgets for a model-backend child (llama-server, the TTS server). The
 # terminate window is long enough for a backend to flush its KV cache / close its
 # listener where terminate() is a catchable SIGTERM; the kill window only covers
@@ -26,13 +28,19 @@ STOP_KILL_TIMEOUT_S = 5.0
 
 @dataclass(frozen=True)
 class SpawnSpec:
-    """Concrete subprocess launch configuration."""
+    """Concrete subprocess launch configuration.
+
+    With ``log_path`` set, both streams go to that size-capped rotating file
+    through a drain thread in this process, and the stream and text fields are
+    not used; the child then lives no longer than its launcher.
+    """
 
     cmd: list[str]
     cwd: Path
     env: dict[str, str]
-    stdout: int | IO[bytes] | IO[str] | None
-    stderr: int | IO[bytes] | IO[str] | None
+    stdout: int | IO[bytes] | IO[str] | None = None
+    stderr: int | IO[bytes] | IO[str] | None = None
+    log_path: Path | None = None
     text: bool = False
     encoding: str | None = None
     errors: str | None = None
@@ -138,18 +146,27 @@ class ProcessSupervisor:
 
         try:
             spec = self._build_spawn_spec()
-            proc = subprocess.Popen(
-                spec.cmd,
-                cwd=str(spec.cwd),
-                stdout=spec.stdout,
-                stderr=spec.stderr,
-                text=spec.text,
-                encoding=spec.encoding,
-                errors=spec.errors,
-                bufsize=spec.bufsize,
-                env=spec.env,
-                creationflags=spec.creationflags,
-            )
+            if spec.log_path is not None:
+                proc, _ = spawn_logged(
+                    spec.cmd,
+                    spec.log_path,
+                    cwd=spec.cwd,
+                    env=spec.env,
+                    creationflags=spec.creationflags,
+                )
+            else:
+                proc = subprocess.Popen(
+                    spec.cmd,
+                    cwd=str(spec.cwd),
+                    stdout=spec.stdout,
+                    stderr=spec.stderr,
+                    text=spec.text,
+                    encoding=spec.encoding,
+                    errors=spec.errors,
+                    bufsize=spec.bufsize,
+                    env=spec.env,
+                    creationflags=spec.creationflags,
+                )
         except Exception as e:
             return ProcessOutcome(OutcomeKind.LAUNCH_FAILED, f"failed to launch: {e}")
 

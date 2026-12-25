@@ -12,8 +12,10 @@ this deterministic and platform-independent to run.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
+import threading
 
 import pytest
 
@@ -156,3 +158,34 @@ def test_backend_start_and_stop_refusals_keep_their_detail_text(monkeypatch):
     assert bp.start("ghost") == ProcessOutcome(
         OutcomeKind.NOT_ENABLED, "model 'ghost' not enabled on this host")
     assert bp.stop("never-started-model") == ProcessOutcome(OutcomeKind.NOT_RUNNING, "not running")
+
+
+def test_a_logged_spawn_keeps_the_traceback_in_the_capped_file(tmp_path):
+    from src.process import process_supervisor as ps
+
+    log = tmp_path / "server.log"
+    spawned: list = []
+    spec = ps.SpawnSpec(
+        cmd=[sys.executable, "-c", "raise RuntimeError('forced server error')"],
+        cwd=tmp_path,
+        env=dict(os.environ),
+        log_path=log,
+    )
+    supervisor = ps.ProcessSupervisor(
+        already_running=lambda: False,
+        reachable=lambda: False,
+        external_pid=lambda: None,
+        build_spawn_spec=lambda: spec,
+        set_process=spawned.append,
+        adopt_message="adopted",
+    )
+    assert supervisor.start().kind is ps.OutcomeKind.STARTED
+    spawned[0].wait(timeout=30)
+    for thread in threading.enumerate():
+        if thread.name == f"server-log-{spawned[0].pid}":
+            thread.join(timeout=30)
+
+    text = log.read_text(encoding="utf-8", errors="replace")
+    assert "Traceback (most recent call last)" in text
+    assert "RuntimeError: forced server error" in text
+    assert "exited with code 1" in text
