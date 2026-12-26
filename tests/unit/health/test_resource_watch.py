@@ -377,8 +377,10 @@ class _FakeProbe:
 
 @pytest.fixture()
 def watch(tmp_path):
-    sent = []
-    w = resource_watch.ResourceWatch(_FakeProbe(), _store(tmp_path), lambda text, cfg: (sent.append(text) or True, None))
+    sent, probe = [], _FakeProbe()
+    # The clock reads the latest sample's time, so requests that pass no ``now`` never depend on today's date.
+    w = resource_watch.ResourceWatch(probe, _store(tmp_path), lambda text, cfg: (sent.append(text) or True, None),
+                                     clock=lambda: T0 + probe.i * STEP)
     w.sent = sent
     return w
 
