@@ -16,7 +16,7 @@ import sqlite3
 import threading
 import time
 from collections import deque
-from typing import Any, Deque, Dict, List, Optional
+from typing import Any, Callable, Deque, Dict, List, Optional
 
 from src.health import settings
 from src.health.core import periodic
@@ -46,8 +46,9 @@ class ResourceWatch:
     sampler thread writes, request handlers read."""
 
     def __init__(self, probe: Optional[ResourceProbe] = None, store: Optional[ResourceStore] = None,
-                 send: Optional[Sender] = None) -> None:
+                 send: Optional[Sender] = None, clock: Callable[[], float] = time.time) -> None:
         self._lock = threading.Lock()
+        self._clock = clock  # judges staleness when the caller passes no ``now``
         self._probe = probe or ResourceProbe()
         self._store = store or ResourceStore()
         self._gate = AlertGate(self._store, send)
@@ -109,7 +110,7 @@ class ResourceWatch:
 
     def current(self, now: Optional[float] = None) -> Dict[str, Any]:
         """The latest verdict, ``unknown`` when there is no sample or it is stale."""
-        now = time.time() if now is None else now
+        now = self._clock() if now is None else now
         with self._lock:
             latest = self._recent[-1] if self._recent else None
             cfg, conditions, stalls = self._cfg, list(self._conditions), dict(self._stalls)
@@ -134,7 +135,7 @@ class ResourceWatch:
         ``None`` when the watch is off or has no sample yet (nothing to add).
         A last sample older than the stale limit is itself a finding, so an
         unmeasured disk never reads as a quiet one."""
-        now = time.time() if now is None else now
+        now = self._clock() if now is None else now
         with self._lock:
             latest = self._recent[-1] if self._recent else None
             cfg, conditions = self._cfg, list(self._conditions)
