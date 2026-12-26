@@ -83,6 +83,8 @@ surfaces:
     area: chrome
     title: Nav
     root: data-surface
+    walk:
+      state: initial
     reach:
       - always on screen except under an open dialog
     holds:
@@ -110,6 +112,8 @@ surfaces:
     title: Pane header
     root:
       none: "the same card heads every pane, so it carries no id of its own"
+    walk:
+      state: initial
     reach:
       - the top of each tab
     holds:
@@ -131,6 +135,9 @@ surfaces:
     area: chrome
     title: Toast
     root: data-surface
+    walk:
+      from: playground.chat
+      trigger: "#playgroundSendBtn"
     reach:
       - the result of a command the person started (Start, Stop, Save, Ping, Fix)
     holds:
@@ -144,6 +151,8 @@ surfaces:
     area: chrome
     title: Build readout
     root: data-surface
+    walk:
+      state: initial
     reach:
       - the foot of every tab
     holds:
@@ -153,6 +162,8 @@ surfaces:
     area: chrome
     title: Update banner
     root: data-surface
+    walk:
+      state: update-deployed
     reach:
       - appears on its own when a deploy lands under an open page
     holds:
@@ -167,6 +178,8 @@ surfaces:
     area: chrome
     title: Startup update toast
     root: data-surface
+    walk:
+      state: checkout-behind
     reach:
       - appears once when the hub starts and its checkout is behind the remote, or the "Update automatically" setting already pulled
     holds:
@@ -186,6 +199,8 @@ surfaces:
     area: chrome
     title: Sign-in sheet
     root: data-surface
+    walk:
+      state: signed-out
     reach:
       - opens by itself when the hub refuses a call for want of a token, on any tab
     holds:
@@ -202,6 +217,10 @@ surfaces:
     area: chrome
     title: Confirm dialog
     root: data-surface
+    walk:
+      state: adopted-model
+      from: models.row-menu
+      trigger: '.row-menu [data-act="force-stop"]'
     reach:
       - Force stop on a model
       - Reboot or Shut down on a machine
@@ -217,6 +236,8 @@ surfaces:
     area: chrome
     title: Info sheet
     root: data-surface
+    walk:
+      trigger: "#activityCard .info-button"
     reach:
       - the ⓘ beside Activity, Memory, Usage, a machine's own hub, Health, Resources and the Actions runner
     holds:
@@ -229,6 +250,8 @@ surfaces:
     area: hub
     title: Hub tab
     root: data-surface
+    walk:
+      state: initial
     reach:
       - the Hub tab, the first one and the default
       - a stored or linked `#telemetry`
@@ -249,6 +272,8 @@ surfaces:
     area: hub
     title: Serving glance
     root: data-surface
+    walk:
+      state: initial
     reach:
       - the top of the Hub tab
     holds:
@@ -265,6 +290,8 @@ surfaces:
     area: hub
     title: Services card
     root: data-surface
+    walk:
+      state: initial
     reach:
       - the Hub tab, under the glance
     holds:
@@ -289,6 +316,8 @@ surfaces:
     area: hub
     title: Activity feed
     root: data-surface
+    walk:
+      state: initial
     reach:
       - the Hub tab
     holds:
@@ -322,6 +351,8 @@ surfaces:
     area: hub
     title: No requests yet
     root: data-surface
+    walk:
+      state: no-requests
     reach:
       - the Requests scope while the feed holds nothing
     holds:
@@ -337,6 +368,12 @@ surfaces:
     area: hub
     title: No failed requests yet
     root: data-surface
+    walk:
+      state: no-errors
+      trigger:
+        - "#activityFilterBtn"
+        - "#activityScope [data-scope=\"errors\"]"
+        - "#activityFilterSheet .detail-save-btn"
     reach:
       - the Errors scope while no request has failed
     holds:
@@ -352,6 +389,8 @@ surfaces:
     area: hub
     title: Services sheet
     root: data-surface
+    walk:
+      trigger: '#servicesList [data-act="services"]'
     reach:
       - the Services summary row or a down service's row
       - Langfuse's Details button
@@ -374,6 +413,9 @@ surfaces:
     area: hub
     title: Langfuse sheet
     root: data-surface
+    walk:
+      from: hub.services-sheet
+      trigger: "#langfuseSheetOpenBtn"
     reach:
       - a down Langfuse row on the Services card
       - Details on the Services sheet
@@ -391,6 +433,9 @@ surfaces:
     area: hub
     title: Request sheet
     root: data-surface
+    walk:
+      state: traced-request
+      trigger: '#liveRequestsList [data-act="trace"]'
     reach:
       - an Activity row that carries a trace
     holds:
@@ -409,6 +454,8 @@ surfaces:
     area: hub
     title: By model sheet
     root: data-surface
+    walk:
+      trigger: "#byModelOpenBtn"
     reach:
       - By model at the foot of Activity
     holds:
@@ -426,6 +473,8 @@ surfaces:
     area: hub
     title: Activity filters sheet
     root: data-surface
+    walk:
+      trigger: "#activityFilterBtn"
     reach:
       - Filters & sort beside the Activity filter
     holds:
@@ -441,6 +490,8 @@ surfaces:
     area: hub
     title: Server log sheet
     root: data-surface
+    walk:
+      trigger: "#logOpenBtn"
     reach:
       - Server log at the foot of Activity
     holds:
@@ -454,6 +505,8 @@ surfaces:
     area: models
     title: Models tab
     root: data-surface
+    walk:
+      trigger: "#tabModels"
     reach:
       - the Models tab
     holds:
@@ -476,6 +529,8 @@ surfaces:
     area: models
     title: Memory glance
     root: data-surface
+    walk:
+      trigger: "#tabModels"
     reach:
       - the top of the Models tab
     holds:
@@ -498,6 +553,10 @@ surfaces:
     area: models
     title: Model list
     root: data-surface
+    walk:
+      trigger:
+        - "#tabModels"
+        - "#modelsScope [data-scope=\"all\"]"
     reach:
       - the Models tab, under the switch
     holds:
@@ -526,6 +585,11 @@ surfaces:
     area: models
     title: No models
     root: data-surface
+    walk:
+      state: no-models-running
+      trigger:
+        - "#tabModels"
+        - "#modelsScope [data-scope=\"running\"]"
     reach:
       - the Models list with nothing to show
     holds:
@@ -536,6 +600,9 @@ surfaces:
     area: models
     title: Model row menu
     root: data-surface
+    walk:
+      from: models.list
+      trigger: "#modelsList .model-row .row-kebab"
     reach:
       - the kebab on a model row
       - Arrow Down or Up on the kebab
@@ -564,6 +631,9 @@ surfaces:
     area: models
     title: Model sheet
     root: data-surface
+    walk:
+      from: models.list
+      trigger: "#modelsList .model-row .action-row-main"
     reach:
       - a model row, or a host row of the Memory glance, on a phone
     holds:
@@ -591,6 +661,9 @@ surfaces:
     area: models
     title: Model detail pane
     root: data-surface
+    walk:
+      from: models.list
+      trigger: "#modelsList .model-row .action-row-main"
     reach:
       - a model or host row on a wide window
     holds:
@@ -611,6 +684,9 @@ surfaces:
     area: models
     title: Machine summary
     root: data-surface
+    walk:
+      from: models.memory-glance
+      trigger: "#modelsMemoryList button.action-row-main"
     reach:
       - a host row of the Memory glance
     holds:
@@ -629,6 +705,10 @@ surfaces:
     area: models
     title: Placement editor
     root: data-surface
+    walk:
+      state: placement-writable
+      from: models.row-menu
+      trigger: '.row-menu [data-act="edit-placement"]'
     reach:
       - Edit placement, in the row menu or the pencil in the sheet's Placement row
       - only on the machine that may write `config/models.yaml`
@@ -650,6 +730,11 @@ surfaces:
     area: models
     title: Transcription dictionary
     root: data-surface
+    walk:
+      from: models.list
+      trigger:
+        - ".model-row[data-id=\"whisper\"] .row-kebab"
+        - ".row-menu [data-act=\"dictionary\"]"
     reach:
       - Transcription dictionary, in the row menu of a speech-to-text row
     holds:
@@ -669,6 +754,11 @@ surfaces:
     area: models
     title: Model log
     root: data-surface
+    walk:
+      from: models.list
+      trigger:
+        - '.model-row[data-id="whisper"] .row-kebab'
+        - '.row-menu [data-act="log"]'
     reach:
       - Model log, in the row menu or the sheet's actions
     holds:
@@ -686,6 +776,8 @@ surfaces:
     area: playground
     title: Playground tab
     root: data-surface
+    walk:
+      trigger: "#tabPlayground"
     reach:
       - the Play tab
       - Send a test request on an empty Activity feed
@@ -711,6 +803,10 @@ surfaces:
     area: playground
     title: Chat composer
     root: data-surface
+    walk:
+      trigger:
+        - "#tabPlayground"
+        - "#playMode [data-mode=\"chat\"]"
     reach:
       - the Chat mode, the default
     holds:
@@ -727,6 +823,10 @@ surfaces:
     area: playground
     title: Chat result
     root: data-surface
+    walk:
+      trigger:
+        - "#tabPlayground"
+        - "#playMode [data-mode=\"chat\"]"
     reach:
       - beside or under the Chat composer
     holds:
@@ -740,6 +840,10 @@ surfaces:
     area: playground
     title: Image composer
     root: data-surface
+    walk:
+      trigger:
+        - "#tabPlayground"
+        - "#playMode [data-mode=\"image\"]"
     reach:
       - the Image mode
     holds:
@@ -759,6 +863,11 @@ surfaces:
     area: playground
     title: No image model
     root: data-surface
+    walk:
+      state: no-image-model
+      trigger:
+        - "#tabPlayground"
+        - "#playMode [data-mode=\"image\"]"
     reach:
       - the Image composer when the hub has no image model
     holds:
@@ -768,6 +877,10 @@ surfaces:
     area: playground
     title: Image result
     root: data-surface
+    walk:
+      trigger:
+        - "#tabPlayground"
+        - "#playMode [data-mode=\"image\"]"
     reach:
       - beside or under the Image composer
     holds:
@@ -780,6 +893,10 @@ surfaces:
     area: playground
     title: Speech composer
     root: data-surface
+    walk:
+      trigger:
+        - "#tabPlayground"
+        - "#playMode [data-mode=\"speech\"]"
     reach:
       - the Speech mode
     holds:
@@ -801,6 +918,11 @@ surfaces:
     area: playground
     title: No voice model
     root: data-surface
+    walk:
+      state: no-voice-model
+      trigger:
+        - "#tabPlayground"
+        - "#playMode [data-mode=\"speech\"]"
     reach:
       - the Speech composer when the hub has no voice model
     holds:
@@ -810,6 +932,10 @@ surfaces:
     area: playground
     title: Speech result
     root: data-surface
+    walk:
+      trigger:
+        - "#tabPlayground"
+        - "#playMode [data-mode=\"speech\"]"
     reach:
       - beside or under the Speech composer
     holds:
@@ -822,6 +948,10 @@ surfaces:
     area: playground
     title: Decide composer
     root: data-surface
+    walk:
+      trigger:
+        - "#tabPlayground"
+        - "#playMode [data-mode=\"decide\"]"
     reach:
       - the Decide mode
     holds:
@@ -840,6 +970,10 @@ surfaces:
     area: playground
     title: Decide result
     root: data-surface
+    walk:
+      trigger:
+        - "#tabPlayground"
+        - "#playMode [data-mode=\"decide\"]"
     reach:
       - beside or under the Decide composer
     holds:
@@ -851,6 +985,8 @@ surfaces:
     area: code-usage
     title: Code tab
     root: data-surface
+    walk:
+      trigger: "#tabCodeUsage"
     reach:
       - the Code tab
     holds:
@@ -869,6 +1005,9 @@ surfaces:
     area: code-usage
     title: Reading usage
     root: data-surface
+    walk:
+      state: usage-loading
+      trigger: "#tabCodeUsage"
     reach:
       - the breakdowns column until the first summary lands, and the whole tab while it loads
     holds:
@@ -879,6 +1018,8 @@ surfaces:
     area: code-usage
     title: Totals
     root: data-surface
+    walk:
+      trigger: "#tabCodeUsage"
     reach:
       - the top of the Code tab
     holds:
@@ -906,6 +1047,9 @@ surfaces:
     area: code-usage
     title: Load failure
     root: data-surface
+    walk:
+      state: usage-error
+      trigger: "#tabCodeUsage"
     reach:
       - the totals card when the server reports that the summary could not be built
     holds:
@@ -916,6 +1060,9 @@ surfaces:
     area: code-usage
     title: Sub-agents source
     root: data-surface
+    walk:
+      from: code-usage.filters-sheet
+      trigger: '#cldAgentList [data-vendor="subagents"]'
     reach:
       - Sub-agents in the Filters & sort sheet
     holds:
@@ -931,6 +1078,10 @@ surfaces:
     area: code-usage
     title: No sub-agent usage
     root: data-surface
+    walk:
+      state: no-usage
+      from: code-usage.filters-sheet
+      trigger: '#cldAgentList [data-vendor="subagents"]'
     reach:
       - the Sub-agents source with nothing in the period
     holds:
@@ -941,6 +1092,9 @@ surfaces:
     area: code-usage
     title: Copilot credits
     root: data-surface
+    walk:
+      from: code-usage.filters-sheet
+      trigger: '#cldAgentList [data-vendor="copilot"]'
     reach:
       - the Code tab while the Copilot agent is chosen
     holds:
@@ -954,6 +1108,10 @@ surfaces:
     area: code-usage
     title: No billing data
     root: data-surface
+    walk:
+      state: no-billing-data
+      from: code-usage.filters-sheet
+      trigger: '#cldAgentList [data-vendor="copilot"]'
     reach:
       - the Copilot credits card with no data
     holds:
@@ -963,6 +1121,8 @@ surfaces:
     area: code-usage
     title: Trend
     root: data-surface
+    walk:
+      trigger: "#tabCodeUsage"
     reach:
       - the Code tab once a summary has landed, except for the Sub-agents source or a failed read
     holds:
@@ -974,6 +1134,8 @@ surfaces:
     area: code-usage
     title: By project
     root: data-surface
+    walk:
+      trigger: "#tabCodeUsage"
     reach:
       - the breakdowns column of the Code tab
     holds:
@@ -997,6 +1159,9 @@ surfaces:
     area: code-usage
     title: No project data
     root: data-surface
+    walk:
+      state: no-usage
+      trigger: "#tabCodeUsage"
     reach:
       - By project with nothing in the period or for the agent
     holds:
@@ -1009,6 +1174,8 @@ surfaces:
     area: code-usage
     title: Per agent
     root: data-surface
+    walk:
+      trigger: "#tabCodeUsage"
     reach:
       - the breakdowns column, in All
     holds:
@@ -1022,6 +1189,9 @@ surfaces:
     area: code-usage
     title: No agent data
     root: data-surface
+    walk:
+      state: no-usage
+      trigger: "#tabCodeUsage"
     reach:
       - Per agent with nothing in the period
     holds:
@@ -1032,6 +1202,9 @@ surfaces:
     area: code-usage
     title: Usage filters sheet
     root: data-surface
+    walk:
+      from: code-usage.totals
+      trigger: "#cldFilterBtn"
     reach:
       - Filters & sort on the totals card
     holds:
@@ -1050,6 +1223,9 @@ surfaces:
     area: code-usage
     title: By model sheet
     root: data-surface
+    walk:
+      from: code-usage.projects
+      trigger: "#cldModelOpenBtn"
     reach:
       - By model on the By project card
     holds:
@@ -1064,6 +1240,10 @@ surfaces:
     area: code-usage
     title: No model data
     root: data-surface
+    walk:
+      state: no-usage
+      from: code-usage.projects
+      trigger: "#cldModelOpenBtn"
     reach:
       - the By model sheet with nothing in the period or for the agent
     holds:
@@ -1074,6 +1254,9 @@ surfaces:
     area: code-usage
     title: Every project sheet
     root: data-surface
+    walk:
+      from: code-usage.projects
+      trigger: "#cldProjectsAllBtn"
     reach:
       - Every project on the By project card
     holds:
@@ -1084,6 +1267,9 @@ surfaces:
     area: code-usage
     title: Recent sessions sheet
     root: data-surface
+    walk:
+      from: code-usage.projects
+      trigger: "#cldSessionsOpenBtn"
     reach:
       - Recent sessions on the By project card
     holds:
@@ -1097,6 +1283,10 @@ surfaces:
     area: code-usage
     title: No sessions found
     root: data-surface
+    walk:
+      state: no-usage
+      from: code-usage.projects
+      trigger: "#cldSessionsOpenBtn"
     reach:
       - the Recent sessions sheet with nothing to list
     holds:
@@ -1108,6 +1298,8 @@ surfaces:
     area: machines
     title: Machines tab
     root: data-surface
+    walk:
+      trigger: "#tabMachines"
     reach:
       - the Machines tab
     holds:
@@ -1129,6 +1321,9 @@ surfaces:
     area: machines
     title: Reading machine status
     root: data-surface
+    walk:
+      state: machines-loading
+      trigger: "#tabMachines"
     reach:
       - the Machines tab until the first read lands
     holds:
@@ -1138,6 +1333,9 @@ surfaces:
     area: machines
     title: Machine status error
     root: data-surface
+    walk:
+      state: machines-unreadable
+      trigger: "#tabMachines"
     reach:
       - a first read that failed
     holds:
@@ -1152,6 +1350,8 @@ surfaces:
     area: machines
     title: Machine list
     root: data-surface
+    walk:
+      trigger: "#tabMachines"
     reach:
       - the Machines tab once the status has landed
     holds:
@@ -1176,6 +1376,10 @@ surfaces:
     area: machines
     title: Machine row menu
     root: data-surface
+    walk:
+      state: reboot-capable-machine
+      from: machines.list
+      trigger: "#machinesList .machine-row .row-kebab"
     reach:
       - the kebab on a machine row
     holds:
@@ -1192,6 +1396,9 @@ surfaces:
     area: machines
     title: Machine sheet
     root: data-surface
+    walk:
+      from: machines.list
+      trigger: "#machinesList .machine-row .action-row-main"
     reach:
       - a machine row on a phone
     holds:
@@ -1225,6 +1432,9 @@ surfaces:
     area: machines
     title: Machine detail pane
     root: data-surface
+    walk:
+      from: machines.list
+      trigger: "#machinesList .machine-row .action-row-main"
     reach:
       - a machine row on a wide window
     holds:
@@ -1245,6 +1455,10 @@ surfaces:
     area: machines
     title: Actions runner
     root: data-surface
+    walk:
+      state: runner-host
+      from: machines.list
+      trigger: "#machinesList .machine-row .action-row-main"
     reach:
       - the sheet or pane of a machine that hosts a GitHub Actions runner
     holds:
@@ -1266,6 +1480,8 @@ surfaces:
     area: machines
     title: Diagnostics row
     root: data-surface
+    walk:
+      trigger: "#tabMachines"
     reach:
       - the Machines tab, only where the hub's own machine is listed
     holds:
@@ -1279,6 +1495,9 @@ surfaces:
     area: machines
     title: Diagnostics dialog
     root: data-surface
+    walk:
+      from: machines.diagnostics
+      trigger: '#machinesDiagCard [data-machine-action="diagnostics"]'
     reach:
       - the Diagnostics row
     holds:
@@ -1303,6 +1522,10 @@ surfaces:
     area: machines
     title: Terminal dialog
     root: data-surface
+    walk:
+      state: terminal-companion
+      from: machines.machine-sheet
+      trigger: '#machineSheet[open] [data-machine-action="terminal"], #machinesDetail [data-machine-action="terminal"]'
     reach:
       - Terminal in a machine's sheet or pane
     holds:
@@ -1317,6 +1540,10 @@ surfaces:
     area: machines
     title: Terminal unavailable
     root: data-surface
+    walk:
+      state: terminal-unavailable
+      from: machines.machine-sheet
+      trigger: '#machineSheet[open] [data-machine-action="terminal"], #machinesDetail [data-machine-action="terminal"]'
     reach:
       - the Terminal dialog when the terminal status says unavailable
     holds:
@@ -1328,6 +1555,8 @@ surfaces:
     area: settings
     title: Settings page
     root: data-surface
+    walk:
+      trigger: "#paneHub .home-settings"
     reach:
       - the gear in any pane's header
     holds:
@@ -1351,6 +1580,8 @@ surfaces:
     area: settings
     title: Display
     root: data-surface
+    walk:
+      trigger: "#paneHub .home-settings"
     reach:
       - the Display group of Settings
     holds:
@@ -1363,6 +1594,8 @@ surfaces:
     area: settings
     title: Startup group
     root: data-surface
+    walk:
+      trigger: "#paneHub .home-settings"
     reach:
       - the Startup group of Settings
     holds:
@@ -1381,6 +1614,9 @@ surfaces:
     area: settings
     title: Service startup
     root: data-surface
+    walk:
+      from: settings.dialog
+      trigger: '#settingsDialog [data-settings="startup"]'
     reach:
       - Service startup in Settings
     holds:
@@ -1394,6 +1630,8 @@ surfaces:
     area: settings
     title: Performance group
     root: data-surface
+    walk:
+      trigger: "#paneHub .home-settings"
     reach:
       - the Performance group of Settings
     holds:
@@ -1410,6 +1648,9 @@ surfaces:
     area: settings
     title: Worker pools
     root: data-surface
+    walk:
+      from: settings.dialog
+      trigger: '#settingsDialog [data-settings="pools"]'
     reach:
       - Worker pools in Settings
     holds:
@@ -1425,6 +1666,8 @@ surfaces:
     area: settings
     title: Machines group
     root: data-surface
+    walk:
+      trigger: "#paneHub .home-settings"
     reach:
       - the Machines group of Settings
     holds:
@@ -1439,6 +1682,9 @@ surfaces:
     area: settings
     title: Dormant machines
     root: data-surface
+    walk:
+      from: settings.dialog
+      trigger: '#settingsDialog [data-settings="machines"]'
     reach:
       - Dormant machines in Settings
     holds:
@@ -1455,6 +1701,8 @@ surfaces:
     area: settings
     title: Health group
     root: data-surface
+    walk:
+      trigger: "#paneHub .home-settings"
     reach:
       - the Health group of Settings
     holds:
@@ -1469,6 +1717,9 @@ surfaces:
     area: settings
     title: Health and install
     root: data-surface
+    walk:
+      from: settings.dialog
+      trigger: '#settingsDialog [data-settings="health"]'
     reach:
       - Health & install in Settings
     holds:
@@ -1486,6 +1737,8 @@ surfaces:
     area: settings
     title: Data structure group
     root: data-surface
+    walk:
+      trigger: "#paneHub .home-settings"
     reach:
       - the Data structure group of Settings
     holds:
@@ -1504,6 +1757,9 @@ surfaces:
     area: settings
     title: Data structure sheet
     root: data-surface
+    walk:
+      from: settings.data-structure
+      trigger: "#dataStructure .data-structure-row"
     reach:
       - a database row in the Data structure group
     holds:
@@ -1522,6 +1778,8 @@ surfaces:
     area: settings
     title: Security group
     root: data-surface
+    walk:
+      trigger: "#paneHub .home-settings"
     reach:
       - the Security group of Settings
     holds:
@@ -1537,6 +1795,9 @@ surfaces:
     area: settings
     title: Set password sheet
     root: data-surface
+    walk:
+      from: settings.dialog
+      trigger: "#securityPasswordRow"
     reach:
       - Password in the Security group of Settings
     holds:
@@ -1558,6 +1819,8 @@ surfaces:
     area: settings
     title: About
     root: data-surface
+    walk:
+      trigger: "#paneHub .home-settings"
     reach:
       - the About group of Settings
     holds:
@@ -1573,6 +1836,8 @@ surfaces:
     title: Tab keys
     root:
       none: "a key path, not an element"
+    walk:
+      none: "a key path or a gesture draws nothing of its own for a walk to open"
     reach:
       - focus on the nav
     does:
@@ -1585,6 +1850,8 @@ surfaces:
     title: Menu and dialog keys
     root:
       none: "a key path, not an element"
+    walk:
+      none: "a key path or a gesture draws nothing of its own for a walk to open"
     reach:
       - focus on a kebab, in a menu, or anywhere under an open dialog
     does:
@@ -1600,6 +1867,8 @@ surfaces:
     title: Sideways table scroll
     root:
       none: "a gesture, not an element"
+    walk:
+      none: "a key path or a gesture draws nothing of its own for a walk to open"
     reach:
       - a wide table on a phone
     does:
@@ -1616,6 +1885,9 @@ surfaces:
     title: A period with no usage
     root:
       none: "a state drawn inside code-usage.tab, with no element of its own"
+    walk:
+      state: no-usage
+      trigger: "#tabCodeUsage"
     reach:
       - a successful summary with nothing in the period
     holds:
@@ -1626,6 +1898,9 @@ surfaces:
     title: Offline machine that can wake
     root:
       none: "a state drawn inside machines.tab, with no element of its own"
+    walk:
+      state: machine-down
+      trigger: "#tabMachines"
     reach:
       - a machine that is down and has a MAC address
     holds:
@@ -1636,6 +1911,9 @@ surfaces:
     title: Dormant machines
     root:
       none: "a state drawn inside machines.tab, with no element of its own"
+    walk:
+      state: dormant-machine
+      trigger: "#tabMachines"
     reach:
       - a peer marked dormant in Settings
     holds:
@@ -1646,6 +1924,10 @@ surfaces:
     title: Dormant machine sheet
     root:
       none: "a state drawn inside machines.machine-sheet, with no element of its own"
+    walk:
+      state: dormant-machine
+      from: machines.list
+      trigger: "#machinesList .machine-row .action-row-main"
     reach:
       - the row of a dormant machine
     holds:
@@ -1656,6 +1938,10 @@ surfaces:
     title: Peer hub behind, on a phone
     root:
       none: "a state drawn inside machines.machine-sheet, with no element of its own"
+    walk:
+      state: peer-behind
+      from: machines.list
+      trigger: "#machinesList .machine-row .action-row-main"
     reach:
       - the sheet of a peer whose hub is behind main
     holds:
@@ -1666,6 +1952,10 @@ surfaces:
     title: Runner not confirmed
     root:
       none: "a state drawn inside machines.runner, with no element of its own"
+    walk:
+      state: runner-unreadable
+      from: machines.list
+      trigger: "#machinesList .machine-row .action-row-main"
     reach:
       - a runner host that did not answer
     holds:
@@ -1676,6 +1966,10 @@ surfaces:
     title: Host with nothing placeable
     root:
       none: "a state drawn inside models.host-summary, with no element of its own"
+    walk:
+      state: nothing-placeable
+      from: models.memory-glance
+      trigger: "#modelsMemoryList button.action-row-main"
     reach:
       - a machine no model can be placed on
     holds:
@@ -1686,6 +1980,8 @@ surfaces:
     title: Rejected placement edit
     root:
       none: "a state drawn inside models.placement-editor, with no element of its own"
+    walk:
+      none: "only a refused Save draws it, and a walk that presses Save commits and pushes config/models.yaml"
     reach:
       - a placement the server refuses
     holds:
@@ -1696,6 +1992,10 @@ surfaces:
     title: Install check with a failure
     root:
       none: "a state drawn inside settings.health-page, with no element of its own"
+    walk:
+      state: install-check-failing
+      from: settings.dialog
+      trigger: '#settingsDialog [data-settings="health"]'
     reach:
       - the Health page while a check fails
     holds:
