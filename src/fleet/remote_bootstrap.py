@@ -45,6 +45,9 @@ logger = logging.getLogger(__name__)
 
 _SSH_KEY_ENV = "LOCAL_LLM_HUB_SSH_KEY"
 _SSH_CONNECT_TIMEOUT_S = 5
+# A forced-command verb pulls and runs pip on the peer before it restarts, which
+# outlasts a plain remote command; ConnectTimeout still fails a dead peer fast.
+_SSH_VERB_TIMEOUT_S = 300
 _HEALTH_POLL_TIMEOUT_S = 30
 _HEALTH_POLL_INTERVAL_S = 1.0
 
@@ -67,7 +70,14 @@ def resolve_dialable(host_id: str) -> tuple[Optional[Any], Optional[str], Option
     return owner, address, None
 
 
-def _run_ssh(owner: Any, address: str, payload: str, *, use_key: bool) -> Dict[str, Any]:
+def _run_ssh(
+    owner: Any,
+    address: str,
+    payload: str,
+    *,
+    use_key: bool,
+    timeout: float = _SSH_CONNECT_TIMEOUT_S + 10,
+) -> Dict[str, Any]:
     """Run one ``ssh <user>@<address> <payload>`` and normalize the result.
 
     ``use_key`` selects the forced-command channel (``-i`` key, restricted
@@ -85,7 +95,7 @@ def _run_ssh(owner: Any, address: str, payload: str, *, use_key: bool) -> Dict[s
         f"{owner.ssh_user}@{address}",
         payload,
         key_path=key_path,
-        timeout=_SSH_CONNECT_TIMEOUT_S + 10,
+        timeout=timeout,
         connect_timeout=_SSH_CONNECT_TIMEOUT_S,
     )
     if result.error is not None:
@@ -102,7 +112,7 @@ def _run_remote_command(host_id: str, verb: str) -> Dict[str, Any]:
     owner, address, err = resolve_dialable(host_id)
     if err is not None:
         return err
-    return _run_ssh(owner, address, verb, use_key=True)
+    return _run_ssh(owner, address, verb, use_key=True, timeout=_SSH_VERB_TIMEOUT_S)
 
 
 async def _poll_health(host_id: str) -> Dict[str, Any]:

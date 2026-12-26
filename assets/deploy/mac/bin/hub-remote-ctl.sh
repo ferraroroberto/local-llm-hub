@@ -14,6 +14,19 @@ set -euo pipefail
 LABEL="com.ferraroroberto.local-llm-hub"
 PLIST="$HOME/Library/LaunchAgents/${LABEL}.plist"
 REPO="$HOME/local-llm-hub"
+VENV_PY="$REPO/.venv/bin/python"
+
+# Pull to latest main + install any dependency delta into the repo venv, the
+# interpreter the LaunchAgent runs. A failed install exits before the restart,
+# so the running hub stays up on the code it has already loaded.
+update_repo() {
+  cd "$REPO"
+  git pull --ff-only
+  if ! "$VENV_PY" -m pip install -q -r requirements.txt; then
+    echo "hub-remote-ctl: dependency install failed, hub not restarted" >&2
+    exit 1
+  fi
+}
 
 # bootout-then-bootstrap (not `kickstart -k`) so this works whether the job
 # is currently loaded (a live, reachable hub — bootout+rebootstrap is a
@@ -48,8 +61,7 @@ case "${SSH_ORIGINAL_COMMAND:-}" in
     restart_hub
     ;;
   sync)
-    cd "$REPO"
-    git pull --ff-only
+    update_repo
     restart_hub
     ;;
   *)
