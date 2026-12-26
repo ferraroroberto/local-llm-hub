@@ -54,7 +54,8 @@ The Linux peer has **full lifecycle parity** with the Mac:
   forced-command SSH key** (see [multi-host.md](../operations/multi-host.md)). `sync` = `git pull --ff-only` +
   `./.venv/bin/python -m pip install -q -r requirements.txt` +
   `systemctl restart`; `bootstrap` = the same, tolerant of a
-  dead/never-started unit (`restart`, falling back to `start`). So
+  dead/never-started unit (`restart`, falling back to `start`). On the Mac
+  only `sync` pulls and installs; its `bootstrap` just restarts. So
   `POST /admin/api/hosts/gaming/{bootstrap,sync}` and the reconcile loop's
   wake→bootstrap chain work on any systemd satellite, not just the Mac.
 - **Admin stop/restart** — `POST /admin/api/hub/{stop,restart}` drive

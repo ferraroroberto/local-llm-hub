@@ -42,7 +42,10 @@ VENV_PY="$REPO/.venv/bin/python"
 update_repo() {
   cd "$REPO"
   git pull --ff-only
-  "$VENV_PY" -m pip install -q -r requirements.txt
+  if ! "$VENV_PY" -m pip install -q -r requirements.txt; then
+    echo "hub-remote-ctl: dependency install failed, hub not restarted" >&2
+    exit 1
+  fi
 }
 
 # A commanded `systemctl restart` bounces a running unit and cleanly starts a

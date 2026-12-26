@@ -84,8 +84,10 @@ to `assets/deploy/mac/bin/hub-remote-ctl.sh`, which only allows two verbs
 per machine; each hub-running peer gets a **Wake** button (visible when unreachable →
 `POST /admin/api/hosts/<host-id>/bootstrap`) and a **Sync** button (visible
 when reachable → `.../sync`, which `git pull --ff-only`s that peer's
-checkout before restarting it — the Linux dispatcher, `assets/deploy/linux/bin/hub-remote-ctl.sh`,
-gives `gaming` the same two verbs). An **out-of-sync** badge
+checkout and installs `requirements.txt` into its `.venv` before restarting it;
+a failed install ends the sync with its own message and no restart — the Linux
+dispatcher, `assets/deploy/linux/bin/hub-remote-ctl.sh`, gives `gaming` the same
+two verbs). An **out-of-sync** badge
 appears on a peer's row when the two hubs' `git_sha` (from
 `/admin/api/version`) differ. The sheet then says *why*, because `sync` only
 moves a peer to `origin/main` and so closes just one of the causes.
