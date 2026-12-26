@@ -11,4 +11,4 @@ playwright>=1.45
 ruff>=0.17.1
 
 # The gate's ratchets (stdlib only, Python 3.11+); an update edits the version in this one line.
-fleet-ratchets @ https://github.com/ferraroroberto/project-scaffolding/releases/download/ratchets-v3.2.0/fleet_ratchets-3.2.0-py3-none-any.whl
+fleet-ratchets @ https://github.com/ferraroroberto/project-scaffolding/releases/download/ratchets-v4.0.0/fleet_ratchets-4.0.0-py3-none-any.whl
