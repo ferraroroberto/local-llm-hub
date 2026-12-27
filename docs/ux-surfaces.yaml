@@ -1972,9 +1972,22 @@ surfaces:
       state: dormant-machine
       trigger: "#tabMachines"
     reach:
-      - a peer marked dormant in Settings
+      - a peer marked dormant in Settings, with Show dormant machines on
     holds:
       - dormant machines last, with no alert and no alive or down badge
+
+  - id: machines.dormant-hidden
+    area: machines
+    title: Dormant machines hidden
+    root:
+      none: "a state drawn inside machines.tab: one muted line under the list"
+    walk:
+      state: dormant-machine
+      trigger: "#tabMachines"
+    reach:
+      - a peer marked dormant in Settings, with Show dormant machines off
+    holds:
+      - the live machines only, then how many dormant machines are hidden
 
   - id: machines.dormant-sheet
     area: machines
