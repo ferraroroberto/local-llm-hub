@@ -184,7 +184,6 @@ function renderList(sessions) {
       new Date(s.started_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
       s.turns + (s.turns === 1 ? ' turn' : ' turns'), fmtDuration(s.active_s), cost,
     ];
-    if (s.compactions) bits.push(s.compactions + ' compacted');
     return row({
       attrs: ' data-session="' + s.id + '"',
       mainAttrs: ' data-track="code-session-curve"',
