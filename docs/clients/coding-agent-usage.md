@@ -117,6 +117,12 @@ the four cards stay one height), never added on top.  Claude's
 OpenAI >272K (2× input / 1.5× output) and Claude Haiku 5.5 >100K (5× base)
 long-context surcharges are not modelled.
 
+The **Sessions** card charts context %, session length and cost over time from the
+per-turn session database, for the tab's period and agent, narrowed by its own model
+and project filters; **Context by session** opens each recent session's curve. The
+definitions, the window table and the database are in
+[session-database.md](session-database.md).
+
 A **Trend** card
 draws the metric of the counter last tapped (input tokens, output tokens,
 requests or cache reads) as stacked bars, one per time bucket, with each model

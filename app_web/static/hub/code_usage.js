@@ -23,6 +23,7 @@ import { els, state } from '../shared/state.js';
 import { jsonApi, fmtTok, fmtCost, tokPair, escapeHtml, renderTable, toastPending, isAuthError } from '../shared/api.js';
 import { row, setHeadLine, setFilterTrigger, defineInfo } from '../shared/rows.js';
 import { followSummary, freshnessText } from './code_usage_reading.js';
+import { loadSessionTrends } from './session_trends.js';
 
 defineInfo('code-usage', 'About these figures',
   '<p><strong>Input tokens</strong> are net new plus cache creation (both billed). <strong>Cache reads</strong> '
@@ -211,6 +212,7 @@ function pollSummary() {
 
 /* A user-picked vendor/period: toast now, fetch once the clicks settle. */
 function startChoiceLoad() {
+  loadSessionTrends();
   _gen += 1;
   if (_choice) {
     clearTimeout(_choice.timer);

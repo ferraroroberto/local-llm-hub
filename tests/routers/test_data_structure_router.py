@@ -47,7 +47,7 @@ def test_the_hubs_databases_read_as_structure_with_no_row_and_no_new_file(data):
 
     assert reply.status_code == 200 and reply.headers["cache-control"] == "no-store"
     found = {entry["id"]: entry for entry in reply.json()["databases"]}
-    assert list(found) == ["diagnostics", "usage-log", "resource-watch", "port-watch", "mac-results"]
+    assert list(found) == ["diagnostics", "usage-log", "resource-watch", "port-watch", "mac-results", "sessions"]
     written = ["diagnostics", "resource-watch", "port-watch", "mac-results"]
     assert [found[key]["state"] for key in written] == ["ok"] * len(written)
     assert "samples" in [table["name"] for table in found["resource-watch"]["tables"]]

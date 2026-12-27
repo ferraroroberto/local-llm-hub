@@ -240,6 +240,21 @@
     </div>
   </dialog>
 
+  <!-- One session's context curve over the recent sessions; a row picks the session. -->
+  <dialog data-surface="code-usage.session-curve-sheet" data-track-view="code-session-curve-sheet" class="detail-dialog wide-dialog" id="sessSheet" aria-labelledby="sessSheetTitle">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="sessSheetTitle">Context by session</h2>
+        <button data-track="code-session-curve-sheet-close" type="button" class="icon-button detail-close" data-close-dialog aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <p id="sessCurveNote" class="sess-summary" role="status"></p>
+      <div class="cld-chart-inner"><canvas id="sessCurve"></canvas></div>
+      <ul id="sessList" class="action-rows sess-list" aria-label="Recent sessions by context"></ul>
+    </div>
+  </dialog>
+
   <!-- Settings › Worker pools: one number field per thread pool. -->
   <dialog data-surface="settings.pools-page" data-track-view="settings-pools" class="detail-dialog settings-sheet" id="settingsPage-pools" aria-labelledby="settingsPoolsTitle">
     <div class="detail-card">

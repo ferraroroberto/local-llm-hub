@@ -230,13 +230,18 @@ def _isolate_usage_data(state_dir: Path) -> None:
         code_usage_history,
         codex_usage,
         copilot_usage,
+        pi_usage,
     )
+    from src.usage.sessions import refresh, store
 
+    os.environ[store.DB_ENV] = str(state_dir / "sessions.sqlite3")
+    os.environ[refresh.COPILOT_DB_ENV] = str(state_dir / "no-copilot.sqlite3")
     empty = state_dir / "usage-empty"
     empty.mkdir(parents=True, exist_ok=True)
     otel_dir = state_dir / "telemetry"
     _stub(code_usage, "_CLAUDE_PROJECTS_DIR", empty)
     _stub(codex_usage, "_CODEX_SESSIONS_DIR", empty)
+    _stub(pi_usage, "_PI_SESSIONS_DIR", empty)
     _stub(copilot_usage, "_CLI_SESSION_STATE_DIR", empty)
     _stub(copilot_usage, "_VSCODE_WORKSPACE_STORAGE_DIR", empty)
     _stub(claude_code_otel, "_DATA_DIR", otel_dir)

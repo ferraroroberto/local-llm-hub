@@ -97,3 +97,9 @@ def connect_sqlite(path: PathLike, **kwargs: Any) -> sqlite3.Connection:
     target = checked(path)
     # runtime-write-exempt: caller-named database; checked() above raises when it is under a code folder
     return sqlite3.connect(target, **kwargs)
+
+
+def read_sqlite(path: PathLike, **kwargs: Any) -> sqlite3.Connection:
+    """Open the existing SQLite file ``path`` read-only: it is never created and cannot be written."""
+    # runtime-write-exempt: opened read-only (mode=ro)
+    return sqlite3.connect(f"{Path(path).resolve().as_uri()}?mode=ro", uri=True, **kwargs)

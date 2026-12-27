@@ -22,6 +22,7 @@ from src.fleet import mac_results_store
 from src.health.ports.port_store import PortStore
 from src.health.resources.resource_store import ResourceStore
 from src.schema_routes import SchemaDatabase, database_payload
+from src.usage.sessions import store as session_store
 
 router = APIRouter()
 
@@ -34,6 +35,7 @@ def databases(usage_db: Path) -> List[SchemaDatabase]:
         SchemaDatabase("resource-watch", "Resource watch", ResourceStore().path),
         SchemaDatabase("port-watch", "Port watch", PortStore().path),
         SchemaDatabase("mac-results", "Mac results", mac_results_store.db_path()),
+        SchemaDatabase("sessions", "Coding-agent sessions", session_store.db_path()),
     ]
 
 

@@ -14,6 +14,7 @@ Token mapping — one ``UsageRecord`` per assistant message that carries
     usage.output      -> output_tokens
     usage.cacheRead   -> cache_read_tokens
     usage.cacheWrite  -> cache_creation_tokens
+    usage.cost.total  -> credits_usd            (Pi's own price for the call)
 
 ``usage.input`` already excludes cache reads for every provider Pi drives
 (``totalTokens == input + output + cacheRead + cacheWrite``), so unlike Codex
@@ -27,12 +28,14 @@ import logging
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from src.usage.sessions.store import STORE
+from src.usage.sessions.turns import SessionBuilder, text_of
 from src.usage.usage_common import (
     FileStats,
     UsageRecord,
     encode_project_key,
     iter_jsonl,
-    load_cached,
+    load_captured,
     parse_iso_ts,
     project_pretty,
 )
@@ -45,8 +48,8 @@ _PI_SESSIONS_DIR: Path = Path.home() / ".pi" / "agent" / "sessions"
 _file_cache: Dict[str, FileStats] = {}
 
 
-def _parse_session_file(path: Path) -> List[UsageRecord]:
-    """Parse one Pi session JSONL file and return usage records."""
+def _parse_session_file(path: Path, turns: Optional[SessionBuilder] = None) -> List[UsageRecord]:
+    """Parse one Pi session JSONL file and return usage records; feed its turns to ``turns`` when given."""
     records: List[UsageRecord] = []
     cwd: Optional[str] = None
     session_id = path.stem
@@ -61,9 +64,14 @@ def _parse_session_file(path: Path) -> List[UsageRecord]:
                     cwd = obj["cwd"]
                 continue
 
+            if turns is not None and etype == "compaction":
+                turns.compaction()
             if etype != "message":
                 continue
             msg = obj.get("message") or {}
+            if turns is not None and msg.get("role") in ("user", "assistant"):
+                feed = turns.prompt if msg["role"] == "user" else turns.reply
+                feed(text_of(msg.get("content")), parse_iso_ts(obj.get("timestamp")))
             usage = msg.get("usage")
             if msg.get("role") != "assistant" or not isinstance(usage, dict):
                 continue
@@ -81,8 +89,11 @@ def _parse_session_file(path: Path) -> List[UsageRecord]:
                     cache_creation_tokens=int(usage.get("cacheWrite") or 0),
                     cache_read_tokens=int(usage.get("cacheRead") or 0),
                     vendor="pi",
+                    credits_usd=float((usage.get("cost") or {}).get("total") or 0.0),
                 )
             )
+            if turns is not None:
+                turns.call(records[-1])
     except OSError as exc:
         _log.warning("⚠️ pi_usage: cannot read %s: %s", path, exc)
     return records
@@ -102,6 +113,7 @@ def all_records() -> List[UsageRecord]:
         return records
 
     for sf in session_files:
-        records.extend(load_cached(sf, _file_cache, _parse_session_file))
+        records.extend(load_captured(sf, _file_cache, "pi", _parse_session_file))
+    STORE.flush()
 
     return records
