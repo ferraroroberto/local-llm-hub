@@ -1,5 +1,7 @@
 /* Settings › Machines — "Dormant machines": mark a peer that is off on purpose
- * so it raises no offline alert.
+ * so it raises no offline alert. "Show dormant machines" (off by default, kept
+ * on this device like the theme and text size) decides whether the Machines tab
+ * lists them.
  *
  * Thin view over GET /admin/api/machines/dormant (config only, no live probe)
  * and PUT /admin/api/machines/{id}/dormant, which writes the gitignored
@@ -8,10 +10,22 @@
  * The machine the hub runs on is never listed: it cannot be dormant.
  */
 
-import { els, state } from '../shared/state.js';
+import { els, state, SHOW_DORMANT_KEY } from '../shared/state.js';
 import { jsonApi, putJson, toast } from '../shared/api.js';
 import { switchEl, setSwitch } from '../_vendored/controls/switch/switch.js';
-import { fetchMachinesStatus } from '../machines/machines.js';
+import { fetchMachinesStatus, repaintMachines } from '../machines/machines.js';
+
+export function wireShowDormant() {
+  const btn = els.showDormantSwitch;
+  if (!btn) return;
+  setSwitch(btn, state.showDormant);
+  btn.addEventListener('click', function () {
+    state.showDormant = !state.showDormant;
+    setSwitch(btn, state.showDormant);
+    try { localStorage.setItem(SHOW_DORMANT_KEY, state.showDormant ? '1' : '0'); } catch (_) { /* lasts until reload */ }
+    repaintMachines();
+  });
+}
 
 export async function fetchDormant() {
   try {

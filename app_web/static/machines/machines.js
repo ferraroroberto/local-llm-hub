@@ -15,7 +15,9 @@
  * confirm dialog. A row's kebab menu carries the health fix (Reboot, confirm-gated). The pane header line names "N offline", the stale age or "N to fix",
  * else the machine count (plus how many are dormant). A dormant machine
  * (intentionally off, switched in Settings › Machines) is a neutral row
- * sorted after the live ones and never counts as offline.
+ * sorted after the live ones and never counts as offline. Dormant machines are
+ * left out unless Settings › Machines › "Show dormant machines" is on; a muted
+ * line under the list then says how many are hidden.
  */
 
 import { startPoll } from '../shared/poll.js';
@@ -125,6 +127,25 @@ function isAnswering(m) { return isDormant(m) && !!m.answering; }
 function orderMachines(list) {
   return list.filter(function (m) { return !isDormant(m); })
     .concat(list.filter(isDormant));
+}
+
+function visibleMachines() {
+  const list = (state.machinesStatus && state.machinesStatus.machines) || [];
+  return state.showDormant ? orderMachines(list) : list.filter(function (m) { return !isDormant(m); });
+}
+
+function renderHiddenNote(count) {
+  const el = els.machinesHiddenNote;
+  if (!el) return;
+  el.hidden = !count;
+  el.textContent = count
+    ? count + ' dormant machine' + (count === 1 ? '' : 's') + ' hidden, shown in Settings'
+    : '';
+}
+
+/* Repaint from the last read, for a setting that changes what is drawn. */
+export function repaintMachines() {
+  if (state.machinesStatus) renderMachines();
 }
 
 /* The avatar's corner badge means alive and nothing else (design.md avatar):
@@ -586,7 +607,7 @@ function renderHeadLine(machines) {
  * else the first that is down, else the first. */
 function ensureSelection(machines) {
   if (!isWide() || !machines.length) return;
-  if (state.machinesSelectedId && findMachine(state.machinesSelectedId)) return;
+  if (machines.some(function (m) { return m.id === state.machinesSelectedId; })) return;
   const first = machines.find(isDown) || machines[0];
   state.machinesSelectedId = first.id;
 }
@@ -646,9 +667,10 @@ function renderMachines() {
     els.machinesErrorMsg.textContent = state.machinesErrorMsg || 'Could not read machine status.';
   }
   const status = state.machinesStatus;
-  const machines = orderMachines((status && status.machines) || []);
+  const machines = visibleMachines();
   renderHeadLine(machines);
   const showList = (ds === 'ready' || ds === 'stale' || ds === 'empty') && !!status;
+  renderHiddenNote(showList ? status.machines.length - machines.length : 0);
   if (!els.machinesList) return;
   els.machinesList.hidden = !showList;
   if (!showList) {

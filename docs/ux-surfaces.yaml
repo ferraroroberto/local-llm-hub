@@ -1356,7 +1356,7 @@ surfaces:
     reach:
       - the Machines tab
     holds:
-      - the pane header, whose line names how many are offline, the stale age or how many to fix, else the machine count and how many are dormant
+      - the pane header, whose line names how many are offline, the stale age or how many to fix, else the machine count and, when shown, how many are dormant
       - the loading and error states, then the machine list
       - a Diagnostics row under the list
     does:
@@ -1411,9 +1411,10 @@ surfaces:
       - a row per machine with an alive badge, a name, This machine or its role, its state or uptime and at most one exception chip
       - one verb, Wake on a down machine that has a MAC, or Start hub on a machine whose own hub is down
       - a kebab where the machine can reboot or its health needs a word
+      - under the list, a muted line saying how many dormant machines are hidden
     does:
       - the row opens the machine's sheet or pane
-      - a dormant machine is a neutral row sorted after the live ones, and never counts as offline
+      - a dormant machine is hidden unless Show dormant machines is on; shown, it is a neutral row sorted after the live ones, and never counts as offline
     states:
       - stale dims the list and labels its age, and disables Reboot and Shut down against old data
       - No machines configured
@@ -1725,8 +1726,10 @@ surfaces:
       - the Machines group of Settings
     holds:
       - Dormant machines, with how many are marked
+      - Show dormant machines, a switch that is off by default
     does:
       - opens the Dormant machines sheet
+      - the switch shows or hides dormant machines on the Machines tab at once, remembered on this device
     links:
       - to: settings.machines-page
         via: Dormant machines
