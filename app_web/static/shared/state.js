@@ -29,6 +29,12 @@ export const HUB_STATS_POLL_MS = 2500;
  * can't grow the pane unbounded. */
 export const HUB_LOG_MAX_LINES = 800;
 
+export const SHOW_DORMANT_KEY = 'llmhub.showDormant';
+
+function storedShowDormant() {
+  try { return localStorage.getItem(SHOW_DORMANT_KEY) === '1'; } catch (_) { return false; }
+}
+
 export const state = {
   tab: 'hub',
   status: null,           // /admin/api/hub/status payload
@@ -70,6 +76,7 @@ export const state = {
   // Startup card — what autostarts with the hub.
   startupProfile: null,   // /admin/api/startup-profile payload
   dormantMachines: null,  // /admin/api/machines/dormant rows (Settings › Machines)
+  showDormant: storedShowDormant(), // Settings › Machines: list dormant machines on the Machines tab
   workerPools: null,      // /admin/api/worker-pools payload (Settings › Performance)
 
   // Fleet placement card — fleet-wide desired state.
@@ -127,6 +134,7 @@ export const els = {
   startupSummary: document.getElementById('startupSummary'),
   dormantSummary: document.getElementById('dormantSummary'),
   dormantList: document.getElementById('dormantList'),
+  showDormantSwitch: document.getElementById('showDormantSwitch'),
   poolsSummary: document.getElementById('poolsSummary'),
   poolsList: document.getElementById('poolsList'),
   poolsPending: document.getElementById('poolsPending'),
@@ -392,6 +400,7 @@ export const els = {
   machinesRetryBtn: document.getElementById('machinesRetryBtn'),
   machinesHeadLine: document.getElementById('machinesHeadLine'),
   machinesList: document.getElementById('machinesList'),
+  machinesHiddenNote: document.getElementById('machinesHiddenNote'),
   machinesDiagCard: document.getElementById('machinesDiagCard'),
   machinesDetail: document.getElementById('machinesDetail'),
   machineSheet: document.getElementById('machineSheet'),

@@ -21,8 +21,9 @@ its own page.
   hub's own machine.
 * Sync is offered only when it can help and reports the outcome; a long reason
   wraps inside the phone sheet.
-* A dormant machine is a neutral row sorted after the live ones, raises no alert
-  and is not counted in "N offline".
+* A dormant machine is left out until "Show dormant machines" is on, with a
+  hidden-count line; shown, it is a neutral row sorted after the live ones,
+  raises no alert and is not counted in "N offline".
 """
 
 from __future__ import annotations
@@ -117,9 +118,12 @@ DORMANT_STATUS = {"machines": [
 ]}
 
 
-def _open_machines(page, admin_url, body):
+def _open_machines(page, admin_url, body, show_dormant=True):
     page.route("**/admin/api/machines/status", lambda route: fulfil_json(route, body))
     page.goto(admin_url, wait_until="load")
+    # The shared context keeps localStorage between phases: set it every time.
+    page.evaluate("v => localStorage.setItem('llmhub.showDormant', v)", "1" if show_dormant else "0")
+    page.reload(wait_until="load")
     page.click("#tabMachines")
     page.wait_for_selector("#paneMachines", state="visible", timeout=5000)
     page.wait_for_selector(".machine-row", state="visible", timeout=15000)
@@ -404,6 +408,40 @@ def _a_terminal_that_is_unavailable_says_why(page, admin_url, mark):
     mark("machines.terminal-unavailable")
 
 
+def _row_ids(page):
+    return page.locator(".machine-row").evaluate_all("els => els.map(e => e.dataset.machineId)")
+
+
+def _dormant_machines_are_hidden_until_the_switch_is_on(page, admin_url, mark):
+    page.route("**/admin/api/machines/status", lambda route: fulfil_json(route, DORMANT_STATUS))
+    page.goto(admin_url, wait_until="load")
+    page.evaluate("() => localStorage.removeItem('llmhub.showDormant')")
+    page.reload(wait_until="load")
+    page.click("#tabMachines")
+    page.wait_for_selector(".machine-row", state="visible", timeout=15000)
+
+    live = [m["id"] for m in DORMANT_STATUS["machines"] if m["state"] != "dormant"]
+    dormant = [m["id"] for m in DORMANT_STATUS["machines"] if m["state"] == "dormant"]
+    assert _row_ids(page) == live, "off by default: no dormant row"
+    note = page.locator("#machinesHiddenNote")
+    assert note.inner_text() == "2 dormant machines hidden, shown in Settings"
+    assert page.inner_text("#machinesHeadLine") == "2 machines"
+    mark("machines.dormant-hidden")
+
+    page.click("#paneMachines .home-settings")
+    switch = page.locator("#showDormantSwitch")
+    assert switch.get_attribute("aria-checked") == "false"
+    switch.click()
+    assert switch.get_attribute("aria-checked") == "true"
+    page.click("#settingsCloseBtn")
+    assert _row_ids(page) == live + dormant, "shown without a reload"
+    assert note.is_hidden()
+
+    page.reload(wait_until="load")
+    page.click("#tabMachines")
+    page.wait_for_selector('.machine-row[data-machine-id="attic"]', state="visible", timeout=15000)
+
+
 def test_machine_rows_and_sheet(browser, admin_url):
     with fresh_page(browser, viewport=PHONE, has_touch=True) as page:
         _a_first_read_says_it_is_loading_then_that_it_failed(page, admin_url, lambda name: surface(page, name))
@@ -423,3 +461,5 @@ def test_machine_rows_and_sheet(browser, admin_url):
         _sync_is_offered_only_when_it_can_help(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser, viewport=PHONE, has_touch=True) as page:
         _dormant_machines_raise_no_alert_and_sort_last(page, admin_url, lambda name: surface(page, name))
+    with fresh_page(browser, viewport=PHONE, has_touch=True, page_errors=True) as page:
+        _dormant_machines_are_hidden_until_the_switch_is_on(page, admin_url, lambda name: surface(page, name))

@@ -1,6 +1,6 @@
 /* Settings: the gear on every pane opens the vendored full Settings page
  * (settings-group): Display (text size, theme), Startup (service startup
- * switches), Performance (worker pool sizes), Machines (dormant switches), Health (Health & install),
+ * switches), Performance (worker pool sizes), Machines (show dormant, dormant switches), Health (Health & install),
  * Data structure (the hub's databases, data_structure.js) and About
  * (build, config version, process id, Langfuse UI, frontier report).
  *
@@ -15,7 +15,7 @@ import { jsonApi, postJson, toast, escapeHtml, urlWithTicket, isAuthError } from
 import { icon } from '../_vendored/shell/icons/icons.js';
 import { bindTextSize } from '../_vendored/shell/text-size/text-size.js';
 import { langfuseUiBase } from '../hub/langfuse.js';
-import { fetchDormant } from '../hub/dormant.js';
+import { fetchDormant, wireShowDormant } from '../hub/dormant.js';
 import { fetchWorkerPools } from './pools.js';
 import { renderHeadLine as renderHubHeadLine } from '../hub/hub.js';
 import { wireDataStructure } from './data_structure.js';
@@ -194,5 +194,6 @@ export function wireSettings() {
   document.querySelectorAll('.settings-sheet [data-sheet-close]').forEach(function (btn) {
     btn.addEventListener('click', function () { btn.closest('dialog').close(); });
   });
+  wireShowDormant();
   wireInstall();
 }

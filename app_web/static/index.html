@@ -684,6 +684,7 @@
         <button data-track="machines-retry" id="machinesRetryBtn" type="button" class="empty-state-action">Retry</button>
       </div>
       <div id="machinesList" class="card action-list" data-surface="machines.list" hidden></div>
+      <p id="machinesHiddenNote" class="sheet-meta" hidden></p>
       <!-- Diagnostics: its own row under the list, only for the machine being
            viewed (a capture runs inside this hub's own process). -->
       <div id="machinesDiagCard" class="card action-list" data-surface="machines.diagnostics" hidden></div>
@@ -856,6 +857,13 @@
       <h3 class="settings-group-label" id="settingsGroupMachines">Machines</h3>
       <section class="card settings-group" data-surface="settings.machines" aria-labelledby="settingsGroupMachines">
         <button type="button" class="settings-row settings-link" data-settings="machines" aria-haspopup="dialog" data-track="settings-machines"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-server"></use></svg><span class="settings-row-label">Dormant machines</span><span class="settings-row-value" id="dormantSummary">—</span><svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
+        <label class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-eye"></use></svg>
+          <span class="settings-row-label">Show dormant machines</span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Show dormant machines" id="showDormantSwitch" data-track="settings-show-dormant">
+            <span class="knob"></span><span class="toggle-label">OFF</span>
+          </button>
+        </label>
       </section>
       <h3 class="settings-group-label" id="settingsGroupHealth">Health</h3>
       <section class="card settings-group" data-surface="settings.health" aria-labelledby="settingsGroupHealth">

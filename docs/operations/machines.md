@@ -74,6 +74,10 @@ then the box ran only `nouveau` with no `nvidia-smi`, which is why the GPU gauge
 was absent. Current STT/TTS placement across hosts is
 [`config/models.yaml`](../../config/models.yaml)'s alone.
 
+## Dormant machines
+
+A machine marked dormant in Settings › Machines › Dormant machines (off on purpose) is left out of the Machines tab, which then says how many are hidden. Settings › Machines › "Show dormant machines" (off by default, remembered per browser) lists them again as neutral rows. It changes the view only: what dormant means for routing and probing is the same either way.
+
 ## Wake-on-LAN
 
 Each host row in `config/models.yaml` takes an optional `mac:` field — the box's **wired-NIC MAC address**, since Wake-on-LAN over WiFi is not supported by any of these machines' network adapters. Accepted formats are `aa:bb:cc:dd:ee:ff` or `AA-BB-CC-DD-EE-FF` (case-insensitive, `:` or `-` separators, validated by `src/fleet/wake_on_lan.py`). A host with no `mac:` simply has no Wake action on its Machines-console card — that's the case for `openclaw`, which has no wired NIC at all.
