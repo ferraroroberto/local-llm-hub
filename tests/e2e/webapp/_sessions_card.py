@@ -91,4 +91,9 @@ def the_sessions_card_charts_context_length_and_cost(page, admin_url, mark):
     assert rows.count() == 2 and "peak 41%" in rows.nth(0).inner_text() and "peak —" in rows.nth(1).inner_text()
     overflow = page.evaluate("document.querySelector('#sessSheet').scrollWidth - document.querySelector('#sessSheet').clientWidth")
     assert overflow <= 0, f"the session sheet scrolls sideways by {overflow}px"
+    # A long list scrolls under the curve, so the chart a row draws stays in view.
+    page.evaluate("""() => { const l = document.querySelector('#sessList');
+        l.innerHTML = l.innerHTML.repeat(12); l.lastElementChild.scrollIntoView(); }""")
+    box = page.locator("#sessCurve").bounding_box()
+    assert box and box["y"] >= 0, f"the curve scrolled away with the list: {box}"
     mark("code-usage.session-curve-sheet")
