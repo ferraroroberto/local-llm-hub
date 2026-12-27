@@ -86,6 +86,7 @@ def the_sessions_card_charts_context_length_and_cost(page, admin_url, mark):
     curve = page.evaluate(_SESSION_CHART, "sessCurve")
     assert curve["sets"][0][2] == [10, 41, None], curve
     assert curve["points"] == ["circle", "rectRot", "circle"], curve  # the compacted turn is marked
+    assert "average 25.5%" in page.locator("#sessCurveNote").inner_text()
     rows = page.locator("#sessList .action-row")
     assert rows.count() == 2 and "peak 41%" in rows.nth(0).inner_text() and "peak —" in rows.nth(1).inner_text()
     overflow = page.evaluate("document.querySelector('#sessSheet').scrollWidth - document.querySelector('#sessSheet').clientWidth")

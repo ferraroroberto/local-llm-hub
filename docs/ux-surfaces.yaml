@@ -1178,8 +1178,8 @@ surfaces:
     reach:
       - Context by session on the Sessions card
     holds:
-      - one session's context % turn by turn, compacted turns as diamonds
-      - the recent sessions, each with its date, turns, active time, average and peak context % and cost
+      - one session's context % turn by turn with its average, compacted turns as diamonds
+      - the recent sessions, each with its date, turns, active time, cost and peak context %
     does:
       - a row draws that session's curve
 

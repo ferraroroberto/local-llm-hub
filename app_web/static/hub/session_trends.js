@@ -182,7 +182,7 @@ function renderList(sessions) {
     const cost = s.cost === null && s.subagent_cost === null ? 'no price' : fmtCost((s.cost || 0) + (s.subagent_cost || 0)) || '≈ $0.00';
     const bits = [
       new Date(s.started_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      s.turns + (s.turns === 1 ? ' turn' : ' turns'), fmtDuration(s.active_s), cost, 'avg ' + pct(s.avg_pct),
+      s.turns + (s.turns === 1 ? ' turn' : ' turns'), fmtDuration(s.active_s), cost,
     ];
     if (s.compactions) bits.push(s.compactions + ' compacted');
     return row({
@@ -309,9 +309,11 @@ function drawCurve() {
   const curve = _curve;
   const turns = curve.turns;
   const compacted = turns.filter(function (t) { return t.compactions; }).length;
-  const unknown = turns.filter(function (t) { return t.context_pct === null; }).length;
+  const known = turns.map(function (t) { return t.context_pct; }).filter(function (p) { return p !== null; });
+  const unknown = turns.length - known.length;
+  const average = known.length ? known.reduce(function (a, b) { return a + b; }, 0) / known.length : null;
   els.sessCurveNote.textContent = curve.project + ' · ' + turns.length + (turns.length === 1 ? ' turn' : ' turns')
-    + (compacted ? ' · compacted in ' + compacted : '') + (unknown ? ' · ' + unknown + ' unknown' : '');
+    + ' · average ' + (average === null ? '—' : average.toFixed(1) + '%') + (compacted ? ' · compacted in ' + compacted : '') + (unknown ? ' · ' + unknown + ' unknown' : '');
   loadChartJs().then(function () {
     if (_curve !== curve) return;
     if (_curveChart) _curveChart.destroy();
