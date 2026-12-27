@@ -13,7 +13,7 @@ import { loadChartJs } from '../shared/script_loader.js';
 import { els, state } from '../shared/state.js';
 import { jsonApi, fmtTok, fmtCost, fmtDuration, escapeHtml, isAuthError, plainModelName } from '../shared/api.js';
 import { row, defineInfo } from '../shared/rows.js';
-import { bucketTitle } from './code_usage.js';
+import { bucketTitle } from './code_usage_chart.js';
 
 defineInfo('code-sessions', 'About sessions',
   '<p><strong>Context %</strong> is how full the model\'s context window was: the prompt of a turn\'s largest single '

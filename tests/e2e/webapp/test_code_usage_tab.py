@@ -314,7 +314,7 @@ def _the_trend_is_stacked_vendor_bars(page, admin_url, mark):
         assert got["type"] == "bar" and got["stacked"] == [True, True], (metric, got)
         assert len(got["sets"]) == 6, (metric, got["sets"])
 
-    got = page.evaluate("""() => import('/admin/static/hub/code_usage.js').then(m => ({
+    got = page.evaluate("""() => import('/admin/static/hub/code_usage_chart.js').then(m => ({
         vendors: ['Opus', 'Sonnet', 'Haiku', 'Fable', 'claude-x', 'GPT-5.5', 'GPT-5.5 Pro',
                   'gpt-5-codex', 'o3', 'gemini-3-pro', 'mai-ds-r1', 'copilot-chat',
                   'unknown', 'llama-4'].map(m.modelVendor),
