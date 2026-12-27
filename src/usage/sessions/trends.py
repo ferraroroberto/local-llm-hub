@@ -12,14 +12,14 @@ from __future__ import annotations
 import json
 import sqlite3
 from contextlib import closing
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from statistics import median
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.usage.sessions.context_window import THRESHOLDS
 from src.usage.sessions.store import STORE
-from src.usage.usage_charts import bucket_label, bucket_plan
-from src.usage.usage_common import today_utc
+from src.usage.usage_charts import MAX_DAILY_DAYS, bucket_label, bucket_plan
+from src.usage.usage_common import period_since, today_utc
 
 RECENT_SESSIONS = 30
 
@@ -141,17 +141,22 @@ def get_trends(period: str, agent: str = "all", model: str = "all", project: str
         first = conn.execute("SELECT min(ts) FROM turns").fetchone()[0]
         first_day = datetime.fromtimestamp(first, tz=timezone.utc).date() if first else None
         unit, starts, to_bucket = bucket_plan(period, today_utc(), first_day)
-        since = _epoch(starts[0]) if starts else 0.0
+        # The totals and the session list keep the period's own window; the
+        # bars reach further back.
+        today = today_utc()
+        scope = today - timedelta(days=MAX_DAILY_DAYS - 1) if period == "today" else period_since(period)
+        since = _epoch(scope) if scope else 0.0
+        earliest = min(since, _epoch(starts[0])) if starts else since
         params = [since, agent, agent, model, model, project, project]
         buckets = {start: _Bucket() for start in starts}
         total = _Bucket()
         home: Dict[int, date] = {}
-        for session, parent, one_shot, ts, active_s, pct, cost in conn.execute(_TURNS_SQL, params):
+        for session, parent, one_shot, ts, active_s, pct, cost in conn.execute(_TURNS_SQL, [earliest, *params[1:]]):
             start = to_bucket(datetime.fromtimestamp(ts, tz=timezone.utc).date())
             bucket = buckets.get(start)
-            if bucket is None:
-                continue
-            for acc in (bucket, total):
+            scoped = total if ts >= since else None
+            accs = [a for a in (bucket, scoped) if a is not None]
+            for acc in accs:
                 if cost is None:
                     acc.unpriced += 1
                 else:
@@ -159,16 +164,17 @@ def get_trends(period: str, agent: str = "all", model: str = "all", project: str
             if parent is not None:
                 continue
             if one_shot:
-                bucket.one_shot += 1
-                total.one_shot += 1
+                for acc in accs:
+                    acc.one_shot += 1
                 continue
-            for acc in (bucket, total):
+            for acc in accs:
                 if pct is None:
                     acc.unknown += 1
                 else:
                     acc.pcts.append(pct)
             # A session that spans buckets has one length, counted where it began.
-            for acc in (buckets[home.setdefault(session, start)], total):
+            homed = buckets[home.setdefault(session, start)] if bucket is not None else None
+            for acc in [a for a in (homed, scoped) if a is not None]:
                 acc.active[session] = acc.active.get(session, 0.0) + active_s
                 acc.turns[session] = acc.turns.get(session, 0) + 1
         return {

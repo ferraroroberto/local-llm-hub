@@ -131,9 +131,10 @@ Google blue, Microsoft purple, anything else grey) and, within a vendor, step
 down in opacity by usage over the shown range: the most-used model is solid,
 then 75 %, 50 %, and a 25 % floor.  The stack and the legend run vendor by
 vendor, most-used at the base; the tooltip lists only the models with a value
-in that bucket, then the bucket total.  Day → the last 14 days, Week → 7 days,
-Month → 30 days (all daily bars); All → weekly bars from the first record,
-monthly once that would pass 31 bars.  The **Recent sessions** sheet shows the
+in that bucket, then the bucket total.  The period sets what one bar covers, as in github-copilot-usage: Day → 14 daily bars,
+Week → 12 weekly bars (Monday to Sunday), Month and All → 12 monthly bars, each
+ending with the current one. The Sessions card draws the same buckets; its totals
+keep the period's own window.  The **Recent sessions** sheet shows the
 last 15 sessions across every project on this host.
 
 > **⚠️ The local JSONL source undercounts Claude two ways.** (a) Sessions bridged through **claude.ai/code** (web/desktop remote-control) write `mode`/`permission` lines but **no assistant/usage records** to the local transcripts — their tokens are only visible via the Code tab's **Sub-agents (OTel)** source: the hub runs its own OTLP-metrics receiver (`POST /v1/metrics`) that Claude Code's telemetry export can point at; see [telemetry-langfuse.md](../operations/telemetry-langfuse.md#claude-code-otel-metrics-receiver) for the host env vars. (b) Claude Code **prunes transcripts after ~30 days** (`cleanupPeriodDays`) — to survive that, the hub snapshots daily rollups per (date, vendor, model, project) into `data/code_usage_history.json` (`src/usage/code_usage_history.py`: max-merge on write, per-vendor cutoff on read so no day is double-counted) and feeds them back into the "All" period after the source files are gone. History accumulates from the first snapshot forward; days already pruned before it are unrecoverable from disk. Newer Claude Code also writes per-session directories with **sub-agent transcripts** (`projects/<proj>/<session>/subagents/agent-*.jsonl`), which the parser includes, so sub-agent usage is captured where those exist; finer per-subagent attribution is tracked in the [Claude Code issue tracker](https://github.com/anthropics/claude-code/issues/22625).

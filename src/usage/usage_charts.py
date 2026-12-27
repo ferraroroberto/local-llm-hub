@@ -18,13 +18,10 @@ from src.usage.usage_common import UsageRecord, model_display
 # plain "daily" list, not just the "today"-period chart buckets here).
 MAX_DAILY_DAYS = 14
 
-# The trend chart's bar budget: a phone fits about a month of daily
-# bars. Day/Week/Month stay under it; All draws weeks up to it, then months.
-MAX_CHART_BARS = 31
-
-# Daily bars per period. "today" keeps two weeks of context (a lone bar says
-# nothing); "week" and "month" draw exactly their window (see period_since).
-_DAILY_SPAN = {"today": MAX_DAILY_DAYS, "week": 7, "month": 30}
+# The bar size of each period and how many bars each size draws: the rule of
+# github-copilot-usage, so both apps read the same way.
+_UNITS = {"today": "day", "week": "week", "month": "month", "all": "month"}
+_BARS = {"day": MAX_DAILY_DAYS, "week": 12, "month": 12}
 
 
 def _week_start(d: date) -> date:
@@ -36,12 +33,25 @@ def _month_start(d: date) -> date:
     return date(d.year, d.month, 1)
 
 
-def _month_starts(first: date, last: date) -> List[date]:
-    out, d = [], _month_start(first)
-    while d <= last:
-        out.append(d)
-        d = date(d.year + d.month // 12, d.month % 12 + 1, 1)
-    return out
+def _months_back(d: date, months: int) -> date:
+    """The first day of the month ``months`` before the one holding ``d``."""
+    year, month = divmod(d.year * 12 + d.month - 1 - months, 12)
+    return date(year, month + 1, 1)
+
+
+_BUCKET_OF: Dict[str, Callable[[date], date]] = {
+    "day": lambda d: d, "week": _week_start, "month": _month_start,
+}
+_START_BACK: Dict[str, Callable[[date, int], date]] = {
+    "day": lambda today, i: today - timedelta(days=i),
+    "week": lambda today, i: _week_start(today) - timedelta(weeks=i),
+    "month": _months_back,
+}
+
+
+def bucket_unit(period: str) -> str:
+    """``day``, ``week`` or ``month``: what one bar covers in this period."""
+    return _UNITS.get(period, "day")
 
 
 def bucket_plan(
@@ -49,19 +59,15 @@ def bucket_plan(
 ) -> Tuple[str, List[date], Callable[[date], date]]:
     """The chart buckets of a period: ``(unit, oldest-first bucket starts, day -> its bucket)``.
 
-    Day, Week and Month are daily bars (14, 7 and 30 days). All spans ``first``
-    to today in weekly bars, or monthly once that would exceed
-    ``MAX_CHART_BARS``; it has no buckets when ``first`` is None.
+    Day draws 14 daily bars, Week 12 weekly bars, Month and All 12 monthly
+    bars, each ending with the bucket that holds ``today``. All has no buckets
+    when ``first`` (the earliest recorded day) is None.
     """
-    if period != "all":
-        span = _DAILY_SPAN.get(period, MAX_DAILY_DAYS)
-        return "day", [today - timedelta(days=i) for i in range(span - 1, -1, -1)], lambda d: d
-    if first is None:
-        return "week", [], _week_start
-    weeks = (_week_start(today) - _week_start(first)).days // 7 + 1
-    if weeks <= MAX_CHART_BARS:
-        return "week", [_week_start(first) + timedelta(weeks=i) for i in range(weeks)], _week_start
-    return "month", _month_starts(first, today), _month_start
+    unit = bucket_unit(period)
+    if period == "all" and first is None:
+        return unit, [], _BUCKET_OF[unit]
+    starts = [_START_BACK[unit](today, i) for i in range(_BARS[unit] - 1, -1, -1)]
+    return unit, starts, _BUCKET_OF[unit]
 
 
 def bucket_label(unit: str, start: date) -> str:

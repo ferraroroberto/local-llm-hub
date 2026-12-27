@@ -47,7 +47,7 @@ from src.concurrency.pools import HEAVY_READ, run_on
 from src.snapshots.read_snapshot import ReadSnapshot
 from src.usage.sessions.store import STORE
 from src.usage.sessions.turns import SessionBuilder, feed_claude
-from src.usage.usage_charts import MAX_DAILY_DAYS, build_prev_totals, build_time_series
+from src.usage.usage_charts import MAX_DAILY_DAYS, bucket_unit, build_prev_totals, build_time_series
 from src.usage.usage_common import (
     FileStats,
     UsageRecord,
@@ -509,6 +509,7 @@ def get_summary(period: str = "today", vendor: str = "all") -> dict:
         "by_project": by_project,
         "by_vendor": by_vendor,
         "recent_sessions": recent_sessions,
+        "bucket": bucket_unit(period),
         "time_series": time_series,
     }
     if prev_totals is not None:

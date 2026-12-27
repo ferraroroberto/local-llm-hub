@@ -78,6 +78,7 @@ const PROJECT_ROWS = 6;
 // The one retained Chart.js instance — destroyed before each recreation.
 let _chart = null;
 let _lastTs = null;
+let _lastUnit = 'day';   // what one bar covers: day, week or month
 let _drawSeq = 0; // bumped per draw/teardown: a draw awaiting Chart.js never outlives either
 
 const POLL_MS = 30_000;
@@ -469,7 +470,7 @@ function syncMetric() {
   els.cldCounterGrid.querySelectorAll('button[data-metric]').forEach(function (b) {
     b.setAttribute('aria-pressed', String(b.dataset.metric === state.cldMetric));
   });
-  set(els.cldChartLabel, METRICS[state.cldMetric].label);
+  set(els.cldChartLabel, METRICS[state.cldMetric].label + ' per ' + _lastUnit);
 }
 
 /* One agent's figures for the shown period, from the last All read (its
@@ -582,6 +583,8 @@ function render(body) {
   renderCldCounters(body);
   renderDeltas(body);
   _lastTs = body.time_series || [];
+  _lastUnit = body.bucket || 'day';
+  syncMetric();
   renderVendorTable(body.by_vendor || []);
   renderModelTable(body.by_model || []);
   renderProjects(body.by_project || []);
@@ -811,6 +814,11 @@ export function modelVendor(key) {
   return 'other';
 }
 
+/* A week's bar is labelled with its Monday, so its tooltip says so. */
+export function bucketTitle(unit, label) {
+  return unit === 'week' ? 'Week of ' + label : label;
+}
+
 /* The stacked series for one metric: every model with a non-zero total in
  * the shown range, grouped by vendor in VENDOR_ORDER and, within a vendor,
  * most-used first. Opacity follows that rank, so the solid segment sits at
@@ -922,6 +930,7 @@ function _chartOptions(isTok) {
       tooltip: {
         filter: function (item) { return item.parsed.y !== 0; },
         callbacks: {
+          title: function (items) { return items.length ? bucketTitle(_lastUnit, items[0].label) : ''; },
           label: function (ctx) {
             return ' ' + ctx.dataset.label + ': ' + fmt(ctx.parsed.y);
           },
