@@ -126,7 +126,7 @@ Primary nav is the **vendored fleet component** at `app_web/static/_vendored/she
   placement in a model's Placement section, the row kebab, the close X.
 - **Row open** — an `action-row-main` button, also for a row that leaves the
   app (Frontier report, Open Langfuse UI): the address rides in `data-href`
-  and opens in a tab of its own.
+  and opens in a tab of its own (a page of this hub on a single-use ticket).
 - **`.icon-btn`** — row-level button, `52 × 60 px`, lives inside a
   `.row-actions` column on the right of an `.app-item`. Use for:
   Start / Stop / Log / Ping on the Models tab.

@@ -320,15 +320,36 @@ def _about_carries_the_models_config_version(page, admin_url, mark):
     mark("settings.about")
 
     # The two rows that leave the app are settings-row buttons, each opening its
-    # address in a tab of its own; window.open is recorded, not followed.
-    page.evaluate("window.__opened = []; window.open = (...a) => { window.__opened.push(a); return null; }; true")
+    # address in a tab of its own.
+    rows = {}
     for row_id in ("aboutFrontier", "aboutLangfuse"):
-        row = page.locator(f"#settingsDialog button.settings-row#{row_id}")
-        assert row.count() == 1, f"{row_id} is a button, not a link"
-        row.click()
+        rows[row_id] = page.locator(f"#settingsDialog button.settings-row#{row_id}")
+        assert rows[row_id].count() == 1, f"{row_id} is a button, not a link"
+
+    # The report tab sends no header, so it opens on a ticket. The report itself is
+    # stubbed; that the hub admits the ticket is test_frontier_report.py's.
+    page.context.route("**/admin/frontier?*", lambda route: route.fulfill(
+        status=200, content_type="text/html", body="<p>report</p>"))
+    with page.expect_popup() as popup:
+        rows["aboutFrontier"].click()
+    popup.value.wait_for_url("**/admin/frontier?ticket=*")
+    assert popup.value.evaluate("window.opener") is None
+    popup.value.close()
+    page.context.unroute("**/admin/frontier?*")
+
+    # No ticket: the tab closes and the row says so, with no raw JSON tab left.
+    page.route("**/admin/api/auth/ticket", lambda route: fulfil_json(route, {"detail": "boom"}, 500))
+    with page.expect_popup() as popup:
+        rows["aboutFrontier"].click()
+    if not popup.value.is_closed():
+        popup.value.wait_for_event("close")
+    assert "Could not open the report" in rows["aboutFrontier"].inner_text()
+
+    # An address off this hub opens as it is; window.open is recorded, not followed.
+    page.evaluate("window.__opened = []; window.open = (...a) => { window.__opened.push(a); return null; }; true")
+    rows["aboutLangfuse"].click()
     opened = page.evaluate("window.__opened")
-    assert opened[0][0].endswith("/admin/frontier") and opened[0][1:] == ["_blank", "noopener"], opened
-    assert opened[1][0].startswith("http") and opened[1][1:] == ["_blank", "noopener"], opened
+    assert opened[0][0].startswith("http") and opened[0][1:] == ["_blank", "noopener"], opened
 
 
 def _column(name, pk=0):

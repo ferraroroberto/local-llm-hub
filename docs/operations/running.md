@@ -114,7 +114,7 @@ The admin webapp's bearer token is generated on first tray boot and
 persisted to `config/webapp_config.json`. Loopback callers bypass it;
 anyone reaching the hub over the tunnel must present
 `Authorization: Bearer <token>` (or `x-api-key`). A URL that cannot carry a header (the
-admin page's live streams and terminal socket) opens on a single-use `?ticket=` the page
+admin page's live streams, terminal socket and Frontier report tab) opens on a single-use `?ticket=` the page
 mints first; the server never reads the token from the query string.
 
 The hub never serves the network without that token. When `hub.bind_host`

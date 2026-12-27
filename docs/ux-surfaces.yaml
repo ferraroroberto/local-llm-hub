@@ -1829,6 +1829,7 @@ surfaces:
       - Frontier report
     does:
       - the two link rows open in their own tab; the Frontier report is a separate page at `/admin/frontier`, not part of this map
+      - the Frontier report tab opens on a single-use ticket; if none can be minted the tab closes and the row's hint says so
 
   # ------------------------------------------------------------------------------------------- keys
   - id: keys.nav
