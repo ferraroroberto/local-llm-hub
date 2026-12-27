@@ -420,7 +420,9 @@ def _dormant_machines_are_hidden_until_the_switch_is_on(page, admin_url, mark):
     page.click("#tabMachines")
     page.wait_for_selector(".machine-row", state="visible", timeout=15000)
 
-    assert _row_ids(page) == ["tower", "den"], "off by default: no dormant row"
+    live = [m["id"] for m in DORMANT_STATUS["machines"] if m["state"] != "dormant"]
+    dormant = [m["id"] for m in DORMANT_STATUS["machines"] if m["state"] == "dormant"]
+    assert _row_ids(page) == live, "off by default: no dormant row"
     note = page.locator("#machinesHiddenNote")
     assert note.inner_text() == "2 dormant machines hidden, shown in Settings"
     assert page.inner_text("#machinesHeadLine") == "2 machines"
@@ -432,7 +434,7 @@ def _dormant_machines_are_hidden_until_the_switch_is_on(page, admin_url, mark):
     switch.click()
     assert switch.get_attribute("aria-checked") == "true"
     page.click("#settingsCloseBtn")
-    assert _row_ids(page) == ["tower", "den", "attic", "loft"], "shown without a reload"
+    assert _row_ids(page) == live + dormant, "shown without a reload"
     assert note.is_hidden()
 
     page.reload(wait_until="load")
