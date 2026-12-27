@@ -208,9 +208,11 @@ function line(label, data, color, point, dash) {
   };
 }
 
-/* A flat reference line at one of the marks context % is judged by. */
-function mark(value, count, color, dash) {
-  return Object.assign(line(value + '% mark', Array(count).fill(value), color, 'line', dash), { pointRadius: 0, borderWidth: 1 });
+/* The two marks context % is judged by: short grey dashes at 20%, long red ones at 30%. */
+function marks(count) {
+  return [[20, '--muted', [2, 3]], [30, '--danger', [9, 4]]].map(function (m) {
+    return Object.assign(line(m[0] + '% mark', Array(count).fill(m[0]), token(m[1]), 'line', m[2]), { pointRadius: 0 });
+  });
 }
 
 function bars(label, data, color) {
@@ -270,9 +272,7 @@ function draw() {
       datasets = [
         line('Median', pick('median_pct'), accent, 'circle'),
         line('Peak', pick('peak_pct'), attention, 'triangle', [6, 4]),
-        mark(20, s.length, token('--muted'), [2, 3]),
-        mark(30, s.length, token('--danger'), [2, 3]),
-      ];
+      ].concat(marks(s.length));
     }
     destroyChart();
     /* global Chart */
@@ -328,7 +328,7 @@ function drawCurve() {
     _curveChart = new Chart(els.sessCurve, {
       data: {
         labels: turns.map(function (_, i) { return String(i + 1); }),
-        datasets: [context, mark(20, turns.length, token('--muted'), [2, 3]), mark(30, turns.length, token('--danger'), [2, 3])],
+        datasets: [context].concat(marks(turns.length)),
       },
       options: opts,
     });
