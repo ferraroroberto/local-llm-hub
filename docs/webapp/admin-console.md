@@ -231,8 +231,10 @@ for months) would otherwise sit in the Machines list as a red *offline* forever.
 Mark it **dormant** in **Settings › Machines**: one switch per peer, saved at
 once to `dormant: true` under that host in `config/machines.local.yaml` (this
 machine only, never committed; the machine the hub runs on has no switch).
-Switching it off again removes the key. A dormant machine is a neutral row
-sorted after the live ones, never counted in the header's *N offline*, and no
+Switching it off again removes the key. The Machines tab leaves a dormant
+machine out and says how many are hidden; **Show dormant machines**, beside the
+switches (off by default, remembered per browser), lists it as a neutral row
+sorted after the live ones. It is never counted in the header's *N offline*, and no
 automated path reaches it: failover chains and placement skip it (its models
 go to the next chain member, with no *failover* flag), the fleet reconcile loop
 sends it no Wake-on-LAN or bootstrap, and the sync fan-out, drift loop and
