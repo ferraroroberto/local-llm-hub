@@ -37,15 +37,18 @@ the same project key Claude uses so the same repo groups across vendors.
 from __future__ import annotations
 
 import logging
+from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from src.usage.sessions.store import STORE
+from src.usage.sessions.turns import SessionBuilder, text_of
 from src.usage.usage_common import (
     FileStats,
     UsageRecord,
     encode_project_key,
     iter_jsonl,
-    load_cached,
+    load_captured,
     parse_iso_ts,
     project_pretty,
 )
@@ -67,8 +70,35 @@ _file_cache: Dict[str, FileStats] = {}
 # ---------------------------------------------------------------------------
 
 
-def _parse_rollout_file(path: Path) -> List[UsageRecord]:
-    """Parse one rollout JSONL file and return usage records."""
+def _feed_text(turns: SessionBuilder, etype: Optional[str], payload: dict, ts: datetime) -> None:
+    """Feed one rollout event's prompt, reply or compaction; every other event is ignored.
+
+    Prompts come from the UI events (``user_message``, or ``item_completed`` in
+    newer rollouts): the ``response_item`` user messages also carry injected
+    instructions and environment context.
+    """
+    kind = payload.get("type")
+    if etype == "compacted":  # also announced as a context_compacted event: counted once
+        turns.compaction()
+    if etype != "event_msg":
+        return
+    if kind == "user_message":
+        turns.prompt(str(payload.get("message") or ""), ts)
+    elif kind == "agent_message":
+        turns.reply(str(payload.get("message") or ""), ts)
+    elif kind == "task_complete":
+        turns.reply(str(payload.get("last_agent_message") or ""), ts)
+    elif kind == "item_completed":
+        item = payload.get("item") or {}
+        text = text_of(item.get("content"), ("text", "input_text", "output_text", "Text"))
+        if item.get("type") == "UserMessage":
+            turns.prompt(text, ts)
+        elif item.get("type") == "AgentMessage":
+            turns.reply(text, ts)
+
+
+def _parse_rollout_file(path: Path, turns: Optional[SessionBuilder] = None) -> List[UsageRecord]:
+    """Parse one rollout JSONL file and return usage records; feed its turns to ``turns`` when given."""
     records: List[UsageRecord] = []
     cur_model = "unknown"
     cur_cwd: Optional[str] = None
@@ -79,6 +109,8 @@ def _parse_rollout_file(path: Path) -> List[UsageRecord]:
 
             etype = obj.get("type")
             payload = obj.get("payload") or {}
+            if turns is not None:
+                _feed_text(turns, etype, payload, parse_iso_ts(obj.get("timestamp")))
 
             if etype == "session_meta":
                 cur_session_id = payload.get("id") or cur_session_id
@@ -125,6 +157,8 @@ def _parse_rollout_file(path: Path) -> List[UsageRecord]:
                         vendor="codex",
                     )
                 )
+                if turns is not None:
+                    turns.call(records[-1])
     except OSError as exc:
         _log.warning("⚠️ codex_usage: cannot read %s: %s", path, exc)
     return records
@@ -132,7 +166,7 @@ def _parse_rollout_file(path: Path) -> List[UsageRecord]:
 
 def _load_file(path: Path) -> List[UsageRecord]:
     """Return cached records, re-parsing only when the file has changed."""
-    return load_cached(path, _file_cache, _parse_rollout_file)
+    return load_captured(path, _file_cache, "codex", _parse_rollout_file)
 
 
 def all_records() -> List[UsageRecord]:
@@ -152,5 +186,6 @@ def all_records() -> List[UsageRecord]:
 
     for rf in rollout_files:
         records.extend(_load_file(rf))
+    STORE.flush()
 
     return records

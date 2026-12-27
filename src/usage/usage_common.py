@@ -17,7 +17,10 @@ import logging
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterator, List, Optional
+from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, List, Optional
+
+if TYPE_CHECKING:
+    from src.usage.sessions.turns import SessionBuilder
 
 _log = logging.getLogger(__name__)
 
@@ -106,6 +109,36 @@ def load_cached(
 
     entries = parse_fn(path)
     cache[key] = FileStats(mtime=mtime, entries=entries)
+    return entries
+
+
+def load_captured(
+    path: Path,
+    cache: Dict[str, FileStats],
+    agent: str,
+    parse_fn: Callable[[Path, Optional["SessionBuilder"]], List["UsageRecord"]],
+) -> List["UsageRecord"]:
+    """:func:`load_cached` for a transcript the session database also stores.
+
+    One parse serves both: when the database lacks this version of the file,
+    ``parse_fn`` gets a builder to feed turns into as it reads, otherwise
+    ``None``. A file already in memory is read again only for a database that
+    lost it (deleted, or rebuilt).
+    """
+    from src.usage.sessions.store import STORE, signature_of
+    from src.usage.sessions.turns import SessionBuilder
+
+    try:
+        stat = path.stat()
+    except OSError:
+        return []
+    key, signature = str(path), signature_of(stat)
+    if not STORE.wants(key, signature):
+        return load_cached(path, cache, lambda p: parse_fn(p, None))
+    turns = SessionBuilder()
+    entries = parse_fn(path, turns)
+    cache[key] = FileStats(mtime=stat.st_mtime, entries=entries)
+    STORE.put(key, agent, signature, turns.finish())
     return entries
 
 

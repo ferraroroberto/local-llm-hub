@@ -82,7 +82,8 @@ Activity, By model) and Code (Sub-agents (telemetry)), and a `#telemetry` link
 opens Hub Activity.
 
 **Data structure** has one row per SQLite database the hub keeps: diagnostics,
-the usage log, the resource watch, the port watch and the Mac results record.
+the usage log, the resource watch, the port watch, the Mac results record and
+the coding-agent sessions (structure only: it holds conversation text).
 A row opens a sheet with the tables as a list or a diagram of their links, and
 **Copy Mermaid**, which also works over plain HTTP. The files are read when
 Settings opens, never on a poll, and opened read-only with nothing created

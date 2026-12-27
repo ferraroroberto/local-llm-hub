@@ -38,18 +38,21 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from dataclasses import replace
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from src.concurrency.pools import HEAVY_READ, run_on
 from src.snapshots.read_snapshot import ReadSnapshot
+from src.usage.sessions.store import STORE
+from src.usage.sessions.turns import SessionBuilder, feed_claude
 from src.usage.usage_charts import MAX_DAILY_DAYS, build_prev_totals, build_time_series
 from src.usage.usage_common import (
     FileStats,
     UsageRecord,
     iter_jsonl,
-    load_cached,
+    load_captured,
     model_display,
     parse_iso_ts,
     period_since,
@@ -75,13 +78,23 @@ _MAX_RECENT_SESSIONS = 15
 # ---------------------------------------------------------------------------
 
 _file_cache: Dict[str, FileStats] = {}
+# One walk at a time: a second cold reader waits and then finds the cache warm,
+# instead of parsing every transcript again beside the first.
+_walk_lock = threading.Lock()
 
 
-def _parse_jsonl_file(path: Path, project_key: str) -> List[UsageRecord]:
-    """Parse one JSONL file and return usage records."""
+def _parse_jsonl_file(
+    path: Path, project_key: str, turns: Optional[SessionBuilder] = None
+) -> List[UsageRecord]:
+    """Parse one JSONL file and return usage records; feed its turns to ``turns`` when given."""
     records: List[UsageRecord] = []
+    is_subagent = path.parent.name == "subagents"
+    if turns is not None and is_subagent:
+        turns.parent_id = path.parent.parent.name
     try:
         for obj in iter_jsonl(path):
+            if turns is not None:
+                feed_claude(turns, obj)
 
             if obj.get("type") != "assistant":
                 continue
@@ -114,6 +127,13 @@ def _parse_jsonl_file(path: Path, project_key: str) -> List[UsageRecord]:
                     ),
                 )
             )
+            if turns is not None and model != "<synthetic>":
+                record = records[-1]
+                turns.call(
+                    replace(record, session_id=path.stem) if is_subagent else record,
+                    msg.get("id"),
+                    own_context=is_subagent or not obj.get("isSidechain"),
+                )
     except OSError as exc:
         _log.warning("⚠️ code_usage: cannot read %s: %s", path, exc)
     return records
@@ -121,11 +141,20 @@ def _parse_jsonl_file(path: Path, project_key: str) -> List[UsageRecord]:
 
 def _load_file(path: Path, project_key: str) -> List[UsageRecord]:
     """Return cached records, re-parsing only when the file has changed."""
-    return load_cached(path, _file_cache, lambda p: _parse_jsonl_file(p, project_key))
+    return load_captured(
+        path, _file_cache, "claude", lambda p, turns: _parse_jsonl_file(p, project_key, turns)
+    )
 
 
 def _claude_records() -> List[UsageRecord]:
     """Scan all Claude Code project JSONL files and return every usage record."""
+    with _walk_lock:
+        records = _walk_claude_projects()
+        STORE.flush()
+    return records
+
+
+def _walk_claude_projects() -> List[UsageRecord]:
     records: List[UsageRecord] = []
 
     if not _CLAUDE_PROJECTS_DIR.exists():

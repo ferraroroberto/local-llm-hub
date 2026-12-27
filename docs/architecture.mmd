@@ -280,6 +280,12 @@ health-watch thresholds + cadence")]
   WROUT -.reads/writes.-> STARTUPCFG
   WROUT -.reads/writes.-> USAGEHIST
   WROUT -.reads/writes.-> USAGETOK
+  SESSIONS["usage/sessions/\nper-turn session database: turns captured\nduring the usage parsers' one walk"]
+  SESSIONDB[("sessions.sqlite3 (runtime data, outside the repo)\nsessions + turns, rebuildable from transcripts")]
+  COPILOTDB[("github-copilot-usage read model\n(another app's SQLite file)")]
+  WROUT -->|Sessions card: trends + curve| SESSIONS
+  SESSIONS -.reads/writes.-> SESSIONDB
+  SESSIONS -.reads only.-> COPILOTDB
   USAGEDIGEST["usage/digest.py
 weekly per-agent digest + budget alert
 (in-hub asyncio task; Telegram via notify_send.py)"]

@@ -298,6 +298,25 @@ export const els = {
   jevAnswers: document.getElementById('jevAnswers'),
   jevUsage: document.getElementById('jevUsage'),
 
+  // Code tab: Sessions card and sheet (session_trends.js)
+  sessCard: document.getElementById('sessCard'),
+  sessMetric: document.getElementById('sessMetric'),
+  sessMetricLabel: document.getElementById('sessMetricLabel'),
+  sessSummary: document.getElementById('sessSummary'),
+  sessBody: document.getElementById('sessBody'),
+  sessChart: document.getElementById('sessChart'),
+  sessNote: document.getElementById('sessNote'),
+  sessEmpty: document.getElementById('sessEmpty'),
+  sessEmptyMsg: document.getElementById('sessEmptyMsg'),
+  sessModel: document.getElementById('sessModel'),
+  sessProject: document.getElementById('sessProject'),
+  sessOpenBtn: document.getElementById('sessOpenBtn'),
+  sessOpenMeta: document.getElementById('sessOpenMeta'),
+  sessSheet: document.getElementById('sessSheet'),
+  sessList: document.getElementById('sessList'),
+  sessCurve: document.getElementById('sessCurve'),
+  sessCurveNote: document.getElementById('sessCurveNote'),
+
   // Code-usage tab
   cldFreshness: document.getElementById('cldFreshness'),
   // Code: header line, agent sheet, figures, Sub-agents (OTel), one

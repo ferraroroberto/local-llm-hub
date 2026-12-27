@@ -17,6 +17,8 @@ page, with its cookies and storage reset after.
   * no section reads empty before the first summary has loaded, every empty
     state names its control, and the first screen holds the period switch, the
     counters and the total cost on a phone and on a PC window;
+  * the Sessions card draws context %, length and cost with an unknown day as a
+    gap, sends its filters, and its sheet marks a compacted turn on the curve;
   * a failed summary renders as an error, not a zero-usage day.
 
 ``test_code_usage_switching`` drives the controls:
@@ -47,6 +49,10 @@ from tests.e2e._flow import (
     snapshot,
 )
 from tests.e2e._surface import surface
+from tests.e2e.webapp._sessions_card import (
+    the_sessions_card_charts_context_length_and_cost,
+    the_sessions_card_says_it_has_nothing,
+)
 
 PANE_TIMEOUT = 10000
 
@@ -409,6 +415,7 @@ def _empty_states_wait_for_the_summary_and_the_first_screen_fits(page, admin_url
         assert has_action or "above" in text, f"{empty} names no control: {text!r}"
         assert "today" not in text, f"{empty} still says 'today' for every period: {text!r}"
 
+    the_sessions_card_says_it_has_nothing(page, mark)
     _empty_state_action_is_the_way_out(page)
 
     # The first screen: the filter row, the four counters and the total cost
@@ -490,6 +497,8 @@ def test_code_usage_renders_the_summary(browser, admin_url, browser_name):
     with fresh_page(browser, console_errors=True) as page:
         _empty_states_wait_for_the_summary_and_the_first_screen_fits(
             page, admin_url, browser_name, lambda name: surface(page, name))
+    with fresh_page(browser) as page:
+        the_sessions_card_charts_context_length_and_cost(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser) as page:  # the browser logs the stubbed 503 itself
         _a_failed_summary_is_an_error_not_a_zero_day(page, admin_url, lambda name: surface(page, name))
 

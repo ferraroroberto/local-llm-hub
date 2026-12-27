@@ -584,6 +584,36 @@
             <div class="cld-chart-inner" id="cldChartWrap"><canvas id="cldChart"></canvas></div>
             <p id="cldChartEmpty" class="cld-note muted" hidden>No usage to chart yet.</p>
           </section>
+
+          <!-- The per-turn session database: context %, session length and cost over
+               time. Period and agent come from the tab's filter; model and project
+               are the card's own. -->
+          <section class="card" id="sessCard" data-surface="code-usage.sessions-trend">
+            <div class="card-header">
+              <h2><svg class="icon" aria-hidden="true"><use href="#i-chart-line"></use></svg>Sessions · <span id="sessMetricLabel">Context %</span></h2>
+              <span class="card-header-actions">
+                <button data-track="info-code-sessions" type="button" class="icon-button info-button" data-info="code-sessions" aria-haspopup="dialog" aria-label="About sessions" title="About sessions"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg></button>
+              </span>
+            </div>
+            <div class="segmented sess-metric" id="sessMetric" role="group" aria-label="Session trend to show">
+              <button type="button" class="segmented-item" data-metric="context" aria-pressed="true" data-track="code-sessions-context">Context %</button>
+              <button type="button" class="segmented-item" data-metric="length" aria-pressed="false" data-track="code-sessions-length">Length</button>
+              <button type="button" class="segmented-item" data-metric="cost" aria-pressed="false" data-track="code-sessions-cost">Cost</button>
+            </div>
+            <div class="sess-filters">
+              <select class="select-native" id="sessModel" data-track="code-sessions-model" aria-label="Model"><option value="all">All models</option></select>
+              <select class="select-native" id="sessProject" data-track="code-sessions-project" aria-label="Project"><option value="all">All projects</option></select>
+            </div>
+            <div id="sessBody" hidden>
+              <p class="sess-summary" id="sessSummary"></p>
+              <div class="cld-chart-inner"><canvas id="sessChart"></canvas></div>
+            </div>
+            <p id="sessNote" class="cld-note muted" role="status" hidden></p>
+            <div id="sessEmpty" class="empty-state" data-surface="code-usage.sessions-trend-empty"><svg class="icon empty-state-icon" aria-hidden="true"><use href="#i-clock"></use></svg><p class="empty-state-message" id="sessEmptyMsg">Reading sessions…</p></div>
+            <ul class="action-rows cld-links">
+              <li class="action-row"><button type="button" class="action-row-main" id="sessOpenBtn" data-track="code-session-curves" aria-haspopup="dialog" disabled><span class="action-row-avatar" aria-hidden="true"><svg class="icon"><use href="#i-chart-line"></use></svg></span><span class="action-row-text"><span class="action-row-title">Context by session</span><span class="action-row-meta" id="sessOpenMeta">—</span></span></button></li>
+            </ul>
+          </section>
         </div>
 
         <div class="code-col">

@@ -443,6 +443,21 @@ def _isolate_token_history_cache(tmp_path):
 
 
 @pytest.fixture(autouse=True)
+def _isolate_session_database(tmp_path, monkeypatch):
+    """Give every test its own session database and no Copilot read model, so none
+    stores fixture transcripts in, or reads, the dev machine's real ones."""
+    from src.usage.sessions import refresh, store
+
+    monkeypatch.setenv(store.DB_ENV, str(tmp_path / "sessions-db" / "sessions.sqlite3"))
+    monkeypatch.setenv(refresh.COPILOT_DB_ENV, str(tmp_path / "no-copilot.sqlite3"))
+    store.STORE.__init__()
+    refresh.REFRESH.reset()
+    yield
+    store.STORE.__init__()
+    refresh.REFRESH.reset()
+
+
+@pytest.fixture(autouse=True)
 def _isolate_failover_record(tmp_path, monkeypatch):
     """Point failover's engine-started record at a per-test temp file, so no
     test reads or writes the dev machine's real runtime-data copy."""

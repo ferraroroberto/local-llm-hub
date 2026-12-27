@@ -104,6 +104,41 @@ async def code_usage_history(
         return JSONResponse(status_code=422, content={"detail": str(exc)})
 
 
+@router.get("/sessions/trends")
+async def session_trends(
+    period: str = Query("today", description="today | week | month | all"),
+    agent: str = Query("all", description="claude | codex | copilot | pi | all"),
+    model: str = Query("all", description="a model name from options.models"),
+    project: str = Query("all", description="a project key from options.projects"),
+) -> dict:
+    """Context %, session length and cost over time from the session database, with
+    the recent sessions behind them. Never waits for a refresh: it answers from the
+    stored rows and starts one behind the reply when the last is over a minute old.
+    ``database.state`` is ``empty`` before anything is stored and ``building`` until
+    the first full pass ends. Carries no conversation text.
+    """
+    from src.usage.sessions import refresh, trends
+
+    reading = await refresh.REFRESH.read()
+    if period not in _VALID_PERIODS:
+        period = "today"
+    body = await run_on(HEAVY_READ, trends.get_trends, period, agent, model, project)
+    body["reading"] = reading.meta()
+    return body
+
+
+@router.get("/sessions/{session}/curve", response_model=None)
+async def session_curve(session: int) -> dict | JSONResponse:
+    """One session's context % turn by turn, with its compactions. Carries no conversation text."""
+    from src.usage.sessions import trends
+
+    body = await run_on(HEAVY_READ, trends.get_curve, session)
+    if body is None:
+        # Rows get a new id when a session that is still running is parsed again.
+        return JSONResponse(status_code=404, content={"detail": "This session was updated; reload the list."})
+    return body
+
+
 @router.get("/copilot/billing")
 async def copilot_billing_summary() -> dict:
     """Return official per-day x per-model AI Credit spend from the GitHub

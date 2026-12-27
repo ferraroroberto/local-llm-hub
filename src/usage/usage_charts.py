@@ -10,7 +10,7 @@ here depends back on it.
 from __future__ import annotations
 
 from datetime import date, timedelta, timezone
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 from src.usage.usage_common import UsageRecord, model_display
 
@@ -44,37 +44,43 @@ def _month_starts(first: date, last: date) -> List[date]:
     return out
 
 
+def bucket_plan(
+    period: str, today: date, first: Optional[date]
+) -> Tuple[str, List[date], Callable[[date], date]]:
+    """The chart buckets of a period: ``(unit, oldest-first bucket starts, day -> its bucket)``.
+
+    Day, Week and Month are daily bars (14, 7 and 30 days). All spans ``first``
+    to today in weekly bars, or monthly once that would exceed
+    ``MAX_CHART_BARS``; it has no buckets when ``first`` is None.
+    """
+    if period != "all":
+        span = _DAILY_SPAN.get(period, MAX_DAILY_DAYS)
+        return "day", [today - timedelta(days=i) for i in range(span - 1, -1, -1)], lambda d: d
+    if first is None:
+        return "week", [], _week_start
+    weeks = (_week_start(today) - _week_start(first)).days // 7 + 1
+    if weeks <= MAX_CHART_BARS:
+        return "week", [_week_start(first) + timedelta(weeks=i) for i in range(weeks)], _week_start
+    return "month", _month_starts(first, today), _month_start
+
+
+def bucket_label(unit: str, start: date) -> str:
+    return start.strftime("%b %Y") if unit == "month" else start.strftime("%b ") + str(start.day)
+
+
 def build_time_series(
     records: List[UsageRecord], period: str, today: date
 ) -> list:
     """Build oldest-first time-series buckets with per-model breakdown for the chart.
 
-    Day, Week and Month are daily bars (14, 7 and 30 days). All spans the
-    first record to today in weekly bars, or monthly once that would exceed
-    ``MAX_CHART_BARS``; it is empty when there are no records at all.
-    Each bucket: ``{"label": str, "models": {family: {input_tokens, output_tokens, requests}}}``.
+    The buckets are :func:`bucket_plan`'s. Each bucket: ``{"label": str, "models": {family: {input_tokens, output_tokens, requests}}}``.
     ``input_tokens`` already folds in ``cache_creation_tokens`` so the chart shows billed in.
     """
     def day_of(r: UsageRecord) -> date:
         return r.ts.astimezone(timezone.utc).date()
 
-    if period == "all":
-        if not records:
-            return []
-        first = min(day_of(r) for r in records)
-        weeks = (_week_start(today) - _week_start(first)).days // 7 + 1
-        if weeks <= MAX_CHART_BARS:
-            unit = "week"
-            buckets = [_week_start(first) + timedelta(weeks=i) for i in range(weeks)]
-        else:
-            unit = "month"
-            buckets = _month_starts(first, today)
-    else:
-        unit = "day"
-        span = _DAILY_SPAN.get(period, MAX_DAILY_DAYS)
-        buckets = [today - timedelta(days=i) for i in range(span - 1, -1, -1)]
-
-    to_bucket = {"day": lambda d: d, "week": _week_start, "month": _month_start}[unit]
+    first = min((day_of(r) for r in records), default=None) if period == "all" else None
+    unit, buckets, to_bucket = bucket_plan(period, today, first)
     bmap: Dict[date, Dict[str, dict]] = {b: {} for b in buckets}
 
     for r in records:
@@ -96,8 +102,7 @@ def build_time_series(
 
     result = []
     for b in buckets:
-        lbl = b.strftime("%b %Y") if unit == "month" else b.strftime("%b ") + str(b.day)
-        result.append({"label": lbl, "models": bmap[b]})
+        result.append({"label": bucket_label(unit, b), "models": bmap[b]})
     return result
 
 

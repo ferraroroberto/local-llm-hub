@@ -11,6 +11,7 @@
 import { els, THEME_KEY } from './state.js';
 import { icon } from '../_vendored/shell/icons/icons.js';
 import { restyleCodeUsageCharts } from '../hub/code_usage.js';
+import { restyleSessionCharts } from '../hub/session_trends.js';
 
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -34,6 +35,7 @@ function paint() {
   }
   // Chart.js canvases can't follow CSS vars on their own — re-resolve them.
   restyleCodeUsageCharts();
+  restyleSessionCharts();
 }
 
 function setThemePref(pref) {

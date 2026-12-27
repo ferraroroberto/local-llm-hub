@@ -232,3 +232,37 @@ ul.cld-sessions > li > .cld-sess-meta code {
   font-size: var(--font-body-sm);
 }
 .cld-error .icon { flex: 0 0 auto; }
+
+/* Sessions card: which trend, its two filters, then the figures over the chart. */
+.sess-metric .segmented-item { flex: 1; }
+.sess-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-sm);
+  margin: 12px 0;
+}
+.sess-filters select { min-width: 0; width: 100%; }
+.sess-summary {
+  margin: 0 0 10px;
+  font-size: var(--font-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+/* Only the session list scrolls, so the curve a row draws stays in view. */
+#sessSheet[open] { display: flex; }
+#sessSheet .detail-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+}
+#sessSheet .cld-chart-inner { flex: none; }
+.sess-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-top: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#sessNote { margin-bottom: 12px; }

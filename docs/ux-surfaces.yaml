@@ -1038,6 +1038,8 @@ surfaces:
         via: a failed read
       - to: code-usage.subagents
         via: Sub-agents source
+      - to: code-usage.sessions-trend
+        via: the Sessions card
       - to: code-usage.trend
         via: counter
       - to: chrome.info-sheet
@@ -1129,6 +1131,57 @@ surfaces:
       - one stacked bar chart whose metric is the counter last tapped, a bar series per vendor
     states:
       - No usage to chart yet
+
+  - id: code-usage.sessions-trend
+    area: code-usage
+    title: Sessions
+    root: data-surface
+    walk:
+      trigger: "#tabCodeUsage"
+    reach:
+      - the Code tab, under Trend, except for the Sub-agents source
+    holds:
+      - the Context %, Length and Cost switch
+      - the model and project filters; the period and the agent come from the tab's filter
+      - a line of figures over one chart, context % with its 20% and 30% marks
+      - the Context by session row
+    does:
+      - the switch picks the chart, a filter reads again
+      - Context by session opens its sheet
+    states:
+      - a note while the database is still building, not updating, or missing Copilot
+    links:
+      - to: code-usage.sessions-trend-empty
+        via: nothing stored yet, nothing for the filter, or a failed read
+      - to: code-usage.session-curve-sheet
+        via: Context by session
+
+  - id: code-usage.sessions-trend-empty
+    area: code-usage
+    title: No sessions to chart
+    root: data-surface
+    walk:
+      state: no-usage
+      trigger: "#tabCodeUsage"
+    reach:
+      - the Sessions card with nothing to chart
+    holds:
+      - a line saying whether it is building, empty for the filter, or failed
+
+  - id: code-usage.session-curve-sheet
+    area: code-usage
+    title: Context by session sheet
+    root: data-surface
+    walk:
+      from: code-usage.sessions-trend
+      trigger: "#sessOpenBtn"
+    reach:
+      - Context by session on the Sessions card
+    holds:
+      - one session's context % turn by turn with its average, compacted turns as diamonds
+      - the recent sessions, each with its date, turns, active time, cost and peak context %
+    does:
+      - a row draws that session's curve
 
   - id: code-usage.projects
     area: code-usage

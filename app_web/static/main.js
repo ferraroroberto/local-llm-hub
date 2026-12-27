@@ -24,6 +24,7 @@ import { wireJev, fetchJevInfo } from './playground/playground_jev.js';
 import { fetchOtelHealth } from './hub/langfuse.js';
 import { wireTheme } from './shared/theme.js';
 import { wireCodeUsage, startCodeUsagePolls, stopCodeUsagePolls } from './hub/code_usage.js';
+import { wireSessionTrends, startSessionTrendPolls, stopSessionTrendPolls } from './hub/session_trends.js';
 import { wireMachines, startMachinesPolls, stopMachinesPolls } from './machines/machines.js';
 import { wireSettings } from './settings/settings.js';
 import { startPoll } from './shared/poll.js';
@@ -147,6 +148,7 @@ async function boot() {
   wirePlayModes();
   wireJev();
   wireCodeUsage();
+  wireSessionTrends();
   wireMachines();
   wireSettings();
   wireInfoSheet();
@@ -171,8 +173,10 @@ async function boot() {
     }
     if (tab === 'code-usage') {
       startCodeUsagePolls();
+      startSessionTrendPolls();
     } else {
       stopCodeUsagePolls();
+      stopSessionTrendPolls();
     }
     if (tab === 'machines') {
       startMachinesPolls();
