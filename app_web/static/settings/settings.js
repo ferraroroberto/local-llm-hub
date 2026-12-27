@@ -11,7 +11,7 @@
  */
 
 import { els, state } from '../shared/state.js';
-import { jsonApi, postJson, toast, escapeHtml } from '../shared/api.js';
+import { jsonApi, postJson, toast, escapeHtml, urlWithTicket, isAuthError } from '../shared/api.js';
 import { icon } from '../_vendored/shell/icons/icons.js';
 import { bindTextSize } from '../_vendored/shell/text-size/text-size.js';
 import { langfuseUiBase } from '../hub/langfuse.js';
@@ -43,6 +43,31 @@ function syncAbout() {
   const ts = (v.built_at || '').replace('T', ' ').slice(0, 16);
   if (els.aboutBuild) els.aboutBuild.title = els.aboutBuild.textContent = ts ? sha + ' · ' + ts : sha;
   if (els.aboutLangfuse) els.aboutLangfuse.dataset.href = langfuseUiBase();
+}
+
+// --------------------------------------------------------- rows that leave the app
+/* A new tab sends no bearer header, so a page of this hub opens on a single-use
+ * ticket. The tab is opened inside the tap: iOS Safari blocks a window opened
+ * after an await. A failure is said in the row, which the dialog's top layer
+ * cannot cover as it would the page toast. */
+async function openHubPage(row) {
+  const hint = row.querySelector('.settings-row-hint');
+  if (!hint.dataset.text) hint.dataset.text = hint.textContent;
+  hint.textContent = hint.dataset.text;
+  const tab = window.open('', '_blank');
+  if (!tab) {
+    hint.textContent = 'The browser blocked the new tab.';
+    return;
+  }
+  tab.opener = null;
+  try {
+    const url = await urlWithTicket(row.dataset.href);
+    tab.location.replace(new URL(url, window.location.origin).href);
+  } catch (exc) {
+    tab.close();
+    console.warn('could not open ' + row.dataset.href, exc);
+    if (!isAuthError(exc)) hint.textContent = 'Could not open the report. Tap to try again.';
+  }
 }
 
 // --------------------------------------------------------- Health & install
@@ -161,7 +186,8 @@ export function wireSettings() {
     // rides in data-href and opens in its own tab, as a link row would.
     const out = ev.target.closest('.settings-row[data-href]');
     if (out && out.dataset.href) {
-      window.open(out.dataset.href, '_blank', 'noopener');
+      if (out.dataset.href.startsWith('/')) openHubPage(out);
+      else window.open(out.dataset.href, '_blank', 'noopener');
       return;
     }
   });
