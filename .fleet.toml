@@ -257,6 +257,12 @@ path = ".ratchets/probe-fake.json"
 [[e2e.rule]]
 tier = "none"
 path = ".ratchets/personal-data.json"
+[[e2e.rule]]
+tier = "none"
+path = ".ratchets/port-host.json"
+[[e2e.rule]]
+tier = "none"
+path = ".ratchets/clean-tree.json"
 
 # Components vendored byte-for-byte from project-scaffolding. Re-vendored by
 # `/propagate-vendored <key>`; never edit a copy here — fix it in the scaffold
@@ -314,6 +320,8 @@ setup_bat = { src = "scripts/templates/setup.bat", sha = "3edf826135cbc9e5fbf37c
 # vendored admin-SPA components (copies by design), vendor/ (third-party ComfyUI) and
 # the gitignored data/ and models/ trees. Procedure + limits: project-scaffolding
 # docs/ratchets/code/static-ratchet.md.
+port_host_ratchet_doc = { src = "docs/ratchets/machine/port-host-ratchet.md", sha = "de45032e921213d76be5b5deb5b2468c784ba83c", dest = "docs/ratchets/machine/port-host-ratchet.md" }
+clean_tree_ratchet_doc = { src = "docs/ratchets/machine/clean-tree-ratchet.md", sha = "de45032e921213d76be5b5deb5b2468c784ba83c", dest = "docs/ratchets/machine/clean-tree-ratchet.md" }
 fleet_glossary = { src = "docs/fleet-glossary.md", sha = "c1db5cbeafae0131e5fd1b8cc5288eaaf8f7af4a", dest = "docs/fleet-glossary.md" }
 tray_lifecycle = { src = "scripts/tray_lifecycle.ps1", sha = "af465ff6e291e033f2f1343fe58c8828e9b17cda", dest = "scripts/tray_lifecycle.ps1" }
 comment_ratchet_doc = { src = "docs/ratchets/code/comment-ratchet.md", sha = "8720322", dest = "docs/ratchets/code/comment-ratchet.md" }
@@ -933,3 +941,22 @@ forge      = "github"
 remote     = "origin"
 base       = "main"
 gate       = ["{python}", "-m", "pytest", "-q", "tests", "--ignore=tests/e2e"]
+
+# [port_host_ratchet] -- fleet_ratchets.port_host_ratchet fails when a script or code file gains
+# a literal port, private host or local hub address beyond .ratchets/port-host.json. No
+# `resolvers` are listed: the hub's port lives in config/models.yaml (not scanned) and
+# src/host_profile.py, which reads it, has no hit. Mechanism:
+# docs/ratchets/machine/port-host-ratchet.md.
+[port_host_ratchet]
+enabled  = true
+baseline = ".ratchets/port-host.json"
+
+# [clean_tree_ratchet] -- fleet_ratchets.clean_tree_ratchet fails when a start leaves a tracked
+# or unignored file changed, beyond .ratchets/clean-tree.json. The smoke is the e2e suite's
+# isolated hub (free port, scratch state dir, no live service, peer or backend), so writes made
+# only by the stubbed probes are not observed. Mechanism: docs/ratchets/machine/clean-tree-ratchet.md.
+[clean_tree_ratchet]
+enabled    = true
+baseline   = ".ratchets/clean-tree.json"
+smoke      = ["{python}", "-m", "tests.e2e._isolated_hub", "--port", "{port}", "--state-dir", "{data_dir}"]
+ready_path = "/health"

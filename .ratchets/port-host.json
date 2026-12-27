@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "entries": [
+    {"key": "app_web/routers/ops/telemetry.py", "counts": {"port-literal": 1}},
+    {"key": "run_hub.bat", "counts": {"port-literal": 1, "hub-literal": 1}},
+    {"key": "scripts/bench/bench_stream_asr.py", "counts": {"port-literal": 1, "hub-literal": 1}},
+    {"key": "scripts/bench/canary_preflight.py", "counts": {"port-literal": 1, "hub-literal": 1}},
+    {"key": "src/audio/dictionary_miner.py", "counts": {"port-literal": 1}},
+    {"key": "src/fleet/ssh_terminal.py", "counts": {"port-literal": 1}},
+    {"key": "src/health/settings.py", "counts": {"port-literal": 1}},
+    {"key": "src/observability.py", "counts": {"port-literal": 1}},
+    {"key": "src/usage/agentsview_usage.py", "counts": {"port-literal": 1}},
+    {"key": "start_langfuse.bat", "counts": {"port-literal": 1}},
+    {"key": "start_langfuse.sh", "counts": {"port-literal": 1}},
+    {"key": "start_searxng.bat", "counts": {"port-literal": 1}},
+    {"key": "tray.bat", "counts": {"port-literal": 1, "hub-literal": 1}}
+  ]
+}

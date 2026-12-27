@@ -81,6 +81,10 @@
 #      docs/install.md without its Install, Update and Migrate sections, beyond
 #      .ratchets/install-standard.json. Whole tree, never routed; exit 3 (a module or
 #      the playbook cannot be read) fails.
+#   10h2. port host ratchet: no script or code file gains a literal port, private host or
+#      local hub address beyond .ratchets/port-host.json.
+#   10h3. clean tree ratchet: a start of the isolated hub changes no tracked or unignored
+#      file beyond .ratchets/clean-tree.json.
 #   10i. personal data ratchet: no tracked file gains a local user path, a personal email
 #      address, the owner's handle as a value or a word from the machine-local term list
 #      beyond .ratchets/personal-data.json (LICENSE excluded). Whole tree, never routed;
@@ -259,6 +263,18 @@ Step "install standard ratchet" {
     # (an installer module or the playbook cannot be read, or the migration module
     # does not load) is a failure here, never a pass or a skip.
     & $Python -m fleet_ratchets.install_standard_ratchet
+}
+
+Step "port host ratchet" {
+    # Called directly: any non-zero exit fails, so exit 3 (git unusable, a file that cannot
+    # be read or parsed) stops the gate.
+    & $Python -m fleet_ratchets.port_host_ratchet
+}
+
+Step "clean tree ratchet" {
+    # Boots the isolated e2e hub once on a free port. Exit 3 (the smoke could not start or
+    # stop) is a failure here, never a pass or a skip.
+    & $Python -m fleet_ratchets.clean_tree_ratchet
 }
 
 Step "mmd history check" {
