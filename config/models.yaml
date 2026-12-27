@@ -469,6 +469,7 @@ models:
     # hub can resolve `model=qwen` and proxy it here instead of spawning
     # it locally (127.0.0.1 wouldn't have a qwen process on Windows).
     host: mac-mini-m4
+    startup: on_demand
     port: 8081
     # ~4.9 GB Q4_K_M weights + ~2.0 GB 64K KV (see the -c note below) ≈ 7500 MB.
     est_vram_mb: 7500
