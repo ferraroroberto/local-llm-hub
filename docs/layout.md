@@ -298,6 +298,11 @@ local-llm-hub/
 │   ├── _lib.py                # shared download/extract/flatten helpers for the two
 │   │                         #   vendor-binary install scripts
 │   ├── smoke_test.py
+│   ├── unit_ledger.py        # vendored: records the gate's unit run for the test value ratchet
+│   ├── unit_ledger_pytest.py #   its pytest reporter (one test module = one unit)
+│   ├── spawn_probe/          #   its spawn and coverage probe
+│   ├── weekly_burst.py       # vendored: fresh-clone suite, coverage map, medians
+│   ├── run-weekly-burst.bat  #   the weekly job's entry point for it
 │   ├── gen_icons.py          # thin caller onto project-scaffolding's shared brand_gen.py (hub master)
 │   ├── bench/                   # benchmark and comparison runs
 │   │   ├── bench_orpheus.py      # measure Orpheus llama-server throughput (tok/s, e2e)
