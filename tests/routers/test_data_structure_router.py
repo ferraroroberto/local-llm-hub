@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app_web import server as admin_server
+from app_web.routers import data_structure
 from src.diagnostics import store as diagnostics_store
 from src.fleet import mac_results_store
 from src.health.ports import port_store
@@ -23,6 +25,11 @@ def data(tmp_path, monkeypatch):
     monkeypatch.setattr(resource_store, "DEFAULT_DB_PATH", tmp_path / "resource.sqlite3")
     monkeypatch.setattr(port_store, "DEFAULT_DB_PATH", tmp_path / "port.sqlite3")
     monkeypatch.setenv(mac_results_store.DB_ENV, str(tmp_path / "mac.sqlite3"))
+    # Only the router's path moves, to where the file snapshot sees it. A session refresh
+    # left running by an earlier test follows the env var into sessions-db/, which it skips.
+    monkeypatch.setattr(
+        data_structure, "session_store", SimpleNamespace(db_path=lambda: tmp_path / "sessions.sqlite3")
+    )
     app = admin_server.create_app()
     app.state.usage_db_path = tmp_path / "usage.sqlite3"
     return tmp_path, TestClient(app)
