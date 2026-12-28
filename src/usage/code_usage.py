@@ -453,6 +453,29 @@ def _recent_sessions(records: List[UsageRecord]) -> List[dict]:
     return recent_sessions
 
 
+def _breakdowns(period_records: List[UsageRecord]) -> Dict[str, list]:
+    """The period's per-model, per-project and per-vendor rows."""
+    return {
+        "by_model": _by_requests(_group(
+            period_records,
+            lambda r: model_display(r.model),
+            lambda r: {"model": model_display(r.model)},
+        )),
+        "by_project": _by_requests(_group(
+            period_records,
+            lambda r: r.project_key,
+            lambda r: {"project_key": r.project_key, "project": r.project_name},
+        )),
+        # Per vendor carries the equivalent API cost.
+        "by_vendor": _by_requests(_group(
+            period_records,
+            lambda r: r.vendor,
+            lambda r: {"vendor": r.vendor},
+            with_cost=True,
+        )),
+    }
+
+
 def get_summary(period: str = "today", vendor: str = "all") -> dict:
     """Return a summary dict consumed by the Cld tab.
 
@@ -502,28 +525,6 @@ def get_summary(period: str = "today", vendor: str = "all") -> dict:
     sorted_days = sorted(daily_map.keys(), reverse=True)
     daily_list = [daily_map[d] for d in sorted_days[:MAX_DAILY_DAYS]]
 
-    # ---- per-model breakdown (period-scoped) ----
-    by_model = _by_requests(_group(
-        period_records,
-        lambda r: model_display(r.model),
-        lambda r: {"model": model_display(r.model)},
-    ))
-
-    # ---- per-project breakdown (period-scoped) ----
-    by_project = _by_requests(_group(
-        period_records,
-        lambda r: r.project_key,
-        lambda r: {"project_key": r.project_key, "project": r.project_name},
-    ))
-
-    # ---- per-vendor breakdown (period-scoped, with equivalent API cost) ----
-    by_vendor = _by_requests(_group(
-        period_records,
-        lambda r: r.vendor,
-        lambda r: {"vendor": r.vendor},
-        with_cost=True,
-    ))
-
     recent_sessions = _recent_sessions(records)
 
     time_series = build_time_series(records, period, today)
@@ -534,9 +535,7 @@ def get_summary(period: str = "today", vendor: str = "all") -> dict:
         "vendor": vendor,
         "totals": totals,
         "daily": daily_list,
-        "by_model": by_model,
-        "by_project": by_project,
-        "by_vendor": by_vendor,
+        **_breakdowns(period_records),
         "recent_sessions": recent_sessions,
         "bucket": bucket_unit(period),
         "time_series": time_series,
