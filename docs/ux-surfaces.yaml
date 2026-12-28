@@ -1128,7 +1128,7 @@ surfaces:
     reach:
       - the Code tab once a summary has landed, except for the Sub-agents source or a failed read
     holds:
-      - one stacked bar chart whose metric is the counter last tapped, a bar series per vendor
+      - one stacked bar chart whose metric is the counter last tapped, a bar series per vendor; one bar per day, week or month as the period sets, named in the heading
     states:
       - No usage to chart yet
 

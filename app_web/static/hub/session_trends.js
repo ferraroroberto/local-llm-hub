@@ -13,6 +13,7 @@ import { loadChartJs } from '../shared/script_loader.js';
 import { els, state } from '../shared/state.js';
 import { jsonApi, fmtTok, fmtCost, fmtDuration, escapeHtml, isAuthError, plainModelName } from '../shared/api.js';
 import { row, defineInfo } from '../shared/rows.js';
+import { bucketTitle } from './code_usage_chart.js';
 
 defineInfo('code-sessions', 'About sessions',
   '<p><strong>Context %</strong> is how full the model\'s context window was: the prompt of a turn\'s largest single '
@@ -278,7 +279,9 @@ function draw() {
     /* global Chart */
     _chart = new Chart(els.sessChart, {
       data: { labels: s.map(function (b) { return b.label; }), datasets: datasets },
-      options: options(format),
+      options: options(format, function (items) {
+        return items.length ? bucketTitle(_body.bucket, items[0].label) : '';
+      }),
     });
   }).catch(function (exc) { console.warn('Chart.js failed to load; the next poll retries', exc); });
 }

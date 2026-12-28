@@ -252,6 +252,7 @@ _TREND = _summary(
                  "cache_creation_tokens": 0},
     time_series=_SERIES,
 )
+_TREND["bucket"] = "week"
 
 _CHART = """() => {
     const c = Chart.getChart(document.getElementById('cldChart'));
@@ -298,10 +299,13 @@ def _the_trend_is_stacked_vendor_bars(page, admin_url, mark):
         const active = c.data.datasets.map((d, i) => ({datasetIndex: i, index: 1}));
         c.tooltip.setActiveElements(active, {x: 0, y: 0});
         c.update('none');
-        return {body: c.tooltip.body.map(b => b.lines.join('')), footer: c.tooltip.footer};
+        return {title: c.tooltip.title, body: c.tooltip.body.map(b => b.lines.join('')), footer: c.tooltip.footer};
     }""")
     assert tip["body"] == [" Opus: 5", " Sonnet: 3", " Haiku: 2", " GPT-5.5: 1", " Other: 1"], tip
     assert tip["footer"] == ["Total: 12"], tip
+    # The bar size is named: the heading says it, and a week is named by its Monday.
+    assert tip["title"] == ["Week of Oct 11"], tip
+    assert page.inner_text("#cldChartLabel") == "Requests per week"
 
     # Every metric draws the same stacked bars; tokens read through fmtTok.
     for metric in ("input_tokens", "output_tokens", "cache_read_tokens"):
@@ -310,7 +314,19 @@ def _the_trend_is_stacked_vendor_bars(page, admin_url, mark):
         assert got["type"] == "bar" and got["stacked"] == [True, True], (metric, got)
         assert len(got["sets"]) == 6, (metric, got["sets"])
 
-    got = page.evaluate("""() => import('/admin/static/hub/code_usage.js').then(m => ({
+    # A long window names many models: every legend entry still fits, above bars with room.
+    page.evaluate("""() => {
+        const c = Chart.getChart(document.getElementById('cldChart'));
+        c.data.datasets = Array.from({length: 24}, (_, i) => ({label: 'model-number-' + i, data: [1, 1, 1]}));
+        c.update();
+    }""")
+    page.wait_for_function("""() => {
+        const c = Chart.getChart(document.getElementById('cldChart'));
+        const boxes = c.legend.legendHitBoxes;
+        return boxes.length === 24 && boxes.every(b => b.top + b.height <= c.height) && c.chartArea.height >= 80;
+    }""", timeout=PANE_TIMEOUT)
+
+    got = page.evaluate("""() => import('/admin/static/hub/code_usage_chart.js').then(m => ({
         vendors: ['Opus', 'Sonnet', 'Haiku', 'Fable', 'claude-x', 'GPT-5.5', 'GPT-5.5 Pro',
                   'gpt-5-codex', 'o3', 'gemini-3-pro', 'mai-ds-r1', 'copilot-chat',
                   'unknown', 'llama-4'].map(m.modelVendor),

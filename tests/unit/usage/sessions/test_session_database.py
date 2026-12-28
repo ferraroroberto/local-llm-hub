@@ -270,7 +270,7 @@ def test_trends_filter_and_curve(homes):
     _write(homes["claude"] / "E--automation-demo" / "s1.jsonl", SESSION)
     refresh.refresh()
     body = trends.get_trends("week")
-    assert len(body["series"]) == 7
+    assert (body["bucket"], len(body["series"])) == ("week", 12)
     assert body["series"][-1]["median_pct"] == 35.0 and body["series"][0]["median_pct"] is None
     assert body["totals"]["unknown_turns"] == 1
     assert body["database"]["state"] == "complete"
@@ -280,6 +280,18 @@ def test_trends_filter_and_curve(homes):
     curve = trends.get_curve(body["sessions"][0]["id"])
     assert [t["context_pct"] for t in curve["turns"]] == [35.0, None]
     assert trends.get_curve(999) is None
+
+
+def test_older_turns_reach_the_bars_but_not_the_periods_totals(homes):
+    three_weeks_ago = -21 * 86_400
+    _write(homes["claude"] / "E--automation-demo" / "old.jsonl",
+           [_user("earlier", three_weeks_ago), _call("o1", three_weeks_ago + 5, [TEXT])])
+    refresh.refresh()
+
+    body = trends.get_trends("week")
+    assert body["series"][-4]["sessions"] == 1
+    assert (body["totals"]["sessions"], body["totals"]["cost"], body["sessions"]) == (0, None, [])
+    assert trends.get_trends("all")["totals"]["sessions"] == 1
 
 
 def test_the_documented_window_table_is_the_one_in_code():
