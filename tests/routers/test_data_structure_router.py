@@ -29,7 +29,7 @@ def data(tmp_path, monkeypatch):
 
 
 def _files(folder):
-    return {path.name: path.read_bytes() for path in folder.iterdir()}
+    return {path.name: path.read_bytes() for path in folder.iterdir() if path.is_file()}
 
 
 def test_the_hubs_databases_read_as_structure_with_no_row_and_no_new_file(data):
@@ -41,6 +41,8 @@ def test_the_hubs_databases_read_as_structure_with_no_row_and_no_new_file(data):
     resource_store.ResourceStore().add_sample({"ts": 1.0, "note": ROW_VALUE}, keep_days=1.0)
     port_store.PortStore().add_sample({"ts": 1.0, "note": ROW_VALUE}, keep_hours=1.0)
     mac_results_store.connect().close()
+    # A session refresh left running by an earlier test can create this folder here.
+    (folder / "sessions-db").mkdir(exist_ok=True)
     before = _files(folder)
 
     reply = client.get("/api/schema")
