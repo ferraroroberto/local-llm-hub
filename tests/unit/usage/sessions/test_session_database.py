@@ -261,7 +261,7 @@ def test_an_unusable_database_never_breaks_the_usage_totals(homes, monkeypatch, 
     _write(homes["claude"] / "E--automation-demo" / "s1.jsonl", SESSION)
     (tmp_path / "file").write_text("x")
     monkeypatch.setenv(store.DB_ENV, str(tmp_path / "file" / "sessions.sqlite3"))
-    assert code_usage.get_summary("all", "claude")["totals"]["requests"] == 4
+    assert code_usage.get_summary("all", "claude")["totals"]["requests"] == 3
     body = trends.get_trends("today")
     assert body["database"]["state"] == "empty" and body["database"]["problem"]
 

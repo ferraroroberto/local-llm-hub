@@ -15,7 +15,8 @@ Design constraints:
   answers with the last built summary and its age and rebuilds behind the
   reply, so no read pays the several-second walk over every record.
 
-Token fields used from each ``assistant`` entry::
+Token fields used from each model call (the ``assistant`` entries sharing one
+``message.id``)::
 
     message.usage.input_tokens                   # net new prompt tokens
     message.usage.output_tokens                  # generated tokens
@@ -88,11 +89,20 @@ _file_cache: Dict[str, FileStats] = {}
 _walk_lock = threading.Lock()
 
 
+def _utc_day(ts: datetime) -> str:
+    return ts.astimezone(timezone.utc).date().isoformat()
+
+
 def _parse_jsonl_file(
     path: Path, project_key: str, turns: Optional[SessionBuilder] = None
 ) -> List[UsageRecord]:
-    """Parse one JSONL file and return usage records; feed its turns to ``turns`` when given."""
+    """Parse one JSONL file into one record per model call; feed its turns to ``turns`` when given.
+
+    Entries sharing a ``message.id`` are one call. Only the output grows from one
+    to the next, as the reply streams, so the call keeps the largest.
+    """
     records: List[UsageRecord] = []
+    calls: Dict[str, UsageRecord] = {}
     is_subagent = path.parent.name == "subagents"
     if turns is not None and is_subagent:
         turns.parent_id = path.parent.parent.name
@@ -109,34 +119,44 @@ def _parse_jsonl_file(
             if not usage:
                 continue
 
-            # Timestamp — fall back gracefully.
-            ts = parse_iso_ts(obj.get("timestamp", ""))
-
-            model = msg.get("model") or "unknown"
-            session_id = obj.get("sessionId") or str(path.stem)
-
-            records.append(
-                UsageRecord(
-                    session_id=session_id,
+            call_id = msg.get("id")
+            record = calls.get(call_id) if call_id else None
+            output = int(usage.get("output_tokens") or 0)
+            if record is not None:
+                record.entries += 1
+                record.entries_output_tokens += output
+                record.output_tokens = max(record.output_tokens, output)
+                day = _utc_day(parse_iso_ts(obj.get("timestamp", "")))
+                if day != _utc_day(record.ts):
+                    record.later_day_entries += ((day, output),)
+            else:
+                record = UsageRecord(
+                    session_id=obj.get("sessionId") or str(path.stem),
                     project_key=project_key,
                     project_name=project_pretty(project_key),
-                    model=model,
-                    ts=ts,
+                    model=msg.get("model") or "unknown",
+                    # Timestamp — fall back gracefully.
+                    ts=parse_iso_ts(obj.get("timestamp", "")),
                     input_tokens=int(usage.get("input_tokens") or 0),
-                    output_tokens=int(usage.get("output_tokens") or 0),
+                    output_tokens=output,
                     cache_creation_tokens=int(
                         usage.get("cache_creation_input_tokens") or 0
                     ),
-                    cache_read_tokens=int(
-                        usage.get("cache_read_input_tokens") or 0
-                    ),
+                    cache_read_tokens=int(usage.get("cache_read_input_tokens") or 0),
+                    entries_output_tokens=output,
                 )
-            )
-            if turns is not None and model != "<synthetic>":
-                record = records[-1]
+                records.append(record)
+                if call_id:
+                    calls[call_id] = record
+            if turns is not None and record.model != "<synthetic>":
+                # Every entry is fed: the later ones carry the turn's time and final output.
                 turns.call(
-                    replace(record, session_id=path.stem) if is_subagent else record,
-                    msg.get("id"),
+                    replace(
+                        record,
+                        session_id=path.stem if is_subagent else record.session_id,
+                        ts=parse_iso_ts(obj.get("timestamp", "")),
+                    ),
+                    call_id,
                     own_context=is_subagent or not obj.get("isSidechain"),
                 )
     except OSError as exc:
@@ -449,6 +469,8 @@ def get_summary(period: str = "today", vendor: str = "all") -> dict:
       by_project — per-project breakdown for the requested period
       by_vendor  — per-vendor breakdown for the requested period
       recent_sessions — last _MAX_RECENT_SESSIONS sessions (all-time)
+      per_entry_days — days whose stored Claude figures read high (all-time;
+                  see ``code_usage_history``)
     """
     if period not in _VALID_PERIODS:
         period = "today"
@@ -456,6 +478,8 @@ def get_summary(period: str = "today", vendor: str = "all") -> dict:
         vendor = "all"
 
     records = _summary_records(vendor)
+    from src.usage import code_usage_history
+
     today = today_utc()
     since = period_since(period)
 
@@ -516,6 +540,9 @@ def get_summary(period: str = "today", vendor: str = "all") -> dict:
         "recent_sessions": recent_sessions,
         "bucket": bucket_unit(period),
         "time_series": time_series,
+        "per_entry_days": (
+            code_usage_history.per_entry_days() if vendor in ("all", "claude") else []
+        ),
     }
     if prev_totals is not None:
         result["prev_totals"] = prev_totals

@@ -35,7 +35,7 @@ _log = logging.getLogger(__name__)
 
 DB_ENV = "LLM_HUB_SESSIONS_DB_PATH"
 # Bump when the tables, the turn rules or the window table change: the file is then rebuilt.
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 # Files parsed before their rows are committed together: one commit per file would dominate a rebuild.
 _BATCH_FILES = 200
 # Text held in memory before a commit, whatever the file count.

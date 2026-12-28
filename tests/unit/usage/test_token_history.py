@@ -271,3 +271,19 @@ def test_refresh_blocking_replaces_the_cache_before_returning(sources):
     body = token_history.get_history("2026-06-09", "2026-06-10")
     assert body["cache"]["state"] == "ok"
     assert _cell(body, "2026-06-09", "claude")["input_tokens"] == 5
+
+
+def test_a_cache_summed_per_entry_is_recounted_not_carried_forward():
+    old = {"requests": 6, "input_tokens": 60, "cache_creation_tokens": 0,
+           "cache_read_tokens": 0, "output_tokens": 600, "models": [], "projects": []}
+    st = {"days": {"2026-06-09": {"claude": dict(old), "pi": dict(old)},
+                   "2026-06-08": {"claude": dict(old)}}}
+    fresh = {"2026-06-09": {"claude": {**old, "requests": 3}}}
+
+    token_history._carry_forward(fresh, token_history._drop_per_entry_cells(fresh, st))
+
+    assert fresh["2026-06-09"]["claude"]["requests"] == 3
+    assert fresh["2026-06-09"]["pi"]["requests"] == 6
+    assert fresh["2026-06-08"]["claude"]["requests"] == 6
+    assert st["per_entry_days"] == ["2026-06-08"]
+

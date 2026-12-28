@@ -146,6 +146,15 @@ last 15 sessions across every project on this host.
 > signal, and the per-signal exporter config is fiddly. Revisit if Anthropic
 > stabilises tracing or Langfuse adds metrics ingestion.
 
+## Claude calls counted once
+
+Claude Code writes one transcript entry per content block of a reply, and each repeats the call's `message.usage`; only `output_tokens` grows, as the reply streams. The parser keeps one record per `message.id` within a file, with the largest output, so requests, tokens and cost are per call. An entry without an id counts on its own.
+
+- **Stored history.** A `code_usage_history.json` not marked `"counting": "per_call"` was summed per entry. The first read with Claude transcripts recounts each row the transcripts on disk still account for in full, and leaves the file as it was in `code_usage_history.per-entry.json`. A row whose transcripts are gone cannot be recounted: it keeps its figures, is marked `per_entry`, and its day is listed in `per_entry_days` by the usage summary and the token history endpoint. Those days read high. The token history cache is recounted on its next rebuild (`refresh=true` starts one).
+- **Against the Sessions card.** Both count a call once. They still differ: the card holds only transcripts still on disk, has no OTel top-up and no pruned history, leaves one-shot sessions out of everything but cost, and gives a turn with an unpriced model no cost at all.
+- **A call copied into a second file** counts once per file, in both.
+- **The OTel top-up** is the telemetry total minus the transcript total, so it now shows the usage the higher transcript figures used to hide.
+
 ## Token history endpoint
 
 `GET /admin/api/code/usage/history?from=YYYY-MM-DD&to=YYYY-MM-DD[&refresh=true]`

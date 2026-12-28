@@ -24,7 +24,7 @@ Copilot is as fresh as that app's last scan. When its read model is missing or h
 One prompt of yours and everything the agent did until the next one.
 
 - **Text**: the prompt and the agent's last message. Tool calls, tool output, thinking and attachments are never stored, and neither is what the harness writes in the user's name (command output, task notices, compaction summaries). Text pasted into a prompt is part of the prompt.
-- **Tokens and cost** are sums over the turn's model calls, input without cached tokens. Claude Code writes one entry per content block, each repeating the call's usage; a call is counted once. The usage totals above the card count every entry, so their Claude figures are higher. A turn with a call whose model has no price has no cost, never $0.
+- **Tokens and cost** are sums over the turn's model calls, input without cached tokens. Claude Code writes one entry per content block, each repeating the call's usage; a call is counted once, with the output of its last entry. The usage totals above the card count calls the same way ([how they can still differ](coding-agent-usage.md#claude-calls-counted-once)). A turn with a call whose model has no price has no cost, never $0.
 - **Active time** runs from the prompt to the last model call, without the idle wait before a task notice wakes the agent.
 - **Compactions** are marked on the turn they ran in; one you start between two turns is marked on a neighbouring turn.
 - **Sub-agents** run in a window of their own. Each transcript is a session row with `parent_id` set; its cost counts in the trends and beside its parent, its context % and length do not.

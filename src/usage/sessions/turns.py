@@ -9,9 +9,9 @@ output, thinking and attachments are never passed in, so they cannot be stored.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from src.usage.sessions.context_window import canonical_model, context_pct, window_for
 from src.usage.usage_common import UsageRecord, parse_iso_ts
@@ -82,7 +82,7 @@ class SessionBuilder:
         self._first: Optional[UsageRecord] = None
         self._turns: List[Turn] = []
         self._models: List[str] = []
-        self._seen_calls: set = set()
+        self._calls: Dict[str, Tuple[Turn, int]] = {}  # call id -> its turn, output counted
         self._reply_id: Optional[str] = None
         self._segment: Optional[datetime] = None
         self._counted_s = 0.0
@@ -134,7 +134,8 @@ class SessionBuilder:
         self._reply_id = message_id
 
     def call(self, record: UsageRecord, call_id: Optional[str] = None, *, own_context: bool = True) -> None:
-        """One model call. A repeated ``call_id`` is the same call written again and is not re-counted.
+        """One model call. A repeated ``call_id`` is the same call written again: only the
+        output it has grown by since is added.
 
         ``own_context=False`` marks a call that ran in another context window (a sub-agent's):
         its tokens and cost count, its prompt size does not.
@@ -145,10 +146,9 @@ class SessionBuilder:
             turn.active_s = max(
                 turn.active_s, self._counted_s + (record.ts - self._segment).total_seconds()
             )
-        if call_id is not None:
-            if call_id in self._seen_calls:
-                return
-            self._seen_calls.add(call_id)
+        if call_id is not None and call_id in self._calls:
+            self._grow(call_id, record)
+            return
         cached_inside = record.cache_read_tokens if record.vendor == "codex" else 0
         fresh = max(record.input_tokens - cached_inside, 0)
         turn.calls += 1
@@ -156,6 +156,8 @@ class SessionBuilder:
         turn.cache_read_tokens += record.cache_read_tokens
         turn.cache_write_tokens += record.cache_creation_tokens
         turn.output_tokens += record.output_tokens
+        if call_id is not None:
+            self._calls[call_id] = (turn, record.output_tokens)
         prompt_tokens = fresh + record.cache_read_tokens + record.cache_creation_tokens
         model = canonical_model(record.model)
         if model not in self._models:
@@ -170,6 +172,17 @@ class SessionBuilder:
         if not cost and (prompt_tokens or record.output_tokens):
             self._unpriced = True
         turn.cost = None if self._unpriced else (turn.cost or 0.0) + cost
+
+    def _grow(self, call_id: str, record: UsageRecord) -> None:
+        """A later entry of a counted call, carrying more of the streamed output."""
+        turn, counted = self._calls[call_id]
+        if record.output_tokens <= counted:
+            return
+        self._calls[call_id] = (turn, record.output_tokens)
+        turn.output_tokens += record.output_tokens - counted
+        cost = sum(record_costs(record))
+        if cost and turn.cost is not None:
+            turn.cost += cost - sum(record_costs(replace(record, output_tokens=counted)))
 
     def compaction(self) -> None:
         """The context was compacted: marked on the turn it ran in or right after."""

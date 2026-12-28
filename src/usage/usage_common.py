@@ -17,7 +17,7 @@ import logging
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, List, Optional
+from typing import TYPE_CHECKING, Any, Callable, Dict, Iterator, List, Optional, Tuple
 
 if TYPE_CHECKING:
     from src.usage.sessions.turns import SessionBuilder
@@ -45,7 +45,7 @@ def iter_jsonl(path: Path) -> Iterator[Any]:
 
 @dataclass
 class UsageRecord:
-    """One aggregated usage record (one assistant / agent API call).
+    """One usage record: one model call, however many transcript entries it was written as.
 
     Shared across vendors: Claude Code records carry
     ``vendor="claude"``; Codex records (from ``codex_usage.py``) carry
@@ -74,6 +74,14 @@ class UsageRecord:
     # Aggregation weight: 1 for a real parsed call; a code_usage_history
     # synthetic rollup row carries the N calls it summarises.
     requests: int = 1
+    # Claude Code writes one transcript entry per content block, each repeating the
+    # call's usage: how many entries this call was, and their summed output. The
+    # history rebuild compares those per-entry sums with what was stored.
+    entries: int = 1
+    entries_output_tokens: int = 0
+    # (UTC day, output) of the entries written after midnight of the call's day:
+    # the per-entry sums put each on its own day.
+    later_day_entries: Tuple[Tuple[str, int], ...] = ()
 
 
 @dataclass

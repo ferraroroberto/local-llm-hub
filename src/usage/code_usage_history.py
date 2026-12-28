@@ -16,6 +16,12 @@ Semantics:
   than the oldest live record of the same vendor (or for vendors with no
   live records at all), so a day is sourced from exactly one place — live
   files while they exist, the snapshot after they're pruned.
+- **One rebuild**: a file not marked ``per_call`` was summed once per transcript
+  entry instead of once per model call. Its Claude rows are replaced by the
+  per-call sums wherever the transcripts on disk still account for the whole
+  stored row; a row they no longer cover is kept as it is and marked
+  ``per_entry`` (:func:`per_entry_days`). The file as it was stays beside it in
+  ``<name>.per-entry.json``.
 - Aggregated entries carry a ``requests`` weight; ``UsageRecord.requests``
   feeds the summary's request counting so one synthetic row counts as the
   N calls it rolls up.
@@ -62,6 +68,8 @@ _lock = threading.Lock()
 _entries: Optional[Dict[str, dict]] = None  # key -> entry dict, lazy-loaded
 _dirty = False
 _last_save = 0.0
+_per_call = True  # False while the loaded file still needs its one rebuild
+_PER_CALL = "per_call"
 
 
 def _reset_for_tests(path: Optional[Path] = None) -> None:
@@ -80,10 +88,11 @@ def _key(day: str, vendor: str, model: str, project_key: str) -> str:
 
 def _load_locked() -> Dict[str, dict]:
     """Load entries from disk (call with ``_lock`` held)."""
-    global _entries
+    global _entries, _per_call
     if _entries is not None:
         return _entries
     _entries = {}
+    _per_call = True
     try:
         raw = json.loads(_HISTORY_PATH.read_text(encoding="utf-8"))
         entries = raw.get("entries")
@@ -91,6 +100,7 @@ def _load_locked() -> Dict[str, dict]:
             _entries = {
                 k: v for k, v in entries.items() if isinstance(v, dict)
             }
+            _per_call = raw.get("counting") == _PER_CALL
     except FileNotFoundError:
         pass
     except (OSError, ValueError) as exc:
@@ -109,11 +119,98 @@ def _save_locked() -> None:
             "updated": datetime.now(tz=timezone.utc).isoformat(),
             "entries": _entries or {},
         }
+        if _per_call:
+            payload["counting"] = _PER_CALL
         atomic_write_text(_HISTORY_PATH, json.dumps(payload) + "\n")
         _dirty = False
         _last_save = time.time()
     except OSError as exc:
         logger.warning("⚠️ code_usage_history: save failed: %s", exc)
+
+
+def _aggregate(records: List[UsageRecord], per_entry: bool = False) -> Dict[str, dict]:
+    """``records`` summed per key; ``per_entry`` counts each transcript entry as a call."""
+    out: Dict[str, dict] = {}
+
+    def add(r: UsageRecord, day: str, n: int, output: int) -> None:
+        k = _key(day, r.vendor, r.model, r.project_key)
+        e = out.get(k)
+        if e is None:
+            e = out[k] = {
+                "date": day,
+                "vendor": r.vendor,
+                "model": r.model,
+                "project_key": r.project_key,
+                "project_name": r.project_name,
+                **{f: 0 for f in _SUM_FIELDS},
+            }
+        e["requests"] += r.requests * n
+        e["input_tokens"] += r.input_tokens * n
+        e["output_tokens"] += output
+        e["cache_creation_tokens"] += r.cache_creation_tokens * n
+        e["cache_read_tokens"] += r.cache_read_tokens * n
+        e["reasoning_output_tokens"] += r.reasoning_output_tokens * n
+        e["credits_usd"] += r.credits_usd * n
+
+    for r in records:
+        day = r.ts.astimezone(timezone.utc).date().isoformat()
+        if not per_entry or r.entries == 1:
+            add(r, day, 1, r.output_tokens)
+            continue
+        later = r.later_day_entries
+        add(r, day, r.entries - len(later), r.entries_output_tokens - sum(o for _, o in later))
+        for other_day, output in later:
+            add(r, other_day, 1, output)
+    return out
+
+
+def _rebuild_locked(records: List[UsageRecord], fresh: Dict[str, dict]) -> None:
+    """Recount the stored Claude rows once per call (see the module docstring)."""
+    global _dirty, _per_call, _last_save
+    entries = _load_locked()
+    backup = _HISTORY_PATH.with_name(f"{_HISTORY_PATH.stem}.per-entry.json")
+    try:
+        if not backup.exists():
+            atomic_write_text(backup, _HISTORY_PATH.read_text(encoding="utf-8"))
+    except OSError as exc:
+        logger.warning("⚠️ code_usage_history: no backup (%s), not rebuilding yet", exc)
+        return
+    on_disk = _aggregate([r for r in records if r.vendor == "claude"], per_entry=True)
+    rebuilt = kept = 0
+    for k, stored in list(entries.items()):
+        if stored.get("vendor") != "claude":
+            continue
+        seen = on_disk.get(k)
+        if seen is not None and all(seen[f] >= stored.get(f, 0) for f in _SUM_FIELDS):
+            if k in fresh:
+                entries[k] = dict(fresh[k])
+            else:  # held only the tail of calls begun the day before
+                del entries[k]
+            rebuilt += 1
+        else:
+            stored["per_entry"] = True
+            kept += 1
+    _per_call = True
+    _dirty = True
+    _last_save = 0.0  # written by this update, not at the next interval
+    logger.info(
+        "ℹ️ code_usage_history: recounted %d Claude rows once per call; %d rows whose "
+        "transcripts are gone still count per entry", rebuilt, kept,
+    )
+
+
+def is_per_call() -> bool:
+    """Whether the stored file has had its one rebuild (or never needed one)."""
+    with _lock:
+        _load_locked()
+        return _per_call
+
+
+def per_entry_days() -> List[str]:
+    """Days whose stored Claude figures still count every transcript entry, oldest first."""
+    with _lock:
+        rows = _load_locked().values()
+        return sorted({str(e.get("date")) for e in rows if e.get("per_entry")})
 
 
 def update_from_records(records: List[UsageRecord]) -> None:
@@ -123,30 +220,12 @@ def update_from_records(records: List[UsageRecord]) -> None:
     if not records:
         return
     # Aggregate outside the lock — the records list is ours to walk.
-    fresh: Dict[str, dict] = {}
-    for r in records:
-        day = r.ts.astimezone(timezone.utc).date().isoformat()
-        k = _key(day, r.vendor, r.model, r.project_key)
-        e = fresh.get(k)
-        if e is None:
-            e = fresh[k] = {
-                "date": day,
-                "vendor": r.vendor,
-                "model": r.model,
-                "project_key": r.project_key,
-                "project_name": r.project_name,
-                **{f: 0 for f in _SUM_FIELDS},
-            }
-        e["requests"] += getattr(r, "requests", 1)
-        e["input_tokens"] += r.input_tokens
-        e["output_tokens"] += r.output_tokens
-        e["cache_creation_tokens"] += r.cache_creation_tokens
-        e["cache_read_tokens"] += r.cache_read_tokens
-        e["reasoning_output_tokens"] += r.reasoning_output_tokens
-        e["credits_usd"] += r.credits_usd
+    fresh = _aggregate(records)
 
     with _lock:
         entries = _load_locked()
+        if not _per_call and any(r.vendor == "claude" for r in records):
+            _rebuild_locked(records, fresh)
         for k, e in fresh.items():
             stored = entries.get(k)
             if stored is None:
