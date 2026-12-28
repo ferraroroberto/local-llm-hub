@@ -91,7 +91,11 @@
 #      exit 3 (no term list to read, a file that cannot be read or parsed) fails.
 #   11. `pytest -q` (unit tests, no GPU / no real CLIs); stages 11-12 run inside
 #      the runtime write probe (--snapshot before, --probe after), which fails on
-#      any untracked or ignored file they leave under a code folder.
+#      any untracked or ignored file they leave under a code folder. The unit run
+#      is recorded in the machine-local run ledger by scripts/unit_ledger.py.
+#   11b. test value ratchet (fleet_ratchets.test_value_ratchet): reads that run and
+#      fails when a new test module shows no value (the `new-test-value` rule
+#      alone); exit 3 (no ledger, no coverage map) fails too.
 #   12. e2e, routed by the diff (scripts/e2e_route.py wraps classify_e2e.py and
 #      the .fleet.toml [e2e] rules): nothing for a docs/backend-only diff, a
 #      smoke target or one surface's slice for a narrow one, otherwise
@@ -318,8 +322,26 @@ Step "runtime write probe (snapshot)" {
     & $Python -m fleet_ratchets.runtime_write_ratchet --snapshot $runtimeSnapshot
 }
 
+# The unit run is recorded in the run ledger, which the test value ratchet reads right
+# after. The ledger is this machine's history, shared by every worktree, so it sits
+# outside the tree. The browser suite stays out: it is diff-routed, so a run without
+# it would drop its modules from the baseline.
+$tvState = & $Python -c "from src.runtime_data import runtime_data_dir; print(runtime_data_dir('local-llm-hub') / 'test-value')"
+if ($LASTEXITCODE -ne 0 -or -not $tvState) {
+    Write-Host "[FAIL] the test value state folder could not be resolved (src.runtime_data)" -ForegroundColor Red
+    Complete-Gate 1
+}
+$tvLedger = Join-Path $tvState "gate-unit-ledger.jsonl"
+$tvMap = Join-Path $tvState "test-value-coverage-map.json"
+$tvRun = [guid]::NewGuid().ToString("N")
+
 Step "pytest (unit)" {
-    & $Python -m pytest -q --ignore=tests/e2e
+    & $Python scripts/unit_ledger.py run --ledger $tvLedger --label gate --run-id $tvRun -- $Python -m pytest -q -p scripts.unit_ledger_pytest --ignore=tests/e2e
+}
+
+Step "test value ratchet" {
+    # Runs after the tests it reads. Any non-zero exit fails, so exit 3 (not confirmed) stops the gate.
+    & $Python -m fleet_ratchets.test_value_ratchet --rules new-test-value --ledger $tvLedger --run-id $tvRun --coverage-map $tvMap --probe-dir scripts/spawn_probe
 }
 
 # Diff-proportionate e2e: the router prints E2E_* lines and owns the
