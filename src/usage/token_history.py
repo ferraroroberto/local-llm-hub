@@ -72,6 +72,8 @@ def _empty_state() -> dict:
         "computed_at": None,   # epoch of the last *successful* recalculation
         "last_attempt_at": None,
         "last_error": None,    # set when the latest attempt failed
+        "counting": None,      # "per_call" once no Claude cell is summed per entry
+        "per_entry_days": [],  # days whose Claude cell still is, with nothing to recount it from
     }
 
 
@@ -204,6 +206,27 @@ def _carry_forward(
                 new[day][vendor] = cell
 
 
+def _drop_per_entry_cells(
+    new: Dict[str, Dict[str, dict]], st: dict
+) -> Dict[str, Dict[str, dict]]:
+    """The cached days, without the Claude cells this recalculation recounted.
+
+    A cache written before calls were counted once holds larger cells, which the
+    carry-forward would keep for ever. A day with no fresh Claude cell keeps its
+    old one and is listed in ``per_entry_days``.
+    """
+    old = st["days"]
+    st["per_entry_days"] = sorted(
+        d for d, bv in old.items() if "claude" in bv and "claude" not in new.get(d, {})
+    )
+    st["counting"] = "per_call"
+    return {
+        day: {v: c for v, c in by_vendor.items()
+              if not (v == "claude" and "claude" in new.get(day, {}))}
+        for day, by_vendor in old.items()
+    }
+
+
 def _first_days(days: Dict[str, Dict[str, dict]]) -> Dict[str, str]:
     first: Dict[str, str] = {}
     for day in sorted(days):
@@ -223,8 +246,15 @@ def _refresh_body() -> bool:
             _load_locked()["last_attempt_at"] = _wall()
         try:
             days = _compute_days()
+            from src.usage import code_usage_history
+
+            recounted = code_usage_history.is_per_call()
             with _lock:
-                _carry_forward(days, _load_locked()["days"])
+                st = _load_locked()
+                old = st["days"]
+                if recounted and st["counting"] != "per_call":
+                    old = _drop_per_entry_cells(days, st)
+                _carry_forward(days, old)
         except Exception as exc:  # noqa: BLE001 — keep the old result, flag it stale
             with _lock:
                 _load_locked()["last_error"] = f"{type(exc).__name__}: {exc}"
@@ -335,7 +365,10 @@ def get_history(
     must ask with ``refresh`` — and answers ``state: "empty"`` with every cell
     ``unknown``. Raises ``ValueError`` on a bad range.
     """
+    from src.usage import code_usage_history
+
     start, end = parse_range(from_, to)
+    rollup_per_entry = code_usage_history.per_entry_days()
     with _lock:
         never_attempted = _load_locked()["last_attempt_at"] is None
     if refresh or never_attempted:
@@ -363,6 +396,7 @@ def get_history(
             })
             d += timedelta(days=1)
         first_days = dict(st["first_days"])
+        per_entry = sorted(set(st["per_entry_days"]) | set(rollup_per_entry))
 
     if computed_at is None:
         state = "empty"
@@ -398,4 +432,6 @@ def get_history(
             for v in vendors
         ],
         "days": days_out,
+        # Claude figures on these days count every transcript entry, so read high.
+        "per_entry_days": [d for d in per_entry if start.isoformat() <= d <= end.isoformat()],
     }
