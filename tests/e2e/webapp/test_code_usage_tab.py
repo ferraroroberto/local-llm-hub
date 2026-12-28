@@ -314,6 +314,18 @@ def _the_trend_is_stacked_vendor_bars(page, admin_url, mark):
         assert got["type"] == "bar" and got["stacked"] == [True, True], (metric, got)
         assert len(got["sets"]) == 6, (metric, got["sets"])
 
+    # A long window names many models: every legend entry still fits, above bars with room.
+    page.evaluate("""() => {
+        const c = Chart.getChart(document.getElementById('cldChart'));
+        c.data.datasets = Array.from({length: 24}, (_, i) => ({label: 'model-number-' + i, data: [1, 1, 1]}));
+        c.update();
+    }""")
+    page.wait_for_function("""() => {
+        const c = Chart.getChart(document.getElementById('cldChart'));
+        const boxes = c.legend.legendHitBoxes;
+        return boxes.length === 24 && boxes.every(b => b.top + b.height <= c.height) && c.chartArea.height >= 80;
+    }""", timeout=PANE_TIMEOUT)
+
     got = page.evaluate("""() => import('/admin/static/hub/code_usage_chart.js').then(m => ({
         vendors: ['Opus', 'Sonnet', 'Haiku', 'Fable', 'claude-x', 'GPT-5.5', 'GPT-5.5 Pro',
                   'gpt-5-codex', 'o3', 'gemini-3-pro', 'mai-ds-r1', 'copilot-chat',

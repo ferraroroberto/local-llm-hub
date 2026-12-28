@@ -21,6 +21,20 @@ const VENDOR_ORDER = ['anthropic', 'openai', 'google', 'microsoft', 'other'];
 // ones step down; any further model keeps the floor.
 const OPACITY_STEPS = [1, 0.75, 0.5, 0.25];
 
+// The legend is drawn inside the canvas, so the box grows with its rows: a
+// long one then neither squeezes the bars nor drops its last entries. A row is
+// the 11px label plus its 12px padding; the rest is the plot and the axis.
+const PLOT_PX = 134;
+const LEGEND_ROW_PX = 23;
+const legendRoom = {
+  id: 'legendRoom',
+  afterUpdate: function (chart) {
+    const want = PLOT_PX + chart.legend.lineWidths.length * LEGEND_ROW_PX + 'px';
+    const box = chart.canvas.parentNode;
+    if (box.style.height !== want) box.style.height = want;
+  },
+};
+
 /* The vendor behind a chart series key: the server's model_display() label
  * (Haiku/Sonnet/Opus/Fable, GPT-5.5, or the raw model id). */
 export function modelVendor(key) {
@@ -98,6 +112,7 @@ export function makeTrendChart(canvas, existing, ts, view) {
     type: 'bar',
     data: { labels: ts.map(function (b) { return b.label; }), datasets: datasets },
     options: _chartOptions(view),
+    plugins: [legendRoom],
   });
 }
 
@@ -138,6 +153,7 @@ function _chartOptions(view) {
     plugins: {
       legend: {
         position: 'bottom',
+        maxHeight: 1000, // past Chart.js's half-the-box cap; legendRoom makes the room
         labels: { color: fgColor, boxWidth: 12, padding: 12, font: { size: 11 }, usePointStyle: true },
       },
       // The precise-value path: the models with a value in this bucket, in
