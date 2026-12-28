@@ -32,6 +32,7 @@ data/telemetry/
 # directory generated images land in.
 data/comfyui/
 data/code_usage_history.json
+data/code_usage_history.per-entry.json
 data/code_token_history.json
 data/usage_digest_state.json
 data/e2e-junit.xml
