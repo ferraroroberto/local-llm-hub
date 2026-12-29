@@ -21,6 +21,7 @@ import json
 
 from playwright.sync_api import expect
 
+from tests._hub_host import HUB_DISPLAY, HUB_HOST
 from tests.e2e._flow import DESKTOP, PHONE, fresh_page, fulfil_json, snapshot
 from tests.e2e._surface import surface
 
@@ -34,8 +35,8 @@ def _llama_row(row_id: str, port: int, *, ownership: str, pid, reachable: bool) 
         "id": row_id, "display_name": row_id.replace("_", "-"), "backend": "llama",
         "engine": "llama-server", "port": port, "url": None, "aliases": [],
         "controllable": True, "ownership": ownership, "pid": pid,
-        "reachable": reachable, "model_path": None, "host": "tower",
-        "preferred_host": "tower", "failover": False,
+        "reachable": reachable, "model_path": None, "host": HUB_HOST,
+        "preferred_host": HUB_HOST, "failover": False,
     }
 
 
@@ -49,7 +50,7 @@ ROWS = {"models": [
 STOPPED_ONLY = {"models": [{
     "id": "stopped_row", "display_name": "stopped-row", "backend": "llama",
     "port": 8082, "aliases": [], "controllable": True, "ownership": "none",
-    "pid": None, "reachable": False, "host": "tower",
+    "pid": None, "reachable": False, "host": HUB_HOST,
 }]}
 
 # Two running models, so the default Running scope lists both.
@@ -57,7 +58,7 @@ ROLE_MODELS = {"models": [
     {
         "id": model_id, "display_name": name, "backend": "llama", "port": port,
         "aliases": [], "controllable": True, "ownership": "ours", "pid": 4242,
-        "reachable": True, "host": "tower",
+        "reachable": True, "host": HUB_HOST,
     }
     for model_id, name, port in (("qwen35_4b", "Qwen3.5 4B", 8082), ("whisper", "Whisper Turbo", 8090))
 ]}
@@ -68,9 +69,9 @@ ROLES = {"roles": {
                          "notes": None, "fallback": ["whisper"]},
 }}
 ROLE_PLACEMENT = {
-    "placement": {"tower": ["whisper"]},
+    "placement": {HUB_HOST: ["whisper"]},
     "hosts": [{
-        "id": "tower", "display_name": "Tower", "icon": "monitor",
+        "id": HUB_HOST, "display_name": HUB_DISPLAY, "icon": "monitor",
         "local": True, "reachable": True, "can_ssh": False, "runs_hub": True,
         "eligible": [{"id": "whisper", "display_name": "Whisper Turbo"}],
         "placed": ["whisper"], "running": ["whisper"],
@@ -90,7 +91,7 @@ SERVING_ROWS = {"models": [
     | {"serving_state": "ready"},
     _llama_row("loading_row", 8082, ownership="ours", pid=4343, reachable=False)
     | {"serving_state": "loading", "placement": {
-        "chain": [{"id": "tower", "cpu": False}], "startup": "on_demand",
+        "chain": [{"id": HUB_HOST, "cpu": False}], "startup": "on_demand",
         "idle_unload_minutes": 30, "est_vram_mb": 2000, "editable": False}},
     _llama_row("failed_row", 8083, ownership="none", pid=None, reachable=False)
     | {"serving_state": "failed", "serving_reason": "process exited during load (exit code 3)"},
@@ -364,7 +365,7 @@ def _roles_reach_each_model_sheet_and_the_glance(page, admin_url, mark):
     # The placement reaches the memory glance, one row per fleet host.
     page.wait_for_selector("#modelsMemoryCard", state="visible", timeout=5000)
     page.wait_for_function(
-        "(document.getElementById('modelsMemoryList')?.innerText || '').includes('Tower')", timeout=10000)
+        f"(document.getElementById('modelsMemoryList')?.innerText || '').includes('{HUB_DISPLAY}')", timeout=10000)
 
 
 def _open_phone_models(page, admin_url, models):

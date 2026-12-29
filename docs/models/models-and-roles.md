@@ -2,7 +2,7 @@
 
 ## Active rotation
 
-*Host names below (`gaming`, `tower`, `mac-mini-m4`) describe the decisions
+*Host names below (`gaming`, `tower`, `mac-mini-m4`) describe the decisions <!-- term-domain-exempt: fleet host id, not a domain -->
 behind each backend's placement — [`config/models.yaml`](../../config/models.yaml)
 alone is authoritative for **current** ownership; a host mentioned here can
 move without this section being updated.*
@@ -42,7 +42,7 @@ Subscription-backed cloud routes (no GPU, no API keys, no Cloud project):
   Both are testable from the admin Playground's Image mode.
 - **`flux1_local`** (alias `flux`) — the same `POST /v1/images/generations`
   contract, served **entirely locally** by **FLUX.1 [dev]** (fp8) on ComfyUI,
-  on tower's RTX 5060 Ti. Additive rather than a replacement for
+  on the hub PC's RTX 5060 Ti. Additive rather than a replacement for
   `gemini_image`: no subscription, no network call, and no content policy
   beyond the model's own. Runs `startup: on_demand` — the first request loads
   it and 15 idle minutes unload it again, so it isn't holding GPU memory
@@ -111,7 +111,7 @@ regardless (see [Multi-host topology](../operations/multi-host.md)):
   addressable as `model="agentic_heavy"` for the same reason. **On-demand**
   (`startup: on_demand`, `idle_unload_minutes: 30`): the first
   request loads it (~tens of seconds), 30 idle minutes unload it — freeing
-  ~13.4 GB of tower's VRAM for the voice path between uses.
+  ~13.4 GB of the hub PC's VRAM for the voice path between uses.
 - **`whisper-large-v3-turbo`** — `whisper-server`
   ([ggerganov/whisper.cpp](https://github.com/ggerganov/whisper.cpp))
   running [ggml-large-v3-turbo.bin](https://huggingface.co/ggerganov/whisper.cpp).
@@ -279,7 +279,7 @@ host's `enabled:` list. Bring it up ad-hoc via
 [docs/clients/frontier-workflow.md](../clients/frontier-workflow.md)
 for the reasoning.
 
-`qwen3.5-9b` is **active on `mac-mini-m4`** (not `tower`) and is reachable through the Windows hub's own `base_url` like
+`qwen3.5-9b` is **active on `mac-mini-m4`** (not `tower`) and is reachable through the Windows hub's own `base_url` like <!-- term-domain-exempt: fleet host id, not a domain -->
 any other model. See [Multi-host topology](../operations/multi-host.md).
 
 GLM **5.2** (the newer flagship) was evaluated for the local coding lane

@@ -168,7 +168,7 @@ def _parse_host_chain(row: Dict) -> Tuple[List[str], List[str]]:
 
     * ``hosts: [a, b, {id: c, cpu: true}]`` — the ordered preference chain;
       entries are bare host-id strings or ``{id: <host>, cpu: true}`` dicts
-      (``cpu`` flags a degraded CPU-offload tier, e.g. the tower last resort).
+      (``cpu`` flags a degraded CPU-offload tier, e.g. the hub PC last resort).
     * ``host: a`` — the single-owner form, parsed as a one-element chain
       so every existing row behaves exactly as before.
     * neither — an unowned row: empty chain, local everywhere.
@@ -479,7 +479,7 @@ def cpu_resident_map() -> Dict[str, set]:
       (``src/tts_engines/piper.py``) and a ``whisper-server`` row that
       *declares* ``-ng`` never touches the GPU (see ``whisper_translate``).
     * **On one host only** — a failover chain's degraded last-resort tier
-      (``{id: tower, cpu: true}``): GPU on the preferred members,
+      (``{id: the hub PC, cpu: true}``): GPU on the preferred members,
       CPU-offloaded on the flagged one.
 
     Reads ``all_models(apply_cpu_offload=False)`` deliberately: the registry

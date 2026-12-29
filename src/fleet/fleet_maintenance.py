@@ -14,7 +14,7 @@ rather than hand-editing
 
 Mirrors ``src/startup_profile.py``'s conventions: tolerant load (a broken or
 absent file never raises), atomic save, a path-keyed cache. Local to the
-tower — ``config/fleet_maintenance.json`` is gitignored, no committed example
+the hub PC — ``config/fleet_maintenance.json`` is gitignored, no committed example
 (absent file = nothing under maintenance).
 """
 

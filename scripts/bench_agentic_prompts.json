@@ -45,7 +45,7 @@
       "id": "extract_json_nested",
       "category": "agentic_tool",
       "system": "Reply with ONLY a JSON object matching the requested shape. No prose.",
-      "user": "Convert to JSON with keys: meeting (string), attendees (array of {name, role}), actions (array of {owner, task, due_iso}). Text: 'Sync on Tuesday about the hub migration. Roberto (owner) and Marta (reviewer) attended. Roberto to draft the rollback plan by 20 March; Marta to review the port map by 22 March.'"
+      "user": "Convert to JSON with keys: meeting (string), attendees (array of {name, role}), actions (array of {owner, task, due_iso}). Text: 'Sync on Tuesday about the hub migration. Leonora (owner) and Marta (reviewer) attended. Leonora to draft the rollback plan by 20 March; Marta to review the port map by 22 March.'"
     },
     {
       "id": "tool_weather_single",

@@ -369,7 +369,7 @@ New-NetFirewallRule `
 ```
 
 Same posture as the hub's :8000 rule. After that, your phone hits
-`http://tower:3000/...` over Tailscale and Langfuse responds. Leave
+`http://<hub-pc>:3000/...` over Tailscale and Langfuse responds. Leave
 `LANGFUSE_PUBLIC_URL` empty — the SPA's same-host port-swap is enough.
 
 ### B. Tailscale Serve in front of Langfuse (recommended)
@@ -421,7 +421,7 @@ Then `LANGFUSE_PUBLIC_URL=https://langfuse.example.com`.
 
 Langfuse's sign-in session is stored as a cookie scoped to whichever
 hostname you logged in on. The first time you open the deep-link on a
-new device (or via a new hostname — `tower.ts.net` vs `localhost`),
+new device (or via a new hostname — `<hub-pc>.ts.net` vs `localhost`),
 Langfuse will show its sign-in screen rather than the trace. Sign in
 once; the cookie persists.
 

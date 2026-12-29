@@ -17,10 +17,10 @@ host-scoped drain window, and reconcile skips that host entirely (no wake, no
 SSH bootstrap, no start) until the window expires or is cleared. This
 replaces the old workaround of hand-editing
 `LOCAL_LLM_HUB_FLEET_RECONCILE_INTERVAL_S` / `..._BOOT_DELAY_S` in `.env` on
-the tower, which still left the boot-pass racing a raised interval.
+the hub PC, which still left the boot-pass racing a raised interval.
 
-Maintenance is **tower-local** — it lives in `config/fleet_maintenance.json`
-(gitignored, no committed example) and is only ever consulted by the tower's
+Maintenance is **hub-PC-local** — it lives in `config/fleet_maintenance.json`
+(gitignored, no committed example) and is only ever consulted by the hub PC's
 own reconcile loop. The desired state reconcile converges on is
 derived from `config/models.yaml` (`hosts:` chains + `startup:` policy);
 de-provisioning a model permanently is a registry edit, not something this
@@ -28,7 +28,7 @@ drain marker does.
 
 ## API
 
-All requests below target the **tower** (the host running reconcile), not
+All requests below target the **the hub PC** (the host running reconcile), not
 the peer being drained.
 
 ```
@@ -43,9 +43,9 @@ that a forgotten toggle self-heals within the hour.
 
 ## Running a failover drill
 
-1. **Arm maintenance on the tower** for the peer you're about to stop:
+1. **Arm maintenance on the hub PC** for the peer you're about to stop:
    ```
-   curl -X POST http://<tower>:8000/admin/api/fleet-maintenance/gaming \
+   curl -X POST http://<hub-pc>:8000/admin/api/fleet-maintenance/gaming \
         -H "Content-Type: application/json" \
         -d '{"duration_s": 900, "reason": "failover drill"}'
    ```
@@ -83,10 +83,10 @@ that a forgotten toggle self-heals within the hour.
    curl -sS -D - -o /dev/null -F file=@clip.wav -F model=whisper \
         http://<owner>:8000/v1/audio/transcriptions | grep -i x-hub-
    ```
-5. **Clear maintenance on the tower** once the drill is done (or let the
+5. **Clear maintenance on the hub PC** once the drill is done (or let the
    window expire):
    ```
-   curl -X DELETE http://<tower>:8000/admin/api/fleet-maintenance/gaming
+   curl -X DELETE http://<hub-pc>:8000/admin/api/fleet-maintenance/gaming
    ```
    This runs one reconcile pass immediately, so the peer's resurrection (and
    failover's `failback_after_s`-gated hand-back) is observable right away

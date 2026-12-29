@@ -309,7 +309,7 @@ female-only.
 
 Piper is CPU-only (no VRAM) and is the always-on default alongside qwen +
 whisper. Orpheus (`startup` default `eager`, ~2.2 GB: 3B Q4 GGUF + SNAC on
-CPU) is also resident on its hosts (`tower`, `gaming`) for the expressive
+CPU) is also resident on its hosts (`tower`, `gaming`) for the expressive <!-- term-domain-exempt: fleet host id, not a domain -->
 on-demand role, served only on an explicit `model=orpheus` request. Chatterbox
 (~2 GB, `startup: on_demand`) and Kokoro (~0.5 GB, `startup: on_demand`) load
 on first request and idle-unload after 30 minutes, competing for VRAM only

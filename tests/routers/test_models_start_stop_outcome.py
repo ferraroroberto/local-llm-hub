@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import os
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -20,7 +22,7 @@ from src.process.process_supervisor import OutcomeKind, ProcessOutcome  # noqa: 
 
 @pytest.fixture(autouse=True)
 def _example_identity(config_with_example_identity):
-    """``piper`` is a tower-local tts row in the placement fixture."""
+    """``piper`` is a hub-PC-local tts row in the placement fixture."""
 
 
 def _client() -> TestClient:

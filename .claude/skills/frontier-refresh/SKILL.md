@@ -303,7 +303,7 @@ Single long lines, no hard wraps (rendered markdown).
    **its own shell command**, in order, and confirm the `grant` succeeded
    before the commit call (machine-path-exempt: the config repo's `~/.fleet` junctions exist only on a machine its installer has run on):
    ```
-   E:/automation/fleet-config/.venv/Scripts/python.exe E:/automation/fleet-config/skills/_lib/commit_guard/marker.py grant . --reason frontier-refresh --path docs/frontier/runs/
+   E:/automation/fleet-config/.venv/Scripts/python.exe E:/automation/fleet-config/skills/_lib/commit_guard/marker.py grant . --reason frontier-refresh --path docs/frontier/runs/  # user-path-exempt: the commit guard's documented path
    ```
    ```
    git add docs/frontier/runs/
@@ -312,7 +312,7 @@ Single long lines, no hard wraps (rendered markdown).
    If the current branch is `main` (the scheduled unattended case), also
    `git push`. On a feature branch, leave pushing to the normal
    PR/`issue-finish` flow. Then
-   `E:/automation/fleet-config/.venv/Scripts/python.exe E:/automation/fleet-config/skills/_lib/commit_guard/marker.py revoke .`
+   `E:/automation/fleet-config/.venv/Scripts/python.exe E:/automation/fleet-config/skills/_lib/commit_guard/marker.py revoke .` <!-- user-path-exempt: the commit guard's documented path -->
    whether or not the commit happened.
 
    **Never chain the `grant` and the commit into one command** (`&&`, `;`, a

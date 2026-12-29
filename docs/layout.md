@@ -329,7 +329,7 @@ local-llm-hub/
 │       ├── docker/                   # compose stacks for sidecar services
 │       │   ├── langfuse/              # Langfuse v3 self-hosted stack: web/API+OTLP, worker, postgres,
 │       │   │                         #   clickhouse, redis, minio — all bound to 127.0.0.1
-│       │   └── searxng/               # self-hosted SearXNG meta-search (home-automation#321)
+│       │   └── searxng/               # self-hosted SearXNG meta-search (used by the home app)
 │       ├── mac/                       # macOS-host process supervision + ASR worker
 │       │   ├── launchagent/           #   LaunchAgent template: boot-time start + keep-alive (#323)
 │       │   ├── bin/hub-remote-ctl.sh  #   forced-command SSH dispatcher for the remote-ctl key (#181)

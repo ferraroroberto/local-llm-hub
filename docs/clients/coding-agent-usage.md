@@ -64,7 +64,7 @@ shorter or replaced file is read again from the start.
 
 **Prewarm.** At hub start the opening view (Day, All vendors) is built in
 the background, off the startup path. A restarted hub parses every transcript
-once (about 50 s on the tower); until that lands the view reads "Reading
+once (about 50 s on the hub PC); until that lands the view reads "Reading
 usage…", and every later build runs off warm parser caches.
 
 **Layout.** The tab opens on totals and cost: the **Day / Week / Month /

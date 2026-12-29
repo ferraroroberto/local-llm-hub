@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import os
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 import pytest
 from fastapi.testclient import TestClient
@@ -34,7 +36,7 @@ from src.webapp_config import WebappConfig
 _PROXY_HEADERS = {"X-Forwarded-For": "203.0.113.5"}
 
 _TOKEN = "secret123"
-_WS_PATH = "/api/machines/tower/terminal"
+_WS_PATH = f"/api/machines/{HUB_HOST}/terminal"
 
 
 @pytest.fixture(autouse=True)

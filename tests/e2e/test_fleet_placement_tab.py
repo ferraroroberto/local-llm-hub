@@ -29,16 +29,17 @@ import json
 
 from playwright.sync_api import expect
 
+from tests._hub_host import HUB_DISPLAY, HUB_HOST
 from tests.e2e._flow import fresh_page, fulfil_json
 from tests.e2e._surface import surface
 
-# A fixed fleet: the local tower (online), an offline Mac Mini, and a
+# A fixed fleet: the local the hub PC (online), an offline Mac Mini, and a
 # nothing-placeable machine.
 FAKE_PLACEMENT = {
-    "placement": {"tower": ["whisper"], "mac-mini-m4": ["parakeet"]},
+    "placement": {HUB_HOST: ["whisper"], "mac-mini-m4": ["parakeet"]},
     "hosts": [
         {
-            "id": "tower", "display_name": "Tower", "icon": "monitor",
+            "id": HUB_HOST, "display_name": HUB_DISPLAY, "icon": "monitor",
             "local": True, "reachable": True, "can_ssh": False, "runs_hub": True,
             "eligible": [
                 {"id": "whisper", "display_name": "Whisper Turbo"},
@@ -77,13 +78,13 @@ FAKE_PLACEMENT = {
     ],
 }
 
-# A fleet where the tower overcommits its VRAM ceiling and the Mac Mini (no
+# A fleet where the hub PC overcommits its VRAM ceiling and the Mac Mini (no
 # declared ceiling) does not: pins the advisory capacity warning.
 CAPACITY_PLACEMENT = {
-    "placement": {"tower": ["gemma4_26b", "whisper"], "mac-mini-m4": ["parakeet"]},
+    "placement": {HUB_HOST: ["gemma4_26b", "whisper"], "mac-mini-m4": ["parakeet"]},
     "hosts": [
         {
-            "id": "tower", "display_name": "Tower", "icon": "monitor",
+            "id": HUB_HOST, "display_name": HUB_DISPLAY, "icon": "monitor",
             "local": True, "reachable": True, "can_ssh": False, "runs_hub": True,
             "eligible": [
                 {"id": "gemma4_26b", "display_name": "Gemma4 26B"},
@@ -112,7 +113,7 @@ def _open_glance(page, admin_url, payload):
     page.goto(admin_url, wait_until="load")
     page.click("#tabModels")
     page.wait_for_selector("#paneModels", state="visible", timeout=5000)
-    page.wait_for_selector('#modelsMemoryList .memory-row[data-host-id="tower"]', state="visible", timeout=10000)
+    page.wait_for_selector(f'#modelsMemoryList .memory-row[data-host-id="{HUB_HOST}"]', state="visible", timeout=10000)
 
 
 def _open_host(page, host_id):
@@ -134,9 +135,9 @@ def _the_glance_and_each_summary_read_the_fleet(page, admin_url, mark):
     rows = page.locator("#modelsMemoryList .memory-row")
     assert rows.count() == 3, "expected one meter row per fleet host"
     # Live GPU first: 1945.6 of 8192 MB, no estimate marker.
-    tower_row = page.locator('.memory-row[data-host-id="tower"]')
-    assert "GPU 1.9 / 8.0 GB" in tower_row.inner_text()
-    assert tower_row.locator(".meter-pct").inner_text() == "24%"
+    hub_host_row = page.locator(f'.memory-row[data-host-id="{HUB_HOST}"]')
+    assert "GPU 1.9 / 8.0 GB" in hub_host_row.inner_text()
+    assert hub_host_row.locator(".meter-pct").inner_text() == "24%"
     # No figure at all reads "not confirmed", never an empty meter.
     claw_row = page.locator('.memory-row[data-host-id="openclaw"]')
     assert "not confirmed" in claw_row.locator(".memory-meter").inner_text()
@@ -148,35 +149,35 @@ def _the_glance_and_each_summary_read_the_fleet(page, admin_url, mark):
     assert "RAM ~4.0 / 16.0 GB" in mac_row.inner_text()
     assert mac_row.locator(".meter-pct").inner_text() == "~25%"
 
-    tower = _open_host(page, "tower")
-    assert "This machine" in tower.locator(".fleet-host-state").inner_text()
+    hub_host = _open_host(page, HUB_HOST)
+    assert "This machine" in hub_host.locator(".fleet-host-state").inner_text()
     # Running = live state; Loadable = eligible-but-not-running, with the
     # low-emphasis cpu device hint riding the CPU-resident row. One model per
     # line, in the muted caption size.
-    running_lines = tower.locator(".startup-row", has_text="Running").locator(".fleet-model-line")
+    running_lines = hub_host.locator(".startup-row", has_text="Running").locator(".fleet-model-line")
     assert running_lines.count() == 1
     assert "Whisper Turbo" in running_lines.first.inner_text()
     assert "muted" in (running_lines.first.get_attribute("class") or "")
     assert "small" in (running_lines.first.get_attribute("class") or "")
 
-    loadable_lines = tower.locator(".startup-row", has_text="Loadable").locator(".fleet-model-line")
+    loadable_lines = hub_host.locator(".startup-row", has_text="Loadable").locator(".fleet-model-line")
     assert loadable_lines.count() == 2, "one line per loadable model"
     texts = [loadable_lines.nth(i).inner_text() for i in range(2)]
     assert any("Qwen3.5 4B" in t for t in texts)
     assert any("Piper TTS" in t and "cpu" in t for t in texts)
 
     # Capacity: live-first, no `~` anywhere on a live host.
-    capacity = _row_value(tower, "Capacity")
+    capacity = _row_value(hub_host, "Capacity")
     assert "GPU 1.9 / 8.0 GB" in capacity
     assert "RAM 45.5 / 128.0 GB" in capacity
     assert "~" not in capacity, "a live host must never show the estimate marker"
     # The Capacity value renders at the same size as the model lines: body-sm, never caption.
     font = "el => getComputedStyle(el).fontSize"
-    cap_value = tower.locator(".startup-row", has_text="Capacity").locator(".roles-row-value")
-    assert cap_value.evaluate(font) == tower.locator(".fleet-model-line").first.evaluate(font) == "14px"
+    cap_value = hub_host.locator(".startup-row", has_text="Capacity").locator(".roles-row-value")
+    assert cap_value.evaluate(font) == hub_host.locator(".fleet-model-line").first.evaluate(font) == "14px"
 
     # A summary, not a control plane: no control in it.
-    assert tower.locator("button").count() == 0
+    assert hub_host.locator("button").count() == 0
     mark("models.host-summary")
 
     # A machine with nothing placeable still shows, with an honest note naming
@@ -208,21 +209,21 @@ def _an_adopted_backend_is_labelled_external(page, admin_url):
     payload = json.loads(json.dumps(FAKE_PLACEMENT))
     payload["hosts"][0]["external"] = ["whisper"]
     _open_glance(page, admin_url, payload)
-    running = _row_value(_open_host(page, "tower"), "Running")
+    running = _row_value(_open_host(page, HUB_HOST), "Running")
     assert "Whisper Turbo" in running and "external" in running
 
 
 def _only_an_overcommitted_host_warns(page, admin_url):
-    """The overcommitted tower's meter is in danger and its summary shows the
+    """The overcommitted the hub PC's meter is in danger and its summary shows the
     advisory VRAM warning; the ceiling-less Mac Mini never does."""
     _open_glance(page, admin_url, CAPACITY_PLACEMENT)
-    tower_row = page.locator('.memory-row[data-host-id="tower"]')
-    assert "is-over" in (tower_row.get_attribute("class") or "")
-    assert tower_row.locator('.memory-meter[data-level="high"]').count() == 1
+    hub_host_row = page.locator(f'.memory-row[data-host-id="{HUB_HOST}"]')
+    assert "is-over" in (hub_host_row.get_attribute("class") or "")
+    assert hub_host_row.locator('.memory-meter[data-level="high"]').count() == 1
     # The header names it once the models read lands, which can trail the stubbed
     # placement by about a second: wait, don't read at once.
     expect(page.locator("#modelsHeadLine")).to_contain_text("over capacity", timeout=10000)
-    warn = _open_host(page, "tower").locator(".fleet-capacity-warn")
+    warn = _open_host(page, HUB_HOST).locator(".fleet-capacity-warn")
     assert warn.count() == 1, "overcommitted host should show the capacity warning"
     assert "over vram capacity" in warn.inner_text().lower()
 

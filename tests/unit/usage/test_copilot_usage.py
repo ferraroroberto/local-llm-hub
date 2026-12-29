@@ -67,7 +67,7 @@ def _shutdown_event(ts: str, model_metrics: dict, session_id: str = "sess-1") ->
 def test_cli_nano_aiu_to_credits_conversion(copilot_dirs):
     cli_dir, _ = copilot_dirs
     sdir = cli_dir / "uuid-1"
-    _write_yaml(sdir / "workspace.yaml", "E:\\automation\\demo")
+    _write_yaml(sdir / "workspace.yaml", "E:\\sample\\demo")
     _write_jsonl(sdir / "events.jsonl", [
         _shutdown_event(
             "2026-06-22T13:47:52.492Z",
@@ -89,7 +89,7 @@ def test_cli_nano_aiu_to_credits_conversion(copilot_dirs):
     r = records[0]
     assert r.vendor == "copilot"
     assert r.model == "claude-haiku-4.5"
-    assert r.project_key == usage_common.encode_project_key("E:\\automation\\demo")
+    assert r.project_key == usage_common.encode_project_key("E:\\sample\\demo")
     assert r.input_tokens == 17846
     assert r.output_tokens == 103
     assert r.cache_creation_tokens == 17836
@@ -100,7 +100,7 @@ def test_cli_nano_aiu_to_credits_conversion(copilot_dirs):
 def test_cli_one_record_per_model(copilot_dirs):
     cli_dir, _ = copilot_dirs
     sdir = cli_dir / "uuid-2"
-    _write_yaml(sdir / "workspace.yaml", "E:\\automation\\demo")
+    _write_yaml(sdir / "workspace.yaml", "E:\\sample\\demo")
     _write_jsonl(sdir / "events.jsonl", [
         _shutdown_event(
             "2026-06-22T14:00:00.000Z",
@@ -120,7 +120,7 @@ def test_cli_one_record_per_model(copilot_dirs):
 def test_cli_skips_sessions_without_events(copilot_dirs):
     cli_dir, _ = copilot_dirs
     sdir = cli_dir / "uuid-3"
-    _write_yaml(sdir / "workspace.yaml", "E:\\automation\\demo")
+    _write_yaml(sdir / "workspace.yaml", "E:\\sample\\demo")
     # No events.jsonl written — session never cleanly shut down.
 
     assert copilot_usage._cli_records() == []
@@ -152,7 +152,7 @@ def test_vscode_replay_extracts_credits_and_model(copilot_dirs, tmp_path):
     hash_dir = vscode_dir / "abc123"
     hash_dir.mkdir(parents=True)
     (hash_dir / "workspace.json").write_text(
-        json.dumps({"workspace": "file:///e%3A/automation/oracle-to-gcp.code-workspace"}),
+        json.dumps({"workspace": "file:///e%3A/sample/demo-app.code-workspace"}),
         encoding="utf-8",
     )
     _write_jsonl(hash_dir / "chatSessions" / "sess-a.jsonl", _vscode_patch_lines())
@@ -165,7 +165,7 @@ def test_vscode_replay_extracts_credits_and_model(copilot_dirs, tmp_path):
     assert r.input_tokens == 30970
     assert r.output_tokens == 1308
     assert r.credits_usd == pytest.approx(0.0077665)
-    assert r.project_key == usage_common.encode_project_key("E:\\automation\\oracle-to-gcp")
+    assert r.project_key == usage_common.encode_project_key("E:\\sample\\demo-app")
 
 
 def test_vscode_skips_empty_skeleton_json(copilot_dirs):
@@ -173,7 +173,7 @@ def test_vscode_skips_empty_skeleton_json(copilot_dirs):
     hash_dir = vscode_dir / "def456"
     hash_dir.mkdir(parents=True)
     (hash_dir / "workspace.json").write_text(
-        json.dumps({"workspace": "file:///e%3A/automation/demo.code-workspace"}), encoding="utf-8"
+        json.dumps({"workspace": "file:///e%3A/sample/demo.code-workspace"}), encoding="utf-8"
     )
     skeleton_dir = hash_dir / "chatSessions"
     skeleton_dir.mkdir()
@@ -190,7 +190,7 @@ def test_vscode_request_without_credits_is_skipped(copilot_dirs):
     hash_dir = vscode_dir / "ghi789"
     hash_dir.mkdir(parents=True)
     (hash_dir / "workspace.json").write_text(
-        json.dumps({"workspace": "file:///e%3A/automation/demo.code-workspace"}), encoding="utf-8"
+        json.dumps({"workspace": "file:///e%3A/sample/demo.code-workspace"}), encoding="utf-8"
     )
     lines = [
         {"kind": 0, "v": {"requests": []}},
@@ -228,7 +228,7 @@ def test_record_costs_copilot_returns_credits_directly():
 def test_summary_by_vendor_merges_copilot(copilot_dirs):
     cli_dir, _ = copilot_dirs
     sdir = cli_dir / "uuid-4"
-    _write_yaml(sdir / "workspace.yaml", "E:\\automation\\demo")
+    _write_yaml(sdir / "workspace.yaml", "E:\\sample\\demo")
     _write_jsonl(sdir / "events.jsonl", [
         _shutdown_event(
             "2026-06-22T14:00:00.000Z",

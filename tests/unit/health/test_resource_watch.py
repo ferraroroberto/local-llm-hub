@@ -25,6 +25,7 @@ from src.health.resources.resource_alert import (
     send_via_notify_script as real_send,  # bound before conftest blocks the module name
 )
 from src.health.resources.resource_store import ResourceStore
+from tests._hub_host import HUB_HOST
 
 T0 = 1_800_000_000.0
 STEP = 60.0
@@ -323,10 +324,10 @@ def test_a_second_alert_inside_six_hours_stays_quiet_then_resumes(tmp_path):
     sent = []
     gate = resource_alert.AlertGate(_store(tmp_path), lambda text, cfg: (sent.append(text) or True, None))
     cfg = settings.DEFAULTS["resource"]["alert"]
-    assert len(gate.process(_firing(), cfg, now=T0, host_label="tower")) == 1
-    assert gate.process(_firing(), cfg, now=T0 + 5 * 3600, host_label="tower") == []
-    assert len(sent) == 1 and sent[0].startswith("tower: free RAM")
-    assert len(gate.process(_firing(), cfg, now=T0 + 6 * 3600 + 1, host_label="tower")) == 1
+    assert len(gate.process(_firing(), cfg, now=T0, host_label=HUB_HOST)) == 1
+    assert gate.process(_firing(), cfg, now=T0 + 5 * 3600, host_label=HUB_HOST) == []
+    assert len(sent) == 1 and sent[0].startswith(f"{HUB_HOST}: free RAM")
+    assert len(gate.process(_firing(), cfg, now=T0 + 6 * 3600 + 1, host_label=HUB_HOST)) == 1
 
 
 def test_the_debounce_survives_a_restart_and_is_per_condition(tmp_path):
@@ -466,9 +467,9 @@ def test_delivery_runs_the_fleet_transport_with_the_message_on_stdin(tmp_path):
     script = tmp_path / "notify_stub.py"
     script.write_text(_STUB, encoding="utf-8")
     cfg = dict(settings.DEFAULTS["resource"]["alert"], script=str(script))
-    delivered, error = real_send("tower: E: stalled \u2014 1700 ms", cfg)
+    delivered, error = real_send(f"{HUB_HOST}: E: stalled \u2014 1700 ms", cfg)
     assert (delivered, error) == (True, None)
-    assert script.with_suffix(".out").read_text(encoding="utf-8") == "--category attention|tower: E: stalled \u2014 1700 ms"
+    assert script.with_suffix(".out").read_text(encoding="utf-8") == f"--category attention|{HUB_HOST}: E: stalled \u2014 1700 ms"
 
 
 def test_delivery_failures_are_reported_with_a_reason(tmp_path):

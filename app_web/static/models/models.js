@@ -570,7 +570,7 @@ function bodyFor(m) {
  * VRAM budget) and then writes through to git (comment-preserving models.yaml
  * edit, config-bot commit, push). It mounts in the model's editor slot, which
  * the 5 s poll never repaints. Only offered where the server says this hub
- * may write (config.write_enabled — tower only). */
+ * may write (config.write_enabled — the hub PC only). */
 function canEditPlacement(m) {
   return !!(state.modelsConfig && state.modelsConfig.write_enabled &&
     m.placement && m.placement.editable !== false);

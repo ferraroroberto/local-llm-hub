@@ -11,7 +11,9 @@ from __future__ import annotations
 import json
 import os
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 
 from src.audio.transcription_glossary import (  # noqa: E402
@@ -284,5 +286,5 @@ def test_load_aliases_tolerates_bare_list_and_bad_files(tmp_path):
 
 def test_backslash_in_replacement_stays_literal():
     # A saved rule with a backslash must not be parsed as a re.sub template.
-    rules = _rules([("dev drive", r"C:\Dev\n")])
-    assert apply_rules("open the dev drive now", rules) == r"open the C:\Dev\n now"
+    rules = _rules([("dev drive", r"C:\Demo\n")])
+    assert apply_rules("open the dev drive now", rules) == r"open the C:\Demo\n now"

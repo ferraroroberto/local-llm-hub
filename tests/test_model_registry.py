@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from src import host_profile, model_registry
+from tests._hub_host import HUB_HOST
 
 
 def test_resolves_hostname_match(monkeypatch, write_config):
@@ -201,11 +202,11 @@ def test_resolve_by_alias(monkeypatch, write_config):
 
 
 def test_gemma_per_host_filtering(monkeypatch, write_config):
-    """Both gemma4 rows must show on tower and stay hidden on mac-mini-m4."""
+    """Both gemma4 rows must show on the hub PC and stay hidden on mac-mini-m4."""
     write_config({
         "hub": {"port": 8000},
         "hosts": {
-            "tower":     {"platform": "win32", "default": True, "enabled": ["qwen", "glm", "gemma4_e4b", "gemma4_26b"]},
+            HUB_HOST:     {"platform": "win32", "default": True, "enabled": ["qwen", "glm", "gemma4_e4b", "gemma4_26b"]},
             "mac-mini-m4": {"platform": "darwin", "enabled": ["qwen"]},
         },
         "models": {
@@ -216,7 +217,7 @@ def test_gemma_per_host_filtering(monkeypatch, write_config):
         },
     })
 
-    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "tower")
+    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", HUB_HOST)
     names_pc = {m.display_name for m in model_registry.enabled_models()}
     assert {"qwen3.5-9b", "glm-4.5-air", "gemma4-e4b-it", "gemma4-26b-a4b-it"} <= names_pc
     assert model_registry.resolve("gemma4-e4b-it").port == 8086
@@ -231,11 +232,11 @@ def test_gemma_per_host_filtering(monkeypatch, write_config):
 
 
 def test_whisper_entry(monkeypatch, write_config):
-    """Whisper is a distinct backend; runs on 8090, surfaces on tower only."""
+    """Whisper is a distinct backend; runs on 8090, surfaces on the hub PC only."""
     write_config({
         "hub": {"port": 8000},
         "hosts": {
-            "tower":     {"platform": "win32", "default": True, "enabled": ["qwen", "whisper"]},
+            HUB_HOST:     {"platform": "win32", "default": True, "enabled": ["qwen", "whisper"]},
             "mac-mini-m4": {"platform": "darwin", "enabled": ["qwen"]},
         },
         "models": {
@@ -253,7 +254,7 @@ def test_whisper_entry(monkeypatch, write_config):
         },
     })
 
-    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "tower")
+    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", HUB_HOST)
     m = model_registry.resolve("whisper-large-v3-turbo")
     assert m is not None
     assert m.id == "whisper"
@@ -274,7 +275,7 @@ def test_whisper_translate_lazy_entry(monkeypatch, write_config):
     write_config({
         "hub": {"port": 8000},
         "hosts": {
-            "tower": {"platform": "win32", "default": True,
+            HUB_HOST: {"platform": "win32", "default": True,
                         "enabled": ["whisper", "whisper_translate"]},
         },
         "models": {
@@ -299,7 +300,7 @@ def test_whisper_translate_lazy_entry(monkeypatch, write_config):
             },
         },
     })
-    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "tower")
+    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
     # Both whisper rows surface side-by-side on the same host.
     ids = {m.id for m in model_registry.enabled_models()}
@@ -327,7 +328,7 @@ def test_tts_entry(monkeypatch, write_config):
     write_config({
         "hub": {"port": 8000},
         "hosts": {
-            "tower":     {"platform": "win32", "default": True,
+            HUB_HOST:     {"platform": "win32", "default": True,
                             "enabled": ["piper", "chatterbox", "orpheus", "kokoro"]},
             "mac-mini-m4": {"platform": "darwin", "default": True, "enabled": ["qwen"]},
         },
@@ -374,7 +375,7 @@ def test_tts_entry(monkeypatch, write_config):
             },
         },
     })
-    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "tower")
+    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
     ids = {m.id for m in model_registry.enabled_models()}
     assert {"piper", "chatterbox", "orpheus", "kokoro"} <= ids

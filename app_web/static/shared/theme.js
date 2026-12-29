@@ -4,7 +4,7 @@
  * (a stored light/dark, else prefers-color-scheme). This module owns the
  * sun/moon toggle in every pane header (an explicit light or dark) and the
  * Settings › Display › Theme row (System removes the stored choice, so the
- * page follows the device again). Same mechanism as home-automation and
+ * page follows the device again). Same mechanism as the home app and
  * app-launcher.
  */
 

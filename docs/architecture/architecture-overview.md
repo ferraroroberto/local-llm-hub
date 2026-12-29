@@ -36,7 +36,7 @@ audio clients  ──►  tts shim       127.0.0.1:8092   (chatterbox, text→sp
                            POST via the hub proxy for observability, or direct to the port — on the
                            host that owns the backend — to skip it)
 
-STT is NOT provisioned on this box in the normal case — the tower is only
+STT is NOT provisioned on this box in the normal case — the hub PC is only
 whisper's degraded `cpu: true` last rung. Callers still POST to this hub's
 :8000 and it proxies to whichever host owns each row; weights, builds, and
 `enabled:` rows belong on the owning machine, not here:
@@ -53,7 +53,7 @@ current ownership for every row is `config/models.yaml` alone.
 Which machine owns which row is [`config/models.yaml`](../../config/models.yaml)'s
 answer alone — the block above sketches request flow, not topology.
 [multi-host.md](../operations/multi-host.md) walks the current
-tower / mac-mini-m4 / gaming split.
+the hub PC / mac-mini-m4 / gaming split.
 
 See [architecture.mmd](../architecture.mmd) for the full component
 diagram (the one structural map under a same-PR upkeep contract),

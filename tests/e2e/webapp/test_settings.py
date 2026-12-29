@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 
 from src import password
+from tests._hub_host import HUB_HOST
 from tests.e2e._flow import PHONE, fresh_page, fulfil_json
 from tests.e2e._models_rows import gemma_row
 from tests.e2e._surface import surface
@@ -308,8 +309,8 @@ def _a_switch_marks_a_machine_dormant(page, admin_url, mark):
 
 def _about_carries_the_models_config_version(page, admin_url, mark):
     body = {"models": [gemma_row()], "config": {
-        "sha": "abc1234", "write_enabled": True, "write_host": "tower",
-        "fleet_hosts": [{"id": "tower", "vram_mb": 16384}]}}
+        "sha": "abc1234", "write_enabled": True, "write_host": HUB_HOST,
+        "fleet_hosts": [{"id": HUB_HOST, "vram_mb": 16384}]}}
     page.add_init_script("localStorage.setItem('llmhub.models.activeOnly', 'false');")
     page.route("**/admin/api/models**", lambda route: fulfil_json(route, body))
     page.goto(admin_url, wait_until="load")

@@ -17,7 +17,7 @@ def test_a_win32_interpreter_is_labelled_from_backslash_paths(tmp_path):
     root = tmp_path / "fake-repo"
     (root / ".git").mkdir(parents=True)
     proc = SimpleNamespace(cwd=lambda: str(root),
-                           cmdline=lambda: [r"C:\py\pythonw.exe", r"C:\work\fake-repo\tray\tray.py"])
+                           cmdline=lambda: [r"C:\py\pythonw.exe", r"C:\sample\fake-repo\tray\tray.py"])
 
     assert port_label.process_label(7, "pythonw.exe", lambda _pid: proc) == "fake-repo: tray.py"
 

@@ -14,7 +14,9 @@ import re
 import sqlite3
 from pathlib import Path
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 import pytest
 from fastapi.testclient import TestClient

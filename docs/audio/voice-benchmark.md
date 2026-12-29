@@ -1,8 +1,8 @@
 # Voice-model benchmark across the fleet (STT + TTS placement)
 
 Consolidated speech-to-text and text-to-speech numbers across the three-machine
-fleet (tower / mac-mini-m4 / gaming), taken to decide **where each voice model
-should live** so the tower's GPU can be reserved for the agentic lanes
+fleet (the hub PC / mac-mini-m4 / gaming), taken to decide **where each voice model
+should live** so the hub PC's GPU can be reserved for the agentic lanes
 (`agentic_heavy` / `agentic_light`). Measured on 2026-07-22. Supersedes
 the scattered numbers in `docs/audio/parakeet-asr-evaluation.md` (STT accuracy detail
 there is still the reference) and prior ad-hoc session measurements.
@@ -49,13 +49,13 @@ under the voice-transcriber repo's `archive\2026\06\21\`: `15-49-47-2db373ed`
 
 | Backend | Host (GPU) | RTFx overall | RTFx range | WER | Notes |
 | --- | --- | --- | --- | --- | --- |
-| whisper-large-v3-turbo (boosted) | **tower** — RTX, CUDA | **40×** | 21–56× | ~3.6% † | daily-driver dictation default |
-| whisper-large-v3-turbo | **gaming** — GTX 1070, CUDA `sm_61` | **19.3×** | 6.5–24× | 1.9% | ~2× slower than tower; identical model → identical accuracy; **stable through the full run** |
+| whisper-large-v3-turbo (boosted) | **the hub PC** — RTX, CUDA | **40×** | 21–56× | ~3.6% † | daily-driver dictation default |
+| whisper-large-v3-turbo | **gaming** — GTX 1070, CUDA `sm_61` | **19.3×** | 6.5–24× | 1.9% | ~2× slower than the hub PC; identical model → identical accuracy; **stable through the full run** |
 | parakeet-tdt-0.6b-v3 | **mac** — Apple Neural Engine | **65.8×** | 11.7–113× | ~22% ‡ | **fastest STT by far** — sub-second even on the 108 s clip; higher/variable WER on this domain and still **drops the "Claude Code" wake phrase**; see `parakeet-asr-evaluation.md`. The backend was wedged on arrival (a real bug, **fixed in this work** — see finding 3); numbers are post-fix |
 
-† Tower's mean WER as-measured was skewed by one 6 s profane clip that
+† The hub PC's mean WER as-measured was skewed by one 6 s profane clip that
 whisper collapsed to "Okay." (a short-clip hallucination; gaming happened to
-match the reference on the same clip). Excluding that degenerate clip, tower and
+match the reference on the same clip). Excluding that degenerate clip, the hub PC and
 gaming both land ~2–4 % — they run the same `ggml-large-v3-turbo` weights, so
 accuracy is equivalent and the only real axis is speed.
 
@@ -67,7 +67,7 @@ was root-caused and fixed as part of this work — see finding 3; the numbers ar
 from the fixed backend.
 
 **Read:** gaming hosts the whisper family perfectly well for accuracy — same
-model, ~2 % WER — at ~half the tower throughput. Even so, 19× real time means a
+model, ~2 % WER — at ~half the hub PC throughput. Even so, 19× real time means a
 30 s dictation clip transcribes in ~1.5 s, imperceptible for human-in-the-loop
 use. The GTX 1070 is the bottleneck only for latency-critical batch, which this
 workload is not.
@@ -78,14 +78,14 @@ Median synth wall-clock for a short (15-char) and long (96-char) sentence:
 
 | Backend | Host | short | long | RT factor | GPU? | Notes |
 | --- | --- | --- | --- | --- | --- |
-| **piper** | tower | **0.34 s** | **0.56 s** | 4–11× RT | **CPU** | fastest by far; **zero GPU cost** |
-| orpheus | tower | 1.56 s | 4.38 s | 1.3–1.5× RT | GPU | expressive; faster than real time |
+| **piper** | the hub PC | **0.34 s** | **0.56 s** | 4–11× RT | **CPU** | fastest by far; **zero GPU cost** |
+| orpheus | the hub PC | 1.56 s | 4.38 s | 1.3–1.5× RT | GPU | expressive; faster than real time |
 | orpheus | gaming | 3.88 s | 12.58 s | 0.46–0.54× RT | GPU | **slower than real time** on the GTX 1070 |
-| kokoro | tower | 2.18 s | 6.40 s | 0.6–1.0× RT | GPU (ONNX) | slow — the Windows ONNX path, as the config note warns |
+| kokoro | the hub PC | 2.18 s | 6.40 s | 0.6–1.0× RT | GPU (ONNX) | slow — the Windows ONNX path, as the config note warns |
 
-**Read:** the decisive fact is that **piper is CPU** — it costs the tower *no*
+**Read:** the decisive fact is that **piper is CPU** — it costs the hub PC *no*
 GPU and is 3–10× faster than every GPU option, so the premise "move TTS off the
-tower to free the GPU" only applies to the GPU engines (orpheus / kokoro /
+the hub PC to free the GPU" only applies to the GPU engines (orpheus / kokoro /
 chatterbox), not piper. Orpheus on the GTX 1070 runs at ~0.5× real time
 (a 7 s utterance takes ~12.6 s), acceptable for on-demand expressive speech but
 not for anything interactive.
@@ -93,17 +93,17 @@ not for anything interactive.
 ## Findings / caveats
 
 1. **Gaming stability — cautiously positive, not yet proven.** An earlier
-   gaming run was interrupted by a full reboot; that reboot was the **life-os
+   gaming run was interrupted by a full reboot; that reboot was the **Life OS
    agent** deliberately rebooting the box to apply an `nvidia-drm.modeset=0`
    GRUB fix for the PC freezes (Server mode), **not** an inference-load crash —
    so no "whisper crashed gaming" conclusion is drawn. After that fix the box
    ran a full whisper STT matrix **and** an orpheus TTS run without crashing
    (uptime climbed monotonically). Encouraging, but not multi-day proof. Note
-   whisper-turbo **cannot** fall back to the tower's GPU in the interim —
+   whisper-turbo **cannot** fall back to the hub PC's GPU in the interim —
    agentic fills the 16 GB card — so its reliability during the migration rests
-   on gaming's uptime plus the dynamic fallback chain (a CPU-whisper on the tower
-   costs no VRAM), not on keeping a GPU copy warm on the tower.
-2. **The pruned CUDA toolkit did not break inference.** The life-os agent
+   on gaming's uptime plus the dynamic fallback chain (a CPU-whisper on the hub PC
+   costs no VRAM), not on keeping a GPU copy warm on the hub PC.
+2. **The pruned CUDA toolkit did not break inference.** The Life OS agent
    removed `nvidia-cuda-toolkit` + nsight (~4 GB, build-time only) while
    `apt-mark manual`-protecting the runtime libs (`libcudart12` / `libcublas12`
    / `libcublaslt12`) the pre-built `llama-server` / `whisper-server` link
@@ -130,7 +130,7 @@ not for anything interactive.
 
 ```bash
 # STT — same clip set, any host
-.venv/Scripts/python.exe scripts/bench/bench_voice.py stt --base-url http://127.0.0.1:8000  --model whisper  --clips-dir .scratch/voice-bench --json .scratch/stt-tower.json
+.venv/Scripts/python.exe scripts/bench/bench_voice.py stt --base-url http://127.0.0.1:8000  --model whisper  --clips-dir .scratch/voice-bench --json .scratch/stt-hub-pc.json
 .venv/Scripts/python.exe scripts/bench/bench_voice.py stt --base-url http://<gaming address>:8000 --model whisper  --clips-dir .scratch/voice-bench --json .scratch/stt-gaming.json
 .venv/Scripts/python.exe scripts/bench/bench_voice.py stt --base-url http://<mac-mini-m4 address>:8000 --model parakeet --clips-dir .scratch/voice-bench
 

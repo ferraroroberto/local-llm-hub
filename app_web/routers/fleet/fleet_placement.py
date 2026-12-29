@@ -14,7 +14,7 @@ reconcile trigger; changing *what runs where* is a ``models.yaml`` edit
   * ``POST  /api/fleet-placement/reconcile`` → run one additive convergence pass
     on demand (the loop already does this on boot + every few minutes).
 
-Local to the tower (the control node) in practice, but harmless anywhere —
+Local to the hub PC (the control node) in practice, but harmless anywhere —
 every hub derives the same placement from the same synced registry.
 """
 
@@ -102,7 +102,7 @@ def _capacity(
     (live) model ids — a model can be either without the other, and both draw
     VRAM. Rows resident on **CPU on this host** (``devices`` — piper, ``-ng``
     whisper rows, a chain's degraded ``cpu: true`` tier) are excluded: they
-    hold no GPU VRAM, so counting them faked an overcommit on the tower. The result is **advisory**: ``capacity_warning`` is True only when
+    hold no GPU VRAM, so counting them faked an overcommit on the hub PC. The result is **advisory**: ``capacity_warning`` is True only when
     the host declares a ``vram_mb`` ceiling AND the estimate exceeds it. A
     host with no ceiling (Apple-silicon unified memory, managed-only boxes)
     never warns — ``vram_mb`` is None and the sum is reported for context only.

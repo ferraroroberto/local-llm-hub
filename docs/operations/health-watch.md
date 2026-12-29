@@ -65,7 +65,7 @@ The two port rows are this slow sample's backstop. While the port watch has a fr
 
 A process in `reboot_only_processes` (`System`, `csrss.exe`, …) cannot be restarted on its own, so its fix is a reboot.
 
-The defaults are calibrated on a real case on the tower: one desktop process grew about 90,000 handles an hour to 3.9 M in about 44 hours and pushed the system total to 4.56 M, with commit and RAM fine. The watch reads that as `act` within half an hour of the growth starting (the growth rule needs four samples), and the fix it names is restarting that process, never a reboot. Closing the process brought the total back to 620 k, which is `ok`.
+The defaults are calibrated on a real case on the hub PC: one desktop process grew about 90,000 handles an hour to 3.9 M in about 44 hours and pushed the system total to 4.56 M, with commit and RAM fine. The watch reads that as `act` within half an hour of the growth starting (the growth rule needs four samples), and the fix it names is restarting that process, never a reboot. Closing the process brought the total back to 620 k, which is `ok`.
 
 ## Alerts
 
@@ -73,7 +73,7 @@ The alert is the hub log, visible in the Hub tab's live log: one warning when th
 
 ## Cost
 
-The sampler runs in a worker thread every `interval_s` (600 s), never on the event loop. On Windows the whole process table comes from one `NtQuerySystemInformation` call and the system counters from one `GetPerformanceInfo` call; psutil's per-process reads took about 8 s for about 600 processes on the tower and are not used there. Measured on the tower (about 640 processes, 800 TCP connections): **about 30 ms per sample**, plus about 70 ms once per hub start to read the dynamic port range from `netsh`. Each sample's own time is in `sample_ms`, which does not include labelling the five memory offenders afterwards, in the same worker thread. The history keeps only the top processes per metric for `history_hours`, about 150 samples.
+The sampler runs in a worker thread every `interval_s` (600 s), never on the event loop. On Windows the whole process table comes from one `NtQuerySystemInformation` call and the system counters from one `GetPerformanceInfo` call; psutil's per-process reads took about 8 s for about 600 processes on the hub PC and are not used there. Measured on the hub PC (about 640 processes, 800 TCP connections): **about 30 ms per sample**, plus about 70 ms once per hub start to read the dynamic port range from `netsh`. Each sample's own time is in `sample_ms`, which does not include labelling the five memory offenders afterwards, in the same worker thread. The history keeps only the top processes per metric for `history_hours`, about 150 samples.
 
 ## Configuration
 
@@ -186,7 +186,7 @@ A sample whose TIME_WAIT reaches `wave_time_wait` (1,500; about 400 at rest) als
 
 ### Cost
 
-Measured on the tower (about 760 TCP and 160 UDP endpoints): a port sample is one `psutil.net_connections` call per protocol, **about 5 ms of CPU** every 30 s; the event-log read is **about 75 ms** of wall time for a 24-hour window, once a minute. Each sample's own cost is in `sample_ms` and `cpu_ms`. A window tally reads the same two tables: **about 10 ms median, 13 ms p95** of wall time (92 processes holding endpoints), roughly 1 % of one core at the armed 1 s interval and a tenth of that at the idle 10 s, in its own thread.
+Measured on the hub PC (about 760 TCP and 160 UDP endpoints): a port sample is one `psutil.net_connections` call per protocol, **about 5 ms of CPU** every 30 s; the event-log read is **about 75 ms** of wall time for a 24-hour window, once a minute. Each sample's own cost is in `sample_ms` and `cpu_ms`. A window tally reads the same two tables: **about 10 ms median, 13 ms p95** of wall time (92 processes holding endpoints), roughly 1 % of one core at the armed 1 s interval and a tenth of that at the idle 10 s, in its own thread.
 
 ### Configuration
 
@@ -194,7 +194,7 @@ The `ports` section of `config/health_watch.json`, re-read every tick. Every thr
 
 ## Resource watch: RAM, free space and disk latency
 
-A second, faster watch answers a plainer question: **is this machine out of RAM or disk space, or is a disk stalling?** It samples every minute, keeps 14 days of history, sends a Telegram line when a condition is sustained, and counts stall episodes per drive for a weekly summary. The slow disk is the reason it exists: the tower's `E:` is an SMR hard disk holding the whole fleet, and a stall of about 1.7 s per read with a deep queue hangs jobs while the NVMe sits idle. The weekly count of those stalls is the measurement behind the decision to move the fleet's working tree onto the NVMe.
+A second, faster watch answers a plainer question: **is this machine out of RAM or disk space, or is a disk stalling?** It samples every minute, keeps 14 days of history, sends a Telegram line when a condition is sustained, and counts stall episodes per drive for a weekly summary. The slow disk is the reason it exists: the hub PC's `E:` is an SMR hard disk holding the whole fleet, and a stall of about 1.7 s per read with a deep queue hangs jobs while the NVMe sits idle. The weekly count of those stalls is the measurement behind the decision to move the fleet's working tree onto the NVMe.
 
 ### What it reads
 

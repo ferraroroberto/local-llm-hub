@@ -18,7 +18,9 @@ from __future__ import annotations
 
 import os
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 import logging
 from types import SimpleNamespace
@@ -129,7 +131,7 @@ def test_admin_malformed_config_refuses_non_loopback_websocket(admin_client, mon
     with admin_client as client:
         with pytest.raises(WebSocketDisconnect) as excinfo:
             with client.websocket_connect(
-                "/api/machines/tower/terminal", headers=_PROXY_HEADERS
+                f"/api/machines/{HUB_HOST}/terminal", headers=_PROXY_HEADERS
             ):
                 pass
     assert excinfo.value.code == 1008

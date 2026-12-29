@@ -13,7 +13,7 @@ export const THEME_KEY = 'llmhub.theme';
  * where you left it (fleet nav contract). */
 export const TAB_KEY = 'llmhub.tab';
 /* Models tab "Active only" filter — persisted like Plugs' show-hidden
- * toggle in home-automation. */
+ * toggle in the home app. */
 export const MODELS_ACTIVE_ONLY_KEY = 'llmhub.models.activeOnly';
 // The Playground's last mode on this device: chat | image | speech | decide.
 export const PLAYGROUND_MODE_KEY = 'llmhub.playground.mode';
@@ -89,7 +89,7 @@ export const state = {
   modelsSelected: null,          // { kind: 'model' | 'host', id } — sheet / wide detail
   roles: null,                   // /admin/api/roles payload, read on Models tab open
   // Models tab — config-as-code context: models.yaml HEAD sha,
-  // whether this hub may write (tower only), and the fleet host list the
+  // whether this hub may write (the hub PC only), and the fleet host list the
   // chain editor offers. Null until the first /admin/api/models fetch.
   modelsConfig: null,
 

@@ -21,6 +21,7 @@ import pytest
 import yaml
 
 from src import config_write, host_profile
+from tests._hub_host import HUB_HOST
 from tests._placement_fixture import (
     COMMITTED_CONFIG_ENV,
     PLACEMENT_FIXTURE_ROWS,
@@ -35,21 +36,21 @@ from tests._placement_fixture import (
 # the validator would refuse), idle timeouts changed and cleared, and a host
 # added to the unowned glm row.
 BAD_EDITS = {
-    "flux1_local": (["tower"], "eager", None),
-    "flux2_klein": (["tower"], "on_demand", 20),
-    "flux3_klein": (["tower"], "on_demand", 30),  # term-domain-exempt: fleet host id, not a domain
-    "qwen": (["tower"], "on_demand", 7),
-    "glm": (["tower"], "eager", None),
+    "flux1_local": ([HUB_HOST], "eager", None),
+    "flux2_klein": ([HUB_HOST], "on_demand", 20),
+    "flux3_klein": ([HUB_HOST], "on_demand", 30),  # term-domain-exempt: fleet host id, not a domain
+    "qwen": ([HUB_HOST], "on_demand", 7),
+    "glm": ([HUB_HOST], "eager", None),
     "qwen35_4b": (["mac-mini-m4"], "on_demand", 7),
     "gemma4_e4b": (["mac-mini-m4"], "eager", None),
-    "gemma4_26b": (["tower"], "eager", None),
-    "whisper": (["tower", "mac-mini-m4", {"id": "gaming", "cpu": True}], "eager", None),
-    "whisper_translate": (["tower"], "on_demand", 7),
-    "whisper_vanilla": (["tower"], "eager", None),
-    "parakeet": (["tower", "mac-mini-m4"], "on_demand", 7),
+    "gemma4_26b": ([HUB_HOST], "eager", None),
+    "whisper": ([HUB_HOST, "mac-mini-m4", {"id": "gaming", "cpu": True}], "eager", None),
+    "whisper_translate": ([HUB_HOST], "on_demand", 7),
+    "whisper_vanilla": ([HUB_HOST], "eager", None),
+    "parakeet": ([HUB_HOST, "mac-mini-m4"], "on_demand", 7),
     "chatterbox": (["mac-mini-m4"], "eager", None),
     "piper": (["mac-mini-m4"], "on_demand", 7),
-    "orpheus": (["gaming", "tower"], "on_demand", 7),
+    "orpheus": (["gaming", HUB_HOST], "on_demand", 7),
     "kokoro": (["mac-mini-m4"], "on_demand", 45),
 }
 

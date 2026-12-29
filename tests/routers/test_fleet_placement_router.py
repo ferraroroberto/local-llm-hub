@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import os
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -95,7 +97,7 @@ def test_get_lists_every_fleet_host_with_manageability(monkeypatch):
     hosts = {h["id"]: h for h in body["hosts"]}
 
     # Full inventory — nothing dropped.
-    assert {"tower", "mac-mini-m4", "gaming", "openclaw"} <= set(hosts)
+    assert {HUB_HOST, "mac-mini-m4", "gaming", "openclaw"} <= set(hosts)
     # Managed-only satellite: reachable by TCP, but no hub / nothing to place.
     assert hosts["openclaw"]["runs_hub"] is False
     assert hosts["openclaw"]["eligible"] == []
@@ -108,7 +110,7 @@ def test_get_lists_every_fleet_host_with_manageability(monkeypatch):
     assert hosts["gaming"]["reachable"] is True   # powered on (TCP liveness)
     # Manageable hosts still carry their launchable models.
     assert hosts["mac-mini-m4"]["runs_hub"] is True
-    assert hosts["tower"]["local"] is True
+    assert hosts[HUB_HOST]["local"] is True
 
 
 def test_get_returns_registry_derived_placement(monkeypatch):
@@ -125,9 +127,9 @@ def test_get_returns_registry_derived_placement(monkeypatch):
     body = r.json()
     assert body["placement"] == FIXTURE_DESIRED_PLACEMENT
     hosts = {h["id"]: h for h in body["hosts"]}
-    assert hosts["tower"]["local"] is True
-    assert hosts["tower"]["running"] == ["piper"]
-    assert hosts["tower"]["placed"] == FIXTURE_DESIRED_PLACEMENT["tower"]
+    assert hosts[HUB_HOST]["local"] is True
+    assert hosts[HUB_HOST]["running"] == ["piper"]
+    assert hosts[HUB_HOST]["placed"] == FIXTURE_DESIRED_PLACEMENT[HUB_HOST]
     assert hosts["mac-mini-m4"]["reachable"] is True
     assert hosts["mac-mini-m4"]["placed"] == FIXTURE_DESIRED_PLACEMENT["mac-mini-m4"]
     # eligible carries display names for the grid to render
@@ -177,7 +179,7 @@ def test_patch_is_gone(monkeypatch):
     surface must not exist any more (405 Method Not Allowed)."""
     _stub_status(monkeypatch)
     client = TestClient(server_mod.app)
-    r = client.patch("/admin/api/fleet-placement", json={"tower": ["piper"]})
+    r = client.patch("/admin/api/fleet-placement", json={HUB_HOST: ["piper"]})
     assert r.status_code == 405
 
 
@@ -264,8 +266,8 @@ def test_eligible_entries_mark_cpu_models(monkeypatch):
     assert gaming["whisper"]["device"] is None
     assert gaming["orpheus"]["device"] is None
 
-    tower = {e["id"]: e for e in hosts["tower"]["eligible"]}
-    assert tower["piper"]["device"] == "cpu"  # tts_engine: piper hardcodes CPU
+    hub_host = {e["id"]: e for e in hosts[HUB_HOST]["eligible"]}
+    assert hub_host["piper"]["device"] == "cpu"  # tts_engine: piper hardcodes CPU
 
 
 def test_cpu_chain_tier_marks_only_the_flagged_host(monkeypatch):
@@ -273,7 +275,7 @@ def test_cpu_chain_tier_marks_only_the_flagged_host(monkeypatch):
 
     Regression guard: the hint used to be a single ``{model_id: "cpu"}`` dict
     built from ``all_models()``, whose args carry the active host's CPU-offload
-    rewrite baked in — so flagging tower as whisper's degraded last resort
+    rewrite baked in — so flagging the hub PC as whisper's degraded last resort
     labelled whisper "cpu" on gaming and mac-mini-m4 too, i.e. the grid claimed
     the GPU-preferred members ran it on CPU.
     """
@@ -286,8 +288,8 @@ def test_cpu_chain_tier_marks_only_the_flagged_host(monkeypatch):
         entry = {e["id"]: e for e in hosts[host_id]["eligible"]}.get(model_id)
         return entry["device"] if entry else None
 
-    # whisper's pinned chain is [gaming, mac-mini-m4, {id: tower, cpu: true}]
-    assert device("tower", "whisper") == "cpu"          # the flagged degraded tier
+    # whisper's pinned chain is [gaming, mac-mini-m4, {id: the hub PC, cpu: true}]
+    assert device(HUB_HOST, "whisper") == "cpu"          # the flagged degraded tier
     assert device("gaming", "whisper") is None          # GPU-preferred member
     assert device("mac-mini-m4", "whisper") is None     # GPU-preferred member
 
@@ -298,9 +300,9 @@ def test_cpu_chain_tier_marks_only_the_flagged_host(monkeypatch):
 
 def test_capacity_excludes_cpu_resident_rows(monkeypatch):
     """CPU-resident rows must not count against the GPU ceiling (#431): piper
-    (always-CPU engine) and whisper (tower is its degraded ``cpu: true`` chain
-    tier) contribute nothing to the tower's sum even while running — the fix
-    for the false "Over VRAM capacity ~19 GB / 16 GB" on the tower. The same
+    (always-CPU engine) and whisper (the hub PC is its degraded ``cpu: true`` chain
+    tier) contribute nothing to the hub PC's sum even while running — the fix
+    for the false "Over VRAM capacity ~19 GB / 16 GB" on the hub PC. The same
     rows still count on hosts where they are GPU-resident (whisper on gaming)."""
     monkeypatch.setattr(
         bp, "running_backends", lambda: {"piper": object(), "whisper": object()}
@@ -323,9 +325,9 @@ def test_capacity_excludes_cpu_resident_rows(monkeypatch):
     client = TestClient(server_mod.app)
     hosts = {h["id"]: h for h in client.get("/admin/api/fleet-placement").json()["hosts"]}
 
-    t = hosts["tower"]
+    t = hosts[HUB_HOST]
     # Considered set: placed [qwen35_4b, piper, orpheus] ∪ running [piper,
-    # whisper] — piper + whisper are CPU on the tower, so only the GPU rows sum.
+    # whisper] — piper + whisper are CPU on the hub PC, so only the GPU rows sum.
     assert t["est_vram_mb"] == 2100 + 2200
     assert t["capacity_warning"] is False
     # CPU residency is per host: whisper still counts on GPU-preferred gaming.
@@ -334,12 +336,12 @@ def test_capacity_excludes_cpu_resident_rows(monkeypatch):
 
 def test_ram_mb_surfaces_where_documented(monkeypatch):
     """``ram_mb`` (display-only, #431) rides each host row where machines.md
-    documents the fact — tower 128 GB, mac 16 GB unified (#434), gaming
+    documents the fact — the hub PC 128 GB, mac 16 GB unified (#434), gaming
     16 GB — and is None elsewhere."""
     _stub_status(monkeypatch)
     client = TestClient(server_mod.app)
     hosts = {h["id"]: h for h in client.get("/admin/api/fleet-placement").json()["hosts"]}
-    assert hosts["tower"]["ram_mb"] == 131072
+    assert hosts[HUB_HOST]["ram_mb"] == 131072
     assert hosts["gaming"]["ram_mb"] == 16384
     assert hosts["mac-mini-m4"]["ram_mb"] == 16384
     assert hosts["openclaw"]["ram_mb"] is None
@@ -361,7 +363,7 @@ def test_live_ram_block_rides_reachable_ssh_peers(monkeypatch, config_with_examp
     hosts = {h["id"]: h for h in client.get("/admin/api/fleet-placement").json()["hosts"]}
 
     # Local host: psutil snapshot — live values, assert shape not numbers.
-    assert set(hosts["tower"]["ram"]) == {"used_gb", "total_gb", "percent"}
+    assert set(hosts[HUB_HOST]["ram"]) == {"used_gb", "total_gb", "percent"}
     # Reachable SSH peer: the collected block, verbatim.
     assert hosts["mac-mini-m4"]["ram"] == {
         "used_gb": 5.2, "total_gb": 15.6, "percent": 33.3,
@@ -402,7 +404,7 @@ def test_live_gpu_block_rides_local_and_ssh_peers(monkeypatch, config_with_examp
     client = TestClient(server_mod.app)
     hosts = {h["id"]: h for h in client.get("/admin/api/fleet-placement").json()["hosts"]}
     # Local host: the nvidia-smi snapshot, reduced to {used_mb, total_mb}.
-    assert hosts["tower"]["gpu"] == {"used_mb": 3100.0, "total_mb": 16384.0}
+    assert hosts[HUB_HOST]["gpu"] == {"used_mb": 3100.0, "total_mb": 16384.0}
     # Reachable SSH peer: the collected block's first GPU, same reduction.
     assert hosts["mac-mini-m4"]["gpu"] == {"used_mb": 1900.0, "total_mb": 8192.0}
 
@@ -417,7 +419,7 @@ def test_live_gpu_none_without_probe(monkeypatch):
 
     client = TestClient(server_mod.app)
     hosts = {h["id"]: h for h in client.get("/admin/api/fleet-placement").json()["hosts"]}
-    assert hosts["tower"]["gpu"] is None
+    assert hosts[HUB_HOST]["gpu"] is None
     assert hosts["mac-mini-m4"]["gpu"] is None
     assert hosts["openclaw"]["gpu"] is None
 
@@ -433,8 +435,8 @@ def test_foreign_adopted_backend_flagged_external(monkeypatch):
 
     client = TestClient(server_mod.app)
     hosts = {h["id"]: h for h in client.get("/admin/api/fleet-placement").json()["hosts"]}
-    assert hosts["tower"]["running"] == ["whisper"]
-    assert hosts["tower"]["external"] == ["whisper"]
+    assert hosts[HUB_HOST]["running"] == ["whisper"]
+    assert hosts[HUB_HOST]["external"] == ["whisper"]
     # Peers never carry the flag — their liveness is a reachability probe.
     assert hosts["gaming"]["external"] == []
 

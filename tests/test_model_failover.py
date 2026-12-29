@@ -20,6 +20,7 @@ from src.model_failover import (
 )
 from src.process import backend_process
 from src.process.process_supervisor import OutcomeKind, ProcessOutcome
+from tests._hub_host import HUB_HOST
 
 
 @pytest.fixture(autouse=True)
@@ -41,7 +42,7 @@ def _chain_config(write_config, **overrides):
                        "enabled": ["whisper"]},
             "mac": {"platform": "darwin", "address": "10.0.0.14",
                     "enabled": ["whisper", "qwen"]},
-            "tower": {"platform": "win32", "default": True, "address": "10.0.0.13",
+            HUB_HOST: {"platform": "win32", "default": True, "address": "10.0.0.13",
                       "enabled": ["whisper", "qwen"]},
         },
         "models": {
@@ -49,7 +50,7 @@ def _chain_config(write_config, **overrides):
                 "display_name": "whisper-large-v3-turbo",
                 "backend": "whisper", "engine": "whisper-server", "port": 8090,
                 "model_path": "models/ggml-large-v3-turbo.bin",
-                "hosts": ["gaming", "mac", {"id": "tower", "cpu": True}],
+                "hosts": ["gaming", "mac", {"id": HUB_HOST, "cpu": True}],
                 "args": ["--threads", "4"],
             },
             "qwen": {
@@ -68,7 +69,7 @@ def _chain_config(write_config, **overrides):
 # --------------------------------------------------------------------------- #
 def test_bare_host_parses_as_one_element_chain(monkeypatch, write_config):
     _chain_config(write_config)
-    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "tower")
+    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", HUB_HOST)
     qwen = model_registry.resolve("qwen3.5-9b")
     assert qwen.host == "mac"
     assert qwen.host_chain == ["mac"]
@@ -79,9 +80,9 @@ def test_hosts_list_parses_ordered_chain_with_cpu_flag(monkeypatch, write_config
     _chain_config(write_config)
     monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "mac")
     w = model_registry.resolve("whisper-large-v3-turbo")
-    assert w.host_chain == ["gaming", "mac", "tower"]
+    assert w.host_chain == ["gaming", "mac", HUB_HOST]
     assert w.host == "gaming"          # preferred owner = chain head
-    assert w.cpu_hosts == ["tower"]
+    assert w.cpu_hosts == [HUB_HOST]
 
 
 def test_hosts_wins_over_bare_host_and_dedups(monkeypatch, write_config):
@@ -129,8 +130,8 @@ def test_cpu_offload_args_rewrites_per_engine():
 
 def test_cpu_flag_bakes_args_only_on_flagged_host(monkeypatch, write_config):
     _chain_config(write_config)
-    # tower is the cpu-flagged last resort: its whisper args gain -ng.
-    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "tower")
+    # the hub PC is the cpu-flagged last resort: its whisper args gain -ng.
+    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", HUB_HOST)
     w = model_registry.resolve("whisper-large-v3-turbo")
     assert "-ng" in w.args
     # gaming (preferred, GPU) keeps the row's args untouched.
@@ -144,12 +145,12 @@ def test_cpu_flag_bakes_args_only_on_flagged_host(monkeypatch, write_config):
 # --------------------------------------------------------------------------- #
 def test_local_models_includes_every_chain_member(monkeypatch, write_config):
     _chain_config(write_config)
-    for host_id in ("gaming", "mac", "tower"):
+    for host_id in ("gaming", "mac", HUB_HOST):
         monkeypatch.setenv("LOCAL_LLM_HUB_HOST", host_id)
         ids = {m.id for m in model_registry.local_models()}
         assert "whisper" in ids, host_id
     # qwen (bare host: mac) stays excluded off-owner — pre-#342 behavior.
-    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "tower")
+    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", HUB_HOST)
     assert "qwen" not in {m.id for m in model_registry.local_models()}
     monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "mac")
     assert "qwen" in {m.id for m in model_registry.local_models()}
@@ -157,8 +158,8 @@ def test_local_models_includes_every_chain_member(monkeypatch, write_config):
 
 def test_start_guard_allows_chain_members_and_refuses_outsiders(monkeypatch, write_config):
     _chain_config(write_config)
-    # tower is NOT in qwen's chain (bare host: mac) → refused.
-    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "tower")
+    # the hub PC is NOT in qwen's chain (bare host: mac) → refused.
+    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", HUB_HOST)
     outcome = backend_process.start("qwen")
     assert outcome.kind is OutcomeKind.NOT_OWNER
     assert "owned by host(s)" in outcome.detail and "mac" in outcome.detail
@@ -176,7 +177,7 @@ def test_start_guard_allows_chain_members_and_refuses_outsiders(monkeypatch, wri
 # --------------------------------------------------------------------------- #
 def test_single_host_model_never_consults_tracker(monkeypatch, write_config):
     _chain_config(write_config)
-    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "tower")
+    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
     def _boom(model_id):
         raise AssertionError("tracker consulted for a single-host row")
@@ -188,7 +189,7 @@ def test_single_host_model_never_consults_tracker(monkeypatch, write_config):
 
 def test_effective_owner_defaults_to_preferred_until_observed(monkeypatch, write_config):
     _chain_config(write_config)
-    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "tower")
+    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", HUB_HOST)
     w = model_registry.resolve("whisper-large-v3-turbo")
     assert model_failover.effective_owner(w) == "gaming"
 
@@ -218,7 +219,7 @@ def test_eligible_chain_drops_unenabled_and_unknown_hosts(monkeypatch, write_con
 SETTINGS = FailoverSettings(
     probe_interval_s=30, fail_after_s=90, failback_after_s=600, policy="auto"
 )
-CHAIN = ["gaming", "mac", "tower"]
+CHAIN = ["gaming", "mac", HUB_HOST]
 
 
 def _tracker(policy: str = "auto") -> OwnershipTracker:
@@ -240,22 +241,22 @@ def test_boot_pick_is_chain_head_without_observations():
 
 def test_boot_pick_skips_known_down_head():
     trk = _tracker()
-    _observe_all(trk, 0, gaming=False, mac=True, tower=True)
+    _observe_all(trk, 0, gaming=False, mac=True, **{HUB_HOST: True})
     assert trk.decide("w", CHAIN, now=0) == "mac"
 
 
 def test_owner_down_briefly_does_not_fail_over():
     trk = _tracker()
-    _observe_all(trk, 0, gaming=True, mac=True, tower=True)
+    _observe_all(trk, 0, gaming=True, mac=True, **{HUB_HOST: True})
     assert trk.decide("w", CHAIN, now=0) == "gaming"
-    _observe_all(trk, 100, gaming=False, mac=True, tower=True)
+    _observe_all(trk, 100, gaming=False, mac=True, **{HUB_HOST: True})
     # 89 s down < fail_after_s=90 → still gaming.
     assert trk.decide("w", CHAIN, now=189) == "gaming"
 
 
 def test_owner_down_past_window_fails_over_to_next_up():
     trk = _tracker()
-    _observe_all(trk, 0, gaming=True, mac=True, tower=True)
+    _observe_all(trk, 0, gaming=True, mac=True, **{HUB_HOST: True})
     trk.decide("w", CHAIN, now=0)
     _observe_all(trk, 100, gaming=False)
     assert trk.decide("w", CHAIN, now=191) == "mac"
@@ -263,24 +264,24 @@ def test_owner_down_past_window_fails_over_to_next_up():
 
 def test_failover_skips_dead_middle_candidate_to_last_resort():
     trk = _tracker()
-    _observe_all(trk, 0, gaming=True, mac=False, tower=True)
+    _observe_all(trk, 0, gaming=True, mac=False, **{HUB_HOST: True})
     trk.decide("w", CHAIN, now=0)
     _observe_all(trk, 100, gaming=False)
-    assert trk.decide("w", CHAIN, now=191) == "tower"
+    assert trk.decide("w", CHAIN, now=191) == HUB_HOST
 
 
 def test_no_candidate_up_keeps_current_owner():
     trk = _tracker()
-    _observe_all(trk, 0, gaming=True, mac=True, tower=True)
+    _observe_all(trk, 0, gaming=True, mac=True, **{HUB_HOST: True})
     trk.decide("w", CHAIN, now=0)
-    _observe_all(trk, 100, gaming=False, mac=False, tower=False)
+    _observe_all(trk, 100, gaming=False, mac=False, **{HUB_HOST: False})
     assert trk.decide("w", CHAIN, now=500) == "gaming"
 
 
 def test_failback_waits_for_stability_window():
     trk = _tracker()
     # Failed over to mac.
-    _observe_all(trk, 0, gaming=False, mac=True, tower=True)
+    _observe_all(trk, 0, gaming=False, mac=True, **{HUB_HOST: True})
     assert trk.decide("w", CHAIN, now=0) == "mac"
     # gaming returns at t=1000; at t=1500 it has been up 500 s < 600 s.
     _observe_all(trk, 1000, gaming=True)
@@ -294,7 +295,7 @@ def test_repeatedly_rebooting_host_never_reclaims_ownership():
     while failback needs 600 s of *continuous* uptime — ownership must stay
     on mac through every bounce."""
     trk = _tracker()
-    _observe_all(trk, 0, gaming=False, mac=True, tower=True)
+    _observe_all(trk, 0, gaming=False, mac=True, **{HUB_HOST: True})
     assert trk.decide("w", CHAIN, now=0) == "mac"
     t = 1000
     for _ in range(10):                      # ten reboot cycles
@@ -310,7 +311,7 @@ def test_repeatedly_rebooting_host_never_reclaims_ownership():
 
 def test_sticky_policy_never_hands_back_but_still_fails_over():
     trk = _tracker(policy=POLICY_STICKY)
-    _observe_all(trk, 0, gaming=False, mac=True, tower=True)
+    _observe_all(trk, 0, gaming=False, mac=True, **{HUB_HOST: True})
     assert trk.decide("w", CHAIN, now=0) == "mac"
     # gaming stable for hours — sticky keeps mac.
     _observe_all(trk, 100, gaming=True)
@@ -325,7 +326,7 @@ def test_flapping_owner_probe_reset_restarts_down_window():
     """A single missed probe never fails over: the down-window restarts
     whenever the owner answers again."""
     trk = _tracker()
-    _observe_all(trk, 0, gaming=True, mac=True, tower=True)
+    _observe_all(trk, 0, gaming=True, mac=True, **{HUB_HOST: True})
     trk.decide("w", CHAIN, now=0)
     _observe_all(trk, 100, gaming=False)          # missed one probe
     _observe_all(trk, 130, gaming=True)           # back
@@ -361,7 +362,7 @@ def test_pass_starts_model_locally_when_ownership_arrives(monkeypatch, write_con
     monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "mac")
     monkeypatch.setattr(backend_process, "is_running", lambda mid: False)
 
-    up = {"gaming": False, "mac": True, "tower": True}
+    up = {"gaming": False, "mac": True, HUB_HOST: True}
     started, stopped = [], []
 
     async def _probe(h):
@@ -419,7 +420,7 @@ def test_pass_never_stops_an_instance_it_did_not_start(monkeypatch, write_config
 
 def test_pass_probe_error_reads_as_down(monkeypatch, write_config):
     _chain_config(write_config)
-    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "tower")
+    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", HUB_HOST)
     monkeypatch.setattr(backend_process, "is_running", lambda mid: True)
 
     async def _probe(h):
@@ -428,8 +429,8 @@ def test_pass_probe_error_reads_as_down(monkeypatch, write_config):
         return h != "mac"
 
     res = _run_pass(now=0, probe=_probe)
-    # gaming (error→down) and mac (down) both skipped → tower owns.
-    assert res["whisper"]["owner"] == "tower"
+    # gaming (error→down) and mac (down) both skipped → the hub PC owns.
+    assert res["whisper"]["owner"] == HUB_HOST
 
 
 # --------------------------------------------------------------------------- #
@@ -473,7 +474,7 @@ def test_ensure_running_local_skips_on_demand_models(monkeypatch):
     monkeypatch.setattr(backend_process, "start", _boom)
 
     m = Model(id="orpheus_od", display_name="orpheus-od", backend="tts",
-              port=8093, hosts=["tower", "gaming"], host="tower",
+              port=8093, hosts=[HUB_HOST, "gaming"], host=HUB_HOST,
               startup="on_demand", idle_unload_minutes=30)
     result = asyncio.run(model_failover._ensure_running_local(m, None))
     assert result is None
@@ -496,7 +497,7 @@ def test_ensure_running_local_owns_only_a_started_spawn(monkeypatch, outcome, ow
     monkeypatch.setattr(backend_process, "start", lambda mid: outcome)
 
     m = Model(id="whisper", display_name="whisper", backend="openai",
-              port=8090, hosts=["tower", "gaming"], host="tower")
+              port=8090, hosts=[HUB_HOST, "gaming"], host=HUB_HOST)
     result = asyncio.run(model_failover._ensure_running_local(m, None))
     assert result == {"started": outcome.ok, "detail": outcome.detail}
     assert ("whisper" in model_failover._ENGINE_STARTED) is owned
@@ -514,10 +515,10 @@ def _simulate_hub_restart():
     importlib.reload(model_failover)
 
 
-def _tower_fallback_world(monkeypatch, write_config, *, running_pid):
-    """Tower is the CPU last resort for whisper; returns the stop log."""
+def _hub_host_fallback_world(monkeypatch, write_config, *, running_pid):
+    """the hub PC is the CPU last resort for whisper; returns the stop log."""
     _chain_config(write_config)
-    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "tower")
+    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", HUB_HOST)
     stopped = []
     monkeypatch.setattr(backend_process, "pid", lambda mid: running_pid["pid"])
     monkeypatch.setattr(
@@ -527,27 +528,27 @@ def _tower_fallback_world(monkeypatch, write_config, *, running_pid):
     return stopped
 
 
-def _fail_over_to_tower(monkeypatch, spawned_pid):
-    """Pass at t=0: gaming and mac down, so tower owns and spawns whisper."""
+def _fail_over_to_hub_host(monkeypatch, spawned_pid):
+    """Pass at t=0: gaming and mac down, so the hub PC owns and spawns whisper."""
     monkeypatch.setattr(backend_process, "is_running", lambda mid: False)
     monkeypatch.setattr(
         backend_process, "start",
         lambda mid: ProcessOutcome(OutcomeKind.STARTED, f"started (pid={spawned_pid})", spawned_pid),
     )
-    up = {"gaming": False, "mac": False, "tower": True}
+    up = {"gaming": False, "mac": False, HUB_HOST: True}
 
     async def _probe(h):
         return up[h]
 
     res = _run_pass(now=0, probe=_probe, tracker=OwnershipTracker())
-    assert res["whisper"]["owner"] == "tower"
+    assert res["whisper"]["owner"] == HUB_HOST
     assert res["whisper"]["action"]["started"] is True
     monkeypatch.setattr(backend_process, "is_running", lambda mid: True)
 
 
 def _gaming_returns_after_restart():
     """First pass of the respawned hub (fresh tracker, t=1000): gaming is up
-    again, so ownership leaves tower."""
+    again, so ownership leaves the hub PC."""
     async def _probe(h):
         return h != "mac"
 
@@ -558,8 +559,8 @@ def _gaming_returns_after_restart():
 
 def test_inherited_failover_copy_is_released_on_failback(monkeypatch, write_config):
     running = {"pid": 4242}
-    stopped = _tower_fallback_world(monkeypatch, write_config, running_pid=running)
-    _fail_over_to_tower(monkeypatch, spawned_pid=4242)
+    stopped = _hub_host_fallback_world(monkeypatch, write_config, running_pid=running)
+    _fail_over_to_hub_host(monkeypatch, spawned_pid=4242)
 
     _simulate_hub_restart()
 
@@ -572,8 +573,8 @@ def test_hand_started_copy_after_restart_is_never_released(monkeypatch, write_co
     # Failover's own copy (pid 4242) died while the hub was down and someone
     # started whisper by hand (pid 5555): the record names a different process.
     running = {"pid": 4242}
-    stopped = _tower_fallback_world(monkeypatch, write_config, running_pid=running)
-    _fail_over_to_tower(monkeypatch, spawned_pid=4242)
+    stopped = _hub_host_fallback_world(monkeypatch, write_config, running_pid=running)
+    _fail_over_to_hub_host(monkeypatch, spawned_pid=4242)
 
     _simulate_hub_restart()
     running["pid"] = 5555
@@ -595,7 +596,7 @@ def test_hand_started_copy_after_restart_is_never_released(monkeypatch, write_co
 
 
 def test_hand_started_copy_with_no_record_is_never_released(monkeypatch, write_config):
-    stopped = _tower_fallback_world(monkeypatch, write_config, running_pid={"pid": 777})
+    stopped = _hub_host_fallback_world(monkeypatch, write_config, running_pid={"pid": 777})
     monkeypatch.setattr(backend_process, "is_running", lambda mid: True)
 
     _simulate_hub_restart()
@@ -610,7 +611,7 @@ def test_corrupt_record_degrades_to_hand_started_with_warning(
 ):
     record = tmp_path / "failover_engine_started.json"
     record.write_text(content, encoding="utf-8")
-    stopped = _tower_fallback_world(monkeypatch, write_config, running_pid={"pid": 4242})
+    stopped = _hub_host_fallback_world(monkeypatch, write_config, running_pid={"pid": 4242})
     monkeypatch.setattr(backend_process, "is_running", lambda mid: True)
 
     _simulate_hub_restart()
@@ -625,7 +626,7 @@ def test_corrupt_record_degrades_to_hand_started_with_warning(
 def test_missing_record_degrades_to_hand_started_with_warning(
     monkeypatch, write_config, caplog
 ):
-    stopped = _tower_fallback_world(monkeypatch, write_config, running_pid={"pid": 4242})
+    stopped = _hub_host_fallback_world(monkeypatch, write_config, running_pid={"pid": 4242})
     monkeypatch.setattr(backend_process, "is_running", lambda mid: True)
 
     _simulate_hub_restart()

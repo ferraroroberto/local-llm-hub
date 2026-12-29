@@ -16,7 +16,7 @@ The session-host gates the spawned command through app-launcher's
 place rather than working around its absence.
 
 Windows-only, which is fine: the session-host is ConPTY-based and the hub
-host (tower) is Windows.
+host (the hub PC) is Windows.
 """
 
 from __future__ import annotations

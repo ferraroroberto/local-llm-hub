@@ -17,7 +17,7 @@ hub:
   # hub running as this host id may mutate this file from the admin UI (the
   # write endpoints 403 everywhere else; satellites render read-only cards
   # and converge by git pull). Unset = config writes disabled fleet-wide.
-  config_write_host: tower
+  config_write_host: tower  # term-domain-exempt: fleet host id, not a domain
 
 # System-tray launcher (`tray.bat` → `python -m tray`).
 # Drives what `tray/app.py` does on startup. All keys are optional.
@@ -36,6 +36,7 @@ tray:
 # These fields never affect model routing (resolve()/enabled_models key off
 # the *active* host only); they only describe a box for the console:
 #   display_name  human label for the card and the sheet title: capitalised
+# term-domain-exempt: fleet host id, not a domain
 #                 like a name ("Tower"), never the lowercase id (TYPE-06)
 #   role          one-line description under the name
 #   icon          Lucide glyph id (bare name; the SPA prefixes `i-`)
@@ -66,10 +67,10 @@ tray:
 # serve no models yet (empty `enabled`); gaming is a live Linux satellite,
 # no longer a dormant RDP-only node.
 hosts:
-  tower:
+  tower:  # term-domain-exempt: fleet host id, not a domain
     platform: win32
     default: true
-    display_name: Tower
+    display_name: Tower  # term-domain-exempt: fleet host id, not a domain
     role: "Windows workstation · CUDA GPU · the hub runs here"
     icon: monitor
     # RTX 5060 Ti 16 GB (docs/operations/machines.md) — the placement grid's VRAM ceiling
@@ -84,10 +85,10 @@ hosts:
     # via `launchers/run_model.bat <id>`.
     #
     # `qwen` (host: mac-mini-m4) is cross-enabled here, not owned —
-    # the cross-enable lets tower *resolve* it and proxy to the Mac's own hub instead of
+    # the cross-enable lets the hub PC *resolve* it and proxy to the Mac's own hub instead of
     # spawning it locally. install.py's local_models() filter (only rows
     # this host actually owns) keeps this from triggering a download/port
-    # check for a model tower will never run itself.
+    # check for a model the hub PC will never run itself.
     enabled: [qwen35_4b, qwen35_4b_nothink, gemma4_e4b, gemma4_26b, whisper, whisper_translate, whisper_vanilla, piper, chatterbox, orpheus, kokoro, qwen, parakeet, flux1_local, flux2_klein, flux3_klein]
 
   mac-mini-m4:
@@ -103,8 +104,9 @@ hosts:
     # fleet summary: doubles as the unified-memory ceiling shown
     # against the GPU estimate, never a warning input.
     ram_mb: 16384
+    # term-domain-exempt: fleet host id, not a domain
     # Same cross-enable pattern as tower's list above, reversed: every
-    # tower-owned model is listed here too so the Mac's hub can resolve
+    # hub-PC-owned model is listed here too so the Mac's hub can resolve
     # and proxy to it — genuinely bidirectional, not Windows-only.
     enabled: [qwen, parakeet, qwen35_4b, qwen35_4b_nothink, gemma4_e4b, gemma4_26b, whisper, whisper_translate, whisper_vanilla, piper, chatterbox, orpheus, kokoro]
 
@@ -124,9 +126,11 @@ hosts:
     platform: linux
     # Ryzen 9 5900X gaming PC, brought online as a live Linux inference
     # satellite — reinstalled from the old dormant Windows node that
+    # term-domain-exempt: fleet host id, not a domain
     # used to hold the fleet `tower` id (that id is now the hub box).
     # It has SSH + passwordless sudo, so it gets reboot/shutdown/terminal like
     # the other peers, and Tailscale is installed and live. This satellite is
+    # term-domain-exempt: fleet host id, not a domain
     # its own tailnet node -- it does NOT share the hub box's (id `tower`)
     # magic-DNS name. RDP targets xrdp on the LAN IP. Real addressing for all
     # of these lives in the gitignored config/machines.local.yaml.
@@ -137,8 +141,8 @@ hosts:
     role: "Ryzen 9 5900X · Ubuntu · 8 GB VRAM · SSH + passwordless sudo · STT/TTS offload satellite"
     icon: monitor
     # Owns the whisper STT trio: whisper + whisper_translate +
-    # whisper_vanilla moved here from the tower to free its VRAM for the
-    # agentic lanes. Orpheus moved BACK to tower (the 1070 renders it
+    # whisper_vanilla moved here from the hub PC to free its VRAM for the
+    # agentic lanes. Orpheus moved BACK to the hub PC (the 1070 renders it
     # at 0.71x real-time — unusable for streamed playback); gaming stays in
     # its chain as the degraded fallback, so it keeps orpheus in `enabled`
     # and pre-stages the weights. A non-empty list also makes this host
@@ -169,7 +173,7 @@ hosts:
 # `enabled:` AND pre-stage its weights (`python -m src.install --fix` there).
 # Example:
 #   whisper:
-#     hosts: [gaming, mac-mini-m4, {id: tower, cpu: true}]
+#     hosts: [gaming, mac-mini-m4, {id: tower, cpu: true}]  # term-domain-exempt: fleet host id, not a domain
 #
 # The optional top-level `failover:` block tunes the engine (defaults shown):
 #   failover:
@@ -333,7 +337,7 @@ models:
     display_name: flux1-dev
     backend: comfyui
     engine: comfyui-server
-    host: tower  # the only host with a CUDA GPU big enough
+    host: tower  # the only host with a CUDA GPU big enough  # term-domain-exempt: fleet host id, not a domain
     image_gen: true
     aliases: ["flux1_local", "flux"]
     # ComfyUI's own conventional port, deliberately outside the 808x/809x
@@ -348,7 +352,7 @@ models:
     # which is where generated images land.
     startup: on_demand
     idle_unload_minutes: 15
-    # MEASURED on tower 2026-08-11, not estimated: total board usage sampled
+    # MEASURED on the hub PC 2026-08-11, not estimated: total board usage sampled
     # once per second through a 1024x1024 / 20-step run, differenced against a
     # 7014 MB baseline with this row stopped — ~4700 MB steady through
     # sampling, 5741 MB peak. Well under the fp8 checkpoint's 17.25 GB on disk
@@ -392,7 +396,7 @@ models:
     # leaves these unset.
     image_steps: 8
     image_guidance: 3.0
-    host: tower
+    host: tower  # term-domain-exempt: fleet host id, not a domain
     image_gen: true
     aliases: ["flux2_klein", "klein"]
     # Its own port, and therefore its own ComfyUI process, rather than sharing
@@ -405,7 +409,7 @@ models:
     port: 8190
     startup: on_demand
     idle_unload_minutes: 15
-    # MEASURED on tower 2026-08-11: ~9400 MB peak (10667 MB board total against
+    # MEASURED on the hub PC 2026-08-11: ~9400 MB peak (10667 MB board total against
     # a 1310 MB baseline) — 3.8 GB fp8 transformer plus the Qwen3-4B encoder.
     # ~7 s warm at 1024x1024, ~19 s from cold — the fastest local image model and
     # the Playground default. Weak at "three of X"; see docs/audio/image-generation.md.
@@ -465,7 +469,7 @@ models:
     display_name: qwen3.5-9b
     backend: openai
     engine: llama-server
-    # Owning host — cross-enabled on tower below so the Windows
+    # Owning host — cross-enabled on the hub PC below so the Windows
     # hub can resolve `model=qwen` and proxy it here instead of spawning
     # it locally (127.0.0.1 wouldn't have a qwen process on Windows).
     host: mac-mini-m4
@@ -564,6 +568,7 @@ models:
     # no-think sibling borrows. Moving an alias never moves the backend.
     aliases: ["agentic_light_think"]
     backend: openai
+    # term-domain-exempt: fleet host id, not a domain
     host: tower  # owning host — cross-enabled on mac-mini-m4 below
     engine: llama-server
     port: 8088
@@ -625,6 +630,7 @@ models:
     # break a live consumer.
     aliases: ["agentic_light", "agentic_light_nothink"]
     backend: openai
+    # term-domain-exempt: fleet host id, not a domain
     host: tower  # owning host — cross-enabled on mac-mini-m4 below
     port: 8088                       # shared with qwen35_4b (virtual alias)
     est_vram_mb: 0                   # shares qwen35_4b's process — no extra VRAM
@@ -639,6 +645,7 @@ models:
   gemma4_e4b:
     display_name: gemma4-e4b-it
     backend: openai
+    # term-domain-exempt: fleet host id, not a domain
     host: tower  # owning host — cross-enabled on mac-mini-m4 below
     engine: llama-server
     port: 8086
@@ -673,11 +680,12 @@ models:
     # this alias with the role pointer when swap-model upgrades the slot.
     aliases: ["agentic_heavy"]
     backend: openai
+    # term-domain-exempt: fleet host id, not a domain
     host: tower  # owning host — cross-enabled on mac-mini-m4 below
     engine: llama-server
     port: 8087
     # On-demand: this is the single heaviest local model (~13.4 GB)
-    # and the user rarely calls it, yet keeping it hot pinned most of tower's
+    # and the user rarely calls it, yet keeping it hot pinned most of the hub PC's
     # 16 GB and forced orpheus onto the gaming GTX 1070 (0.71x real-time,
     # compute-bound — the root cause of the voice path's crackling). The
     # first agentic_heavy request loads it (~tens of seconds from NVMe) and
@@ -686,7 +694,7 @@ models:
     idle_unload_minutes: 30
     # MoE IQ4_XS ~13.4 GB on GPU (row header), confirmed by the 2026-07-23
     # co-residency measurement ≈ 13400 MB — the single heaviest local
-    # model; only fits the 16 GB tower.
+    # model; only fits the 16 GB hub PC.
     est_vram_mb: 13400
     hf_repo: "unsloth/gemma-4-26B-A4B-it-GGUF"
     hf_pattern: "gemma-4-26B-A4B-it-UD-IQ4_XS.gguf"
@@ -720,14 +728,15 @@ models:
     display_name: whisper-large-v3-turbo
     backend: whisper
     # Preferred owner is the gaming satellite (GTX 1070, CUDA-built
-    # whisper-server) — ~9.1 RTFx there vs ~33.6 on the tower's 5060 Ti:
+    # whisper-server) — ~9.1 RTFx there vs ~33.6 on the hub PC's 5060 Ti:
     # slower, but whisper is only the transcribe role's FALLBACK (parakeet@mac
-    # is primary) and keeping it off the tower frees VRAM for the agentic lanes.
+    # is primary) and keeping it off the hub PC frees VRAM for the agentic lanes.
     #
     # First production failover chain. Chosen as the
     # pilot precisely because it is the transcribe *fallback*: a wrong failover
     # decision here degrades a backup path, it does not take fleet STT down.
     # mac-mini-m4 is the warm middle link (Metal whisper-server, GPU-class
+    # term-domain-exempt: fleet host id, not a domain
     # latency); tower is the last resort and is flagged `cpu: true` because its
     # 16 GB is already ~97% committed to the agentic lanes — a GPU whisper
     # there would fight gemma4_26b for VRAM, so the degraded-but-up CPU tier is
@@ -736,7 +745,7 @@ models:
     # Every member cross-lists whisper in its `enabled:` (required — see
     # model_failover.eligible_chain) and must pre-stage weights + a built
     # whisper-server via `python -m src.install --fix`.
-    hosts: [gaming, mac-mini-m4, {id: tower, cpu: true}]
+    hosts: [gaming, mac-mini-m4, {id: tower, cpu: true}]  # term-domain-exempt: fleet host id, not a domain
     startup: on_demand
     idle_unload_minutes: 10
     engine: whisper-server
@@ -801,10 +810,10 @@ models:
   whisper_translate:
     display_name: whisper-medium-translate
     backend: whisper
-    # Owned by the gaming satellite (moved off tower alongside
+    # Owned by the gaming satellite (moved off the hub PC alongside
     # whisper_vanilla, mirroring whisper/orpheus's move) — cross-enabled
-    # on tower + mac-mini-m4, which proxy to gaming's hub.
-    hosts: [gaming, {id: tower, cpu: true}]
+    # on the hub PC + mac-mini-m4, which proxy to gaming's hub.
+    hosts: [gaming, {id: tower, cpu: true}]  # term-domain-exempt: fleet host id, not a domain
     startup: on_demand
     idle_unload_minutes: 5
     engine: whisper-server
@@ -850,7 +859,7 @@ models:
   #      now-retired lazy-load proxy shim) and injects it as the request
   #      default when the caller omits `language`; a caller that sends its
   #      own language always wins.
-  # Callers that want unbiased auto-detect (e.g. whatsapp-radar transcribing
+  # Callers that want unbiased auto-detect (e.g. the chat radar app transcribing
   # Spanish voice notes) select this row via model=whisper-vanilla on the
   # standard /v1/audio/transcriptions request — no custom endpoint needed.
   #
@@ -867,10 +876,10 @@ models:
   whisper_vanilla:
     display_name: whisper-vanilla
     backend: whisper
-    # Owned by the gaming satellite (moved off tower alongside
+    # Owned by the gaming satellite (moved off the hub PC alongside
     # whisper_translate, mirroring whisper/orpheus's move) — cross-enabled
-    # on tower + mac-mini-m4, which proxy to gaming's hub.
-    hosts: [gaming, tower]
+    # on the hub PC + mac-mini-m4, which proxy to gaming's hub.
+    hosts: [gaming, tower]  # term-domain-exempt: fleet host id, not a domain
     engine: whisper-server
     port: 8094
     startup: on_demand
@@ -927,7 +936,7 @@ models:
     display_name: parakeet-tdt-0.6b-v3
     backend: whisper
     engine: parakeet-server
-    host: mac-mini-m4  # owning host — cross-enabled on tower below
+    host: mac-mini-m4  # owning host — cross-enabled on the hub PC below
     port: 8098
     aliases: ["parakeet"]
     # Parakeet auto-detects the spoken language and takes no hint, so an
@@ -958,6 +967,7 @@ models:
   chatterbox:
     display_name: chatterbox-tts
     backend: tts
+    # term-domain-exempt: fleet host id, not a domain
     host: tower  # owning host — cross-enabled on mac-mini-m4 below
     engine: tts-server
     tts_engine: chatterbox
@@ -974,7 +984,7 @@ models:
       - "auto"
 
   # --- Local Piper TTS — fast CPU VITS voices ---
-  # The auto-loaded default speech engine (startup: eager on tower) and
+  # The auto-loaded default speech engine (startup: eager on the hub PC) and
   # the `audio_speech` role alias. Piper is optimized for local short-form TTS
   # and is the low-latency path for assistant confirmations. The installer
   # downloads the standalone Piper binary into vendor/piper and voices into
@@ -986,6 +996,7 @@ models:
     # to the successor row if the speech role is ever repointed.
     aliases: ["audio_speech"]
     backend: tts
+    # term-domain-exempt: fleet host id, not a domain
     host: tower  # owning host — cross-enabled on mac-mini-m4 below
     engine: tts-server
     tts_engine: piper
@@ -1013,15 +1024,16 @@ models:
   orpheus:
     display_name: orpheus-tts
     backend: tts
-    # Back on tower: the gaming GTX 1070 synthesizes at 0.71x
+    # Back on the hub PC: the gaming GTX 1070 synthesizes at 0.71x
     # real-time with the GPU pegged (measured 2026-07-25) — every streamed
-    # playback starved and stuttered — while tower's 5060 Ti sustains 1.84x
+    # playback starved and stuttered — while the hub PC's 5060 Ti sustains 1.84x
+    # term-domain-exempt: fleet host id, not a domain
     # with SNAC on CPU. Tower fits it now that gemma4_26b is on-demand.
     # Gaming stays in the chain as the degraded-but-up fallback (slower than
     # real-time, but audible) via the failover/failback machinery.
-    # The audio_speech ROLE stays piper (tower CPU); orpheus serves explicit
+    # The audio_speech ROLE stays piper (the hub PC's CPU); orpheus serves explicit
     # `model=orpheus` requests.
-    hosts: [tower, gaming]
+    hosts: [tower, gaming]  # term-domain-exempt: fleet host id, not a domain
     engine: tts-server
     tts_engine: orpheus
     port: 8093
@@ -1051,6 +1063,7 @@ models:
   kokoro:
     display_name: kokoro-tts
     backend: tts
+    # term-domain-exempt: fleet host id, not a domain
     host: tower  # owning host — cross-enabled on mac-mini-m4 below
     engine: tts-server
     tts_engine: kokoro

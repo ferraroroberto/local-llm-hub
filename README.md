@@ -81,7 +81,7 @@ only as intended:
 If your use case goes beyond "me, tinkering on my own machine,"
 switch to the Anthropic API for Claude. When in doubt, check
 [anthropic.com/legal](https://www.anthropic.com/legal/) or email
-`support@anthropic.com`. This repo is provided as-is, with no
+Anthropic support. This repo is provided as-is, with no
 guarantee that it complies with Anthropic's terms for any particular
 use.
 

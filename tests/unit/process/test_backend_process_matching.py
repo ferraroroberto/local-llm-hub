@@ -30,10 +30,10 @@ def test_looks_like_backend_binary_ignores_engine_for_whisper_backend():
     must fall through to the generic python-shim match, not the
     whisper-server.exe-only check."""
     parakeet = _model(engine="parakeet-server")
-    cmdline = [r"C:\repo\.venv\Scripts\python.exe", "-m", "src.parakeet_server"]
+    cmdline = [r"C:\sample\.venv\Scripts\python.exe", "-m", "src.parakeet_server"]
 
     assert bp._looks_like_backend_binary(
-        r"C:\repo\.venv\Scripts\python.exe", parakeet, cmdline
+        r"C:\sample\.venv\Scripts\python.exe", parakeet, cmdline
     ) is True
 
 

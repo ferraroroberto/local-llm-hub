@@ -10,7 +10,9 @@ from __future__ import annotations
 import json
 import os
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -94,7 +96,7 @@ def test_get_host_self_is_served_locally(monkeypatch, tmp_path):
     _isolate_profile(monkeypatch, tmp_path, {"docker": True, "langfuse": False})
     # No forward mock — if it tried to forward, it would fail.
     client = TestClient(server_mod.app)
-    r = client.get("/admin/api/startup-profile?host=tower")
+    r = client.get(f"/admin/api/startup-profile?host={HUB_HOST}")
     assert r.status_code == 200
     assert r.json()["profile"]["langfuse"] is False
 
@@ -142,4 +144,4 @@ def test_remote_base_url_for_host_empty_and_self_are_none():
     from src.fleet.remote_proxy import remote_base_url_for_host
     assert remote_base_url_for_host("") is None
     assert remote_base_url_for_host(None) is None
-    assert remote_base_url_for_host("tower") is None  # the active host
+    assert remote_base_url_for_host(HUB_HOST) is None  # the active host

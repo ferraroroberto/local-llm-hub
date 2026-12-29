@@ -1,4 +1,4 @@
-"""Fleet maintenance API — the tower's drain-marker control surface
+"""Fleet maintenance API — the hub PC's drain-marker control surface
 that closes the ``fleet_reconcile.py``/``model_failover.py`` race.
 
   * ``GET    /api/fleet-maintenance``            → active (non-expired) drains.
@@ -8,7 +8,7 @@ that closes the ``fleet_reconcile.py``/``model_failover.py`` race.
     instantly observable instead of waiting up to
     ``FLEET_RECONCILE_INTERVAL_S``.
 
-Local to the tower exactly like ``fleet_placement``'s router — the same
+Local to the hub PC exactly like ``fleet_placement``'s router — the same
 control-plane surface, same thin-CRUD-shell shape.
 """
 

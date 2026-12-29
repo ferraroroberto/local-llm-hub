@@ -119,7 +119,7 @@ def test_inherit_matches_venv_python_by_cmdline_not_exe(flux_model):
     inherited, the idle-unload watchdog can never reclaim its ~13 GB.
     Observed live: exe = .../pythoncore-3.14-64/python.exe.
     """
-    base_interpreter = r"C:\Users\rober\AppData\Local\Python\pythoncore-3.14-64\python.exe"
+    base_interpreter = r"C:\Users\sample\AppData\Local\Python\pythoncore-3.14-64\python.exe"
     cmdline = [str(bp.comfyui_python()), str(bp.VENDOR_COMFYUI / "main.py"),
                "--listen", "127.0.0.1", "--port", "8188"]
 

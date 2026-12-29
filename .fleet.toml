@@ -26,13 +26,6 @@ owns       = ["LLM routing", "model backends and ports", "audio proxy", "hub tel
 not_owns   = ["whisper engine", "job scheduling", "agent config"]
 depends_on = ["voice-transcriber", "automation", "project-scaffolding"]
 
-# Reviewed false positive: the only oracle-to-gcp mention is a docstring example of a
-# VS Code workspace URI being decoded; no code reads that repo.
-[contracts]
-ignore_refs = [
-  { path = "src/usage/copilot_usage.py", repo = "oracle-to-gcp", why = "docstring example of a VS Code .code-workspace URI, not a dependency" },
-]
-
 # Extra gitignored path an agent worktree needs junctioned in alongside .venv
 # so this repo's own gate can pass there (fleet-config#620). Read by
 # worktree_junction_targets() in fleet-config/skills/_lib/worktree_claim.py.
@@ -731,7 +724,7 @@ wide_views = ["hub", "code-usage", "playground"]
 
 # Accepted /design-review exceptions: a failing rubric rule listed here is
 # filed under "## Accepted" in the design-review issue, never under Findings.
-# Roberto's fleet-config#1211 decision, 2026-10-05.
+# The owner's fleet-config#1211 decision, 2026-10-05.
 [[design.accepted]]
 rule   = "TYPE-02"
 reason = "the Playground's JSON editor (textarea.jev-json) is set in a monospace font on purpose so the JSON lines up; it is not a UA-font fallback. Rule-wide for this repo, so re-check TYPE-02's flagged controls if it ever names anything else"
@@ -910,7 +903,8 @@ baseline = ".ratchets/glossary.json"
 [personal_data_ratchet]
 enabled  = true
 baseline = ".ratchets/personal-data.json"
-exclude  = ["LICENSE"]
+# config/diagnostics_apps.json: the checkout roots the process sampler matches on this fleet; JSON takes no marker.
+exclude  = ["LICENSE", "config/diagnostics_apps.json"]
 
 [design_lint_ratchet]
 enabled = true

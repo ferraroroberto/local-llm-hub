@@ -4,7 +4,7 @@
 # The Linux/systemd counterpart to assets/deploy/mac/bin/hub-remote-ctl.sh. Installed on a
 # systemd satellite (gaming, later openclaw) and referenced from
 # ~/.ssh/authorized_keys via a
-#   command="/home/<user>/local-llm-hub/assets/deploy/linux/bin/hub-remote-ctl.sh"
+#   command="/home/<you>/local-llm-hub/assets/deploy/linux/bin/hub-remote-ctl.sh"
 # restriction on the dedicated automation-only key — that key has no shell
 # access beyond the two verbs this script allows. OpenSSH preserves whatever
 # command the client tried to run in $SSH_ORIGINAL_COMMAND even though it is
@@ -12,10 +12,10 @@
 # two-value allowlist. Anything else is rejected — no general shell is ever
 # reachable through this key.
 #
-# Verbs (same contract the tower's src/fleet/remote_bootstrap.py speaks to the Mac):
+# Verbs (same contract the hub PC's src/fleet/remote_bootstrap.py speaks to the Mac):
 #   sync      — git pull --ff-only + dependency delta into the repo venv, then
 #               `systemctl restart`. For an already-running peer being brought
-#               up to the tower's latest main.
+#               up to the hub PC's latest main.
 #   bootstrap — the same pull + deps, then bring the hub UP whether the unit is
 #               running, stopped, or was never started (restart, falling back to
 #               start). This is the fleet reconcile loop's cold-wake path

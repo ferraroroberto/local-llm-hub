@@ -45,7 +45,7 @@ class FakeMac:
             lines = [f"NOW {NOW}"]
             for run_id, run in self.runs.items():
                 kind = "ready" if run.get("ready", True) else "pending"
-                lines.append(f"RUN home-automation {run_id} {kind} {NOW - run.get('age', 60)} {run.get('e2e', 'success')} {run.get('smoke', 'success')} {run.get('audit', 'clean')}")
+                lines.append(f"RUN sample-app {run_id} {kind} {NOW - run.get('age', 60)} {run.get('e2e', 'success')} {run.get('smoke', 'success')} {run.get('audit', 'clean')}")
             return _ok("\n".join(lines) + "\n")
         run = self.runs[args[1]]
         if verb == "audit":
@@ -96,7 +96,7 @@ class FakeFiler:
         return self.outcomes.pop(0) if self.outcomes else mr.FileOutcome("created", "#7")
 
 
-def _audit_json(repo: str = "home-automation", **extra) -> bytes:
+def _audit_json(repo: str = "sample-app", **extra) -> bytes:
     return json.dumps({"repo": repo, "outcome": "miss", "miss_nodes": ["t::a"], "tiers": {"skip": 1}, **extra}).encode()
 
 
@@ -121,7 +121,7 @@ def test_delivers_a_new_run_once_and_a_second_pass_sends_nothing(conn, tmp_path)
     first = _pass(mac, sender, conn, tmp_path)
     assert [(o.run_id, o.state) for o in first.outcomes] == [("100", mr.DELIVERED)]
     assert len(sender.sent) == 2
-    assert store.run_delivered(conn, "home-automation", "100")
+    assert store.run_delivered(conn, "sample-app", "100")
 
     mac.commands.clear()
     second = _pass(mac, sender, conn, tmp_path)
@@ -136,8 +136,8 @@ def test_caption_carries_repo_run_leg_and_outcome(conn, tmp_path):
     _pass(FakeMac({"100": _run(e2e="failure", smoke="success")}), sender, conn, tmp_path)
     captions = [c for _, c in sender.sent]
     assert captions == [
-        "home-automation · run 100 · e2e failure · 1/2",
-        "home-automation · run 100 · ios success · 2/2",
+        "sample-app · run 100 · e2e failure · 1/2",
+        "sample-app · run 100 · ios success · 2/2",
     ]
 
 
@@ -147,7 +147,7 @@ def test_run_without_ready_is_pending_not_delivered(conn, tmp_path):
     report = _pass(mac, sender, conn, tmp_path)
     assert [(o.state, o.detail) for o in report.outcomes] == [(mr.PENDING, "no READY yet")]
     assert sender.sent == [] and mac.commands == ["list"]
-    assert not store.run_delivered(conn, "home-automation", "100")
+    assert not store.run_delivered(conn, "sample-app", "100")
     assert report.exit_code == 0  # waiting is not a failure
 
 
@@ -164,21 +164,21 @@ def test_dry_run_copies_sends_and_records_nothing(conn, tmp_path):
     report = _pass(mac, sender, conn, tmp_path, dry_run=True)
     assert [o.state for o in report.outcomes] == [mr.WOULD_DELIVER]
     assert sender.sent == [] and mac.commands == ["list"]
-    assert not store.run_delivered(conn, "home-automation", "100")
+    assert not store.run_delivered(conn, "sample-app", "100")
 
 
 def test_ready_run_with_no_png_is_empty_and_recorded(conn, tmp_path):
     report = _pass(FakeMac({"100": _run(files={})}), FakeSender(), conn, tmp_path)
     assert [o.state for o in report.outcomes] == [mr.EMPTY]
-    assert store.run_delivered(conn, "home-automation", "100")
+    assert store.run_delivered(conn, "sample-app", "100")
 
 
 def test_malformed_listing_lines_are_reported_not_trusted():
     runs, malformed = mr.parse_listing(
         f"NOW {NOW}\n"
-        f"RUN home-automation 100 ready {NOW} success success\n"
+        f"RUN sample-app 100 ready {NOW} success success\n"
         f"RUN ../etc 101 ready {NOW} success success\n"
-        f"RUN home-automation 1x2 ready {NOW} success success\n"
+        f"RUN sample-app 1x2 ready {NOW} success success\n"
         "RUN too few fields\n"
         "garbage\n"
     )
@@ -187,7 +187,7 @@ def test_malformed_listing_lines_are_reported_not_trusted():
 
 
 def test_outcome_values_outside_the_pattern_become_unknown():
-    runs, _ = mr.parse_listing(f"NOW {NOW}\nRUN home-automation 100 ready {NOW} $(rm) success\n")
+    runs, _ = mr.parse_listing(f"NOW {NOW}\nRUN sample-app 100 ready {NOW} $(rm) success\n")
     assert runs[0].e2e == "unknown" and runs[0].smoke == "success"
 
 
@@ -225,7 +225,7 @@ def test_hostile_run_is_refused_whole_and_nothing_is_copied_or_sent(conn, tmp_pa
     assert [o.state for o in report.outcomes] == [mr.REFUSED]
     assert "not a regular file" in report.outcomes[0].detail
     assert sender.sent == [] and not any(c.startswith("get ") for c in mac.commands)
-    assert not store.run_delivered(conn, "home-automation", "100")
+    assert not store.run_delivered(conn, "sample-app", "100")
     assert report.exit_code == 1
 
 
@@ -270,7 +270,7 @@ def test_failed_copy_is_not_confirmed_and_not_delivered(conn, tmp_path):
     sender = FakeSender()
     report = _pass(mac, sender, conn, tmp_path)
     assert [o.state for o in report.outcomes] == [mr.NOT_CONFIRMED]
-    assert sender.sent == [] and not store.run_delivered(conn, "home-automation", "100")
+    assert sender.sent == [] and not store.run_delivered(conn, "sample-app", "100")
 
 
 def test_partial_copy_is_refused_and_not_delivered(conn, tmp_path):
@@ -278,7 +278,7 @@ def test_partial_copy_is_refused_and_not_delivered(conn, tmp_path):
     mac.corrupt_get = True
     report = _pass(mac, FakeSender(), conn, tmp_path)
     assert report.outcomes[0].state == mr.REFUSED
-    assert not store.run_delivered(conn, "home-automation", "100")
+    assert not store.run_delivered(conn, "sample-app", "100")
 
 
 @pytest.mark.parametrize("outcome", [
@@ -289,7 +289,7 @@ def test_unconfirmed_send_leaves_the_run_undelivered_and_retries(conn, tmp_path,
     mac = FakeMac({"100": _run()})
     report = _pass(mac, FakeSender(outcome), conn, tmp_path)
     assert [o.state for o in report.outcomes] == [mr.NOT_CONFIRMED]
-    assert not store.run_delivered(conn, "home-automation", "100")
+    assert not store.run_delivered(conn, "sample-app", "100")
     assert report.exit_code == 1
 
     retry_sender = FakeSender()
@@ -302,7 +302,7 @@ def test_retry_resends_only_images_that_never_landed(conn, tmp_path):
     mac = FakeMac({"100": _run()})
     first = FakeSender(mr.SendOutcome("sent", "SENT=a"), mr.SendOutcome("unavailable", "UNAVAILABLE=x"))
     _pass(mac, first, conn, tmp_path)
-    assert len(first.sent) == 2 and not store.run_delivered(conn, "home-automation", "100")
+    assert len(first.sent) == 2 and not store.run_delivered(conn, "sample-app", "100")
 
     retry = FakeSender()
     _pass(mac, retry, conn, tmp_path)
@@ -338,7 +338,7 @@ def test_miss_run_files_once_and_a_repeat_pass_does_nothing(conn, tmp_path):
     first = _pass(mac, FakeSender(), conn, tmp_path, filer=filer)
     assert [(o.state, o.detail) for o in first.outcomes] == [(mr.DELIVERED, "2 sent now, 2 in the run"), (mr.AUDIT_FILED, "FILE=created #7")]
     assert filer.seen == [_audit_json()]
-    assert store.audit_filed(conn, "home-automation", "100")
+    assert store.audit_filed(conn, "sample-app", "100")
 
     mac.commands.clear()
     second = _pass(mac, FakeSender(), conn, tmp_path, filer=filer)
@@ -405,7 +405,7 @@ def test_old_run_folder_without_ready_is_legacy_but_a_recent_one_is_pending(conn
 
 
 def test_dispatcher_without_the_audit_field_reads_as_unknown():
-    runs, malformed = mr.parse_listing(f"NOW {NOW}\nRUN home-automation 100 ready {NOW} success success\n")
+    runs, malformed = mr.parse_listing(f"NOW {NOW}\nRUN sample-app 100 ready {NOW} success success\n")
     assert malformed == [] and runs[0].audit == mr.AUDIT_UNKNOWN
 
 
@@ -415,7 +415,7 @@ def test_unconfirmed_filing_is_not_recorded_and_retried(conn, tmp_path, outcome)
     filer = FakeFiler(outcome, mr.FileOutcome("commented", "#7"))
     first = _pass(mac, FakeSender(), conn, tmp_path, filer=filer)
     assert [o.state for o in first.outcomes] == [mr.DELIVERED, mr.AUDIT_NOT_MEASURED] and first.exit_code == 1
-    assert not store.audit_filed(conn, "home-automation", "100")
+    assert not store.audit_filed(conn, "sample-app", "100")
     second = _pass(mac, FakeSender(), conn, tmp_path, filer=filer)
     assert [o.state for o in second.outcomes] == [mr.AUDIT_FILED] and second.exit_code == 0  # images were not resent
 
@@ -457,12 +457,12 @@ def test_hostile_audit_json_is_refused_before_the_filing_tool_runs(conn, tmp_pat
     report = _pass(mac, FakeSender(), conn, tmp_path, filer=filer)
     assert report.outcomes[-1].state == mr.REFUSED and reason in report.outcomes[-1].detail
     assert filer.seen == [] and report.exit_code == 1
-    assert not store.audit_filed(conn, "home-automation", "100")
+    assert not store.audit_filed(conn, "sample-app", "100")
 
 
 def test_invalid_base64_audit_is_refused():
     with pytest.raises(mr.Refusal, match="base64"):
-        mr.decode_audit("!!!not base64!!!", "home-automation")
+        mr.decode_audit("!!!not base64!!!", "sample-app")
 
 
 def test_dry_run_reports_the_filing_without_copying_or_filing(conn, tmp_path):
@@ -470,11 +470,11 @@ def test_dry_run_reports_the_filing_without_copying_or_filing(conn, tmp_path):
     filer = FakeFiler()
     report = _pass(mac, FakeSender(), conn, tmp_path, dry_run=True, filer=filer)
     assert [o.state for o in report.outcomes] == [mr.WOULD_DELIVER, mr.WOULD_FILE]
-    assert mac.commands == ["list"] and filer.seen == [] and not store.audit_filed(conn, "home-automation", "100")
+    assert mac.commands == ["list"] and filer.seen == [] and not store.audit_filed(conn, "sample-app", "100")
 
 
 def test_run_delivered_before_the_audit_field_existed_still_gets_filed(conn, tmp_path):
-    store.mark_run_delivered(conn, "home-automation", "100", 2)
+    store.mark_run_delivered(conn, "sample-app", "100", 2)
     filer = FakeFiler()
     report = _pass(FakeMac({"100": _miss_run()}), FakeSender(), conn, tmp_path, filer=filer)
     assert [o.state for o in report.outcomes] == [mr.AUDIT_FILED] and len(filer.seen) == 1
@@ -640,7 +640,7 @@ def test_job_never_sends_through_an_inherited_session_id(job_cli, monkeypatch, t
     out = capsys.readouterr().out
     assert "inherited session id ignored" in out
     with closing(store.connect(tmp_path / "mac_results.sqlite3")) as conn:
-        assert not store.run_delivered(conn, "home-automation", "100")
+        assert not store.run_delivered(conn, "sample-app", "100")
 
 
 def test_job_without_a_session_keeps_images_in_its_artifacts_and_says_so_once(job_cli, monkeypatch, tmp_path, capsys):
@@ -650,14 +650,14 @@ def test_job_without_a_session_keeps_images_in_its_artifacts_and_says_so_once(jo
     monkeypatch.setenv(mr.JOB_ARTIFACT_ENV, str(artifacts))
     assert mr.main(["--host", "x", "--send-file", str(script)]) == 1
     kept = sorted(p.name for p in artifacts.iterdir())
-    assert len(kept) == 2 and all(n.startswith("home-automation-100-") and n.endswith(".png") for n in kept)
+    assert len(kept) == 2 and all(n.startswith("sample-app-100-") and n.endswith(".png") for n in kept)
     assert all((artifacts / n).read_bytes() == PNG for n in kept)
     lines = capsys.readouterr().out.splitlines()
     assert sum("not_confirmed: a launcher Job could not deliver to the chat (no session id)" in ln for ln in lines) == 1
     assert any("run 100: not_confirmed - 2 not delivered" in ln and "no-launcher-session" in ln for ln in lines)
     with closing(store.connect(tmp_path / "mac_results.sqlite3")) as conn:
-        assert not store.run_delivered(conn, "home-automation", "100")
-        assert not store.file_sent(conn, "home-automation", "100", "ios/home.png")  # retried by the next pass
+        assert not store.run_delivered(conn, "sample-app", "100")
+        assert not store.file_sent(conn, "sample-app", "100", "ios/home.png")  # retried by the next pass
 
 
 def test_job_with_its_run_identity_delivers_through_the_job_outbox(job_cli, monkeypatch, tmp_path, capsys):
@@ -672,7 +672,7 @@ def test_job_with_its_run_identity_delivers_through_the_job_outbox(job_cli, monk
     assert not artifacts.exists()  # nothing kept back: both images were sent
     assert "could not deliver" not in capsys.readouterr().out
     with closing(store.connect(tmp_path / "mac_results.sqlite3")) as conn:
-        assert store.run_delivered(conn, "home-automation", "100")
+        assert store.run_delivered(conn, "sample-app", "100")
 
 
 def test_hosted_session_outside_a_job_still_sends_with_its_own_id(job_cli, monkeypatch, tmp_path, capsys):

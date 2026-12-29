@@ -8,13 +8,13 @@ For every host with desired models, one pass makes the live fleet match the
 registry:
 
   * an **unreachable** satellite that ``can_ssh`` → wake it via
-    ``remote_bootstrap.bootstrap_host`` (the tower holds the forced-command
+    ``remote_bootstrap.bootstrap_host`` (the hub PC holds the forced-command
     key); once it answers, converge it in the same pass;
   * a **reachable remote** host → start any desired model not up via its own
     hub's models API. No profile write-through is needed: the peer
     self-boots its desired set from its *own* synced ``models.yaml``
     (``server_lifecycle._autostart_configured_backends`` →
-    ``model_registry.desired_model_ids``), even when the tower is down;
+    ``model_registry.desired_model_ids``), even when the hub PC is down;
   * the **local** (control-node) host → start its desired models via
     ``backend_process.start`` directly.
 

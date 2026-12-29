@@ -2,7 +2,7 @@
 settings.yml.
 
 JSON is off by default (SearXNG's abuse-prevention default) but the HA voice
-search function and the home-automation webapp's status card both need
+search function and the the home app webapp's status card both need
 `format=json`. The container generates `settings.yml` itself on first run
 (baking in a fresh random `secret_key`), so the fix can't be a committed
 file — this script patches only `search.formats` on the already-generated

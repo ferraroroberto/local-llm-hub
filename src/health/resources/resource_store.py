@@ -1,7 +1,7 @@
 """Rolling sample history and alert debounce state for the resource watch.
 
 One SQLite file under the machine-stable runtime-data directory
-(``src/runtime_data.py``): on the tower that is the NVMe, never the SMR disk
+(``src/runtime_data.py``): on the hub PC that is the NVMe, never the SMR disk
 the watch exists to measure. Writing a minute-by-minute history to the slow
 drive would add to the very latency it records.
 

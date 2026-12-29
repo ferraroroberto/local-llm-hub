@@ -59,7 +59,7 @@ they want; ask. Plan-mode rules apply throughout.
 Print a compact summary:
 
 ```
-Active host: tower
+Active host: <hub-host-id>
 Roles right now:
   agentic_light    → gemma4_e4b
   agentic_heavy    → gemma4_26b
@@ -104,7 +104,7 @@ Will edit config/models.yaml:
   ~ roles.agentic_light.model_id: gemma4_e4b → qwen3_4b
   ~ models.gemma4_e4b.aliases: ["agentic_light"] → []   (alias follows role)
   ~ models.qwen3_4b.aliases:  []  → ["agentic_light"]   (new role-holder)
-  ~ hosts.tower.enabled: + qwen3_4b
+  ~ hosts.<hub-host-id>.enabled: + qwen3_4b
 Will run: python scripts/download_models.py --only qwen3_4b   (~3 GB)
 Will append to docs/frontier/runs/<latest>/report.md §10
 
@@ -247,10 +247,10 @@ ex-incumbent.
 
 7. **Run the unit tests** to prove nothing regressed:
    ```
-   $env:LOCAL_LLM_HUB_HOST = "tower"
+   $env:LOCAL_LLM_HUB_HOST = "tower"  # term-domain-exempt: fleet host id, not a domain
    & .\.venv\Scripts\python.exe -m pytest -q
    ```
-   On POSIX, `LOCAL_LLM_HUB_HOST=tower ./.venv/bin/python -m pytest -q`.
+   On POSIX, `LOCAL_LLM_HUB_HOST=tower ./.venv/bin/python -m pytest -q`. <!-- term-domain-exempt: fleet host id, not a domain -->
    If anything fails, fix it before moving on; do not declare the swap
    done with red tests.
 

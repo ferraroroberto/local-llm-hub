@@ -71,7 +71,7 @@ def test_parse_export_request_extracts_token_and_cost():
                 "claude_code.token.usage",
                 525.0,
                 {"model": "claude-haiku-4-5-20251001", "query_source": "auxiliary", "type": "input",
-                 "user.email": "roberto.ferraro@gmail.com", "session.id": "abc-123"},
+                 "user.email": "person@example.com", "session.id": "abc-123"},
             ),
             (
                 "claude_code.cost.usage",
@@ -189,7 +189,7 @@ def test_persisted_log_never_contains_pii(tmp_path):
                     "model": "claude-opus-4-8",
                     "query_source": "main",
                     "type": "input",
-                    "user.email": "roberto.ferraro@gmail.com",
+                    "user.email": "person@example.com",
                     "user.account_uuid": "aac71c71-9cf4-49d1-a047-4f60195861bd",
                     "organization.id": "0e6251a7-ff93-4f26-9e43-be5035874008",
                     "session.id": "d07a580e-950a-4c55-ae89-9b825e5b5d4d",
@@ -200,7 +200,7 @@ def test_persisted_log_never_contains_pii(tmp_path):
     )
     cco.ingest_export_request(raw)
     contents = cco._DATA_FILE.read_text(encoding="utf-8")
-    assert "roberto.ferraro@gmail.com" not in contents
+    assert "person@example.com" not in contents
     assert "aac71c71-9cf4-49d1-a047-4f60195861bd" not in contents
     assert "0e6251a7-ff93-4f26-9e43-be5035874008" not in contents
     assert "d07a580e-950a-4c55-ae89-9b825e5b5d4d" not in contents

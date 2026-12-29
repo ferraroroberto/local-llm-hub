@@ -124,7 +124,7 @@ overrides it). Nothing leaves the machine.
 The **Machines** tab turns the hub into a fleet machine console — one place
 to see the health of every box and act on it. It reads the host inventory
 from `config/models.yaml` `hosts:` (two managed-only machines
-alongside `tower` and `mac-mini-m4`: **OpenClaw**, a Linux laptop, and
+alongside `tower` and `mac-mini-m4`: **OpenClaw**, a Linux laptop, and <!-- term-domain-exempt: fleet host id, not a domain -->
 **gaming**, a Ryzen Linux inference satellite) and renders one row per machine.
 
 **Layout.** Each row answers *is it up?* from its face: the avatar's
@@ -254,7 +254,7 @@ verb disables (its tooltip reads *Rechecking …*) and the next status poll repo
 came up. The hub can't wake its own host (that's BIOS AC-restore territory),
 and a host without a `mac:` simply has no Wake action. Per-machine WOL state
 and caveats (Apple-silicon wakes from sleep only; openclaw has no wired NIC)
-live in [machines.md](../operations/machines.md). home-automation's UPS orchestration consumes this
+live in [machines.md](../operations/machines.md). the home app's UPS orchestration consumes this
 endpoint over loopback for deliberate remote power-on.
 
 **Remote Desktop.** A per-machine **Remote Desktop** action serves a
@@ -290,7 +290,7 @@ either. Pure `psutil` + stdlib `sqlite3`, so the identical capture runs on the
 Mac Mini and OpenClaw.
 
 **Hub-less machines are covered too.** A box that runs no hub (`openclaw`,
-a dormant `tower`) is measured with a **zero-install** path: `scripts/portable_capture.py`
+a dormant `tower`) is measured with a **zero-install** path: `scripts/portable_capture.py` <!-- term-domain-exempt: fleet host id, not a domain -->
 is a standalone `psutil`-only sampler delivered over SSH — `ssh host "python3 -
 --duration-s 3600" < scripts/portable_capture.py > out.json` — whose raw output
 is replayed into this store with `python -m src.diagnostics.ingest out.json`

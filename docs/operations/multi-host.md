@@ -102,7 +102,7 @@ not on main (neither fixes it). A build id or `origin/main` that cannot be
 resolved reads as *not confirmed*, never as a cause, and offers no Sync. After a
 Sync the status is re-read and the toast reports whether the hubs now match.
 
-Automatic peer wake/sync on the tower's own boot is not a separate
+Automatic peer wake/sync on the hub PC's own boot is not a separate
 per-service toggle; it is owned entirely by the **fleet reconcile loop**
 (see *Fleet placement* below): on boot,
 the loop wakes + syncs + starts every peer that carries fleet placement. A peer
@@ -147,7 +147,7 @@ the placement editor or dictionary, and the log tail. Tapping a memory row
 opens that machine's running / loadable summary the same way.
 
 **Editable placement — the UI writes through to git.** On the single
-write host (`hub.config_write_host` in `models.yaml` — the tower) each
+write host (`hub.config_write_host` in `models.yaml` — the hub PC) each
 model's menu offers **Edit placement**, which opens the editor in the
 model's sheet (detail pane on a wide window): reorder /
 add / remove chain hosts from the fleet host list, toggle a host's degraded
@@ -198,7 +198,7 @@ every ~5 min (`LOCAL_LLM_HUB_FLEET_RECONCILE_INTERVAL_S`). For each host with
 desired models it: wakes an unreachable `can_ssh` satellite (same
 forced-command `bootstrap` as above) and starts any desired model not already
 running. A satellite that was powered off applies its own set on power-up
-with no tower involvement — its hub derives the same desired set from its own
+with no the hub PC involvement — its hub derives the same desired set from its own
 synced `models.yaml` (`model_registry.desired_model_ids`) at startup. The
 loop leans entirely on existing idempotency — `backend_process.start` adopts
 a live port and a forwarded `/start` returns a benign `409` — so the periodic
@@ -295,7 +295,7 @@ replace its single `host:` with an ordered preference chain:
 
 ```yaml
 whisper:
-  hosts: [gaming, mac-mini-m4, {id: tower, cpu: true}]
+  hosts: [gaming, mac-mini-m4, {id: <hub-host-id>, cpu: true}]
 ```
 
 A bare `host:` stays valid and is exactly a one-element chain — every
@@ -334,7 +334,7 @@ the engine adds zero probes and zero background work.
   convergence races this engine's `fail_after_s` window — reconcile can
   SSH-resurrect a deliberately-stopped peer within seconds, before failover
   ever observes a continuous outage. `src/fleet/fleet_maintenance.py` gives the
-  tower a host-scoped drain marker reconcile honours
+  the hub PC a host-scoped drain marker reconcile honours
   (`GET/POST/DELETE /admin/api/fleet-maintenance/{host_id}`), for running a
   drill without editing `.env`. See [fleet-maintenance.md](fleet-maintenance.md).
 

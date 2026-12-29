@@ -46,7 +46,7 @@ and return nothing usable (observed at ``max_tokens=384`` on the work-PC spike);
 counting that as a fast response would invert the result.
 
 **VRAM sampling is a validity check, not a metric.** ``gemma4_26b`` is
-on-demand at ~13.4 GB on the tower. If a fleet client wakes it mid-run it
+on-demand at ~13.4 GB on the hub PC. If a fleet client wakes it mid-run it
 overcommits the card and every subsequent timing is garbage. Each prompt
 records VRAM before/after; ``--vram-guard`` fails the run loudly when used
 memory jumps beyond the threshold rather than silently reporting spoiled

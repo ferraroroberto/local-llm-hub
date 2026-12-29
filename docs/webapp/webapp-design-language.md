@@ -2,7 +2,7 @@
 
 The admin SPA at `/admin` (FastAPI sub-app, `app_web/static/`) follows the
 **fleet design system** — `~/.claude/design.md` (light) + `design.dark.md`
-(dark), the same canon as home-automation (reference implementation) and
+(dark), the same canon as the home app (reference implementation) and
 app-launcher. **Light + dark themed, phone-first, no-bundler vanilla JS**
 (a fleet-wide migration to the shared design system).
 
@@ -52,7 +52,7 @@ Derived hub tokens (mapped onto the roles above, re-theme for free):
 `html[data-theme]` from localStorage `llmhub.theme`, falling back to the OS
 `prefers-color-scheme`; the sun/moon `.theme-toggle` in every pane's
 vendored `home-head` header flips and persists it (`main.js` theme block —
-the home-automation/app-launcher mechanism).
+the the home app/app-launcher mechanism).
 
 **Text size:** the same boot script (the vendored `text-size-boot`, prefix
 `llmhub`) also stamps `html[data-textsize]` from `llmhub.textsize`; the gear
@@ -92,7 +92,7 @@ Beyond `icons/` and `nav/`, the hub adopts the fleet's vendored components (byte
 
 ## Navigation
 
-Primary nav is the **vendored fleet component** at `app_web/static/_vendored/shell/nav/` (copied byte-for-byte from `project-scaffolding`; never edited per-app). Desktop renders a sticky top segmented control; coarse pointers get the floating bottom-tab pill, with the standalone-PWA fixed-inset `.app` scroller shell (as in home-automation). `tabs.js` is a thin adapter bridging `initNavTabs` to the app's `onTabChange`/`setTab` API; the active tab persists under `llmhub.tab`. The sign-in sheet is a native `<dialog>` (vendored `_vendored/access/sign-in/` on the `modal` shell), so the bar hides while it is open through `body:has(dialog[open])`.
+Primary nav is the **vendored fleet component** at `app_web/static/_vendored/shell/nav/` (copied byte-for-byte from `project-scaffolding`; never edited per-app). Desktop renders a sticky top segmented control; coarse pointers get the floating bottom-tab pill, with the standalone-PWA fixed-inset `.app` scroller shell (as in the home app). `tabs.js` is a thin adapter bridging `initNavTabs` to the app's `onTabChange`/`setTab` API; the active tab persists under `llmhub.tab`. The sign-in sheet is a native `<dialog>` (vendored `_vendored/access/sign-in/` on the `modal` shell), so the bar hides while it is open through `body:has(dialog[open])`.
 
 ## Buttons
 
@@ -101,7 +101,7 @@ Primary nav is the **vendored fleet component** at `app_web/static/_vendored/she
   `project-scaffolding`; never edited per-app) supplies the solid accent
   fill, border, radius, weight, `48 px` min-height, and the shared
   `:disabled` recipe. `.launch-btn` is the local layout helper (full-width
-  flex, icon+label gap, padding, font-size) — the photo-ocr
+  flex, icon+label gap, padding, font-size) — the image reading app's
   `class="button-primary extract-btn"` pattern. Exactly one per view: the
   Services card, the Health & install disclosure, and the sign-in sheet
   each hold their own. Use for: Launch Docker + Langfuse, Fix all, Sign in.

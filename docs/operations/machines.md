@@ -5,7 +5,7 @@ OS, hardware class and role, and how the hub reaches them. The **source of
 truth for what the hub acts on** is `config/models.yaml` `hosts:` (the machine
 console reads it directly) plus the gitignored `config/machines.local.yaml`
 overlay that supplies the addressing; this page is the human-readable
-companion, and the cross-machine SSH/access details also live in the `life-os`
+companion, and the cross-machine SSH/access details also live in the Life OS
 `geek-out` `context/setup.md` skill. Update all together when a machine changes.
 
 > **This repo is public, so no real machine identity is recorded here**.
@@ -21,7 +21,7 @@ companion, and the cross-machine SSH/access details also live in the `life-os`
 
 | Host id | Role | OS | Hardware |
 | --- | --- | --- | --- |
-| `tower` | The hub runs here; Windows workstation | Windows 11 | Ryzen 7 7800X3D · RTX 5060 Ti 16 GB · 128 GB RAM |
+| `tower` | The hub runs here; Windows workstation | Windows 11 | Ryzen 7 7800X3D · RTX 5060 Ti 16 GB · 128 GB RAM | <!-- term-domain-exempt: fleet host id, not a domain -->
 | `mac-mini-m4` | Apple-silicon hub peer — current model placement: `config/models.yaml` | macOS | Apple M4 · 16 GB unified |
 | `openclaw` | Ubuntu laptop · future inference node | Ubuntu | GeForce MX250 · Wi-Fi only (no wired NIC) |
 | `gaming` | Ryzen inference satellite · STT/TTS offload | Ubuntu 24.04 (HWE, kernel 7.0) | Ryzen 9 5900X · GeForce GTX 1070 8 GB · 16 GB RAM |
@@ -53,7 +53,7 @@ glance that used to gate a placement change by hand.
 
 | Host id | `vram_mb` ceiling | Source |
 | --- | --- | --- |
-| `tower` | `16384` | RTX 5060 Ti 16 GB |
+| `tower` | `16384` | RTX 5060 Ti 16 GB | <!-- term-domain-exempt: fleet host id, not a domain -->
 | `gaming` | `8192` | GTX 1070 8 GB — the tightest ceiling; current placement + footprint math: `config/models.yaml` |
 | `mac-mini-m4` | *(none)* | Apple-silicon **unified memory** has no fixed VRAM partition to check against — the grid skips the warning rather than inventing a misleading ceiling |
 | `openclaw` | *(none)* | Serves no models; not placeable, so no ceiling needed |
@@ -84,27 +84,27 @@ Each host row in `config/models.yaml` takes an optional `mac:` field — the box
 
 Mechanically, waking a host sends a standard 102-byte magic packet (6 bytes of `0xFF` followed by the target MAC repeated 16 times) as a UDP broadcast to `255.255.255.255:9`, built and sent by `src/fleet/wake_on_lan.py`. The admin SPA's Machines tab shows Wake as the row's visible verb on any down/dormant machine whose host carries a `mac:`; clicking it calls `POST /admin/api/machines/{id}/wake`. This is **fire-and-forget by design** — Wake-on-LAN has no acknowledgement path, so the hub can only report that the packet was handed to the OS for broadcast, never that the target actually woke. A "wake failed" case only exists for a malformed MAC or a socket-level send error; there is no way to detect "packet sent but machine didn't wake" from the hub side.
 
-**The hub cannot wake its own host.** `tower` runs the hub itself, so there is no remote path for a magic packet to reach it after a power outage — recovery there depends on the BIOS's AC-restore behavior (power state resumes automatically when mains power returns), not on WOL.
+**The hub cannot wake its own host.** `tower` runs the hub itself, so there is no remote path for a magic packet to reach it after a power outage — recovery there depends on the BIOS's AC-restore behavior (power state resumes automatically when mains power returns), not on WOL. <!-- term-domain-exempt: fleet host id, not a domain -->
 
 ### Per-machine WOL status
 
 Re-verified on 2026-07-24 during remote-prep recon.
 
-- **`tower`** (Windows 11, hub host) — wired MAC recorded in the overlay (Realtek 2.5GbE, link up). Tailscale service confirmed `Running`/`Automatic` (a boot-time service, not a login item — starts pre-login by construction); the reboot-with-nobody-logged-in *proof* remains untested on this box alone, because `tower` is the hub host and rebooting it would kill the very session driving the test (see the reboot-proof subsection below). **NIC-driver WOL confirmed enabled 2026-07-24**: `Get-NetAdapterAdvancedProperty` on "integrated ethernet" shows "Reactivar en Magic Packet" (Wake on Magic Packet) = Activado, "Activación con LAN de apagado" (WOL from shutdown) = Activado, and Energy-Efficient Ethernet = Desactivado (the setting the issue flagged as a potential WOL-breaker); `powercfg /devicequery wake_armed` lists the Realtek adapter, confirming Windows itself has the device armed to wake the system. This is the full OS/driver-level WOL configuration — only the **BIOS-level** WOL toggle (and ErP/deep-sleep) and **BIOS AC-restore** remain, both requiring physical screen access — a manual checklist item.
+- **`tower`** (Windows 11, hub host) — wired MAC recorded in the overlay (Realtek 2.5GbE, link up). Tailscale service confirmed `Running`/`Automatic` (a boot-time service, not a login item — starts pre-login by construction); the reboot-with-nobody-logged-in *proof* remains untested on this box alone, because `tower` is the hub host and rebooting it would kill the very session driving the test (see the reboot-proof subsection below). **NIC-driver WOL confirmed enabled 2026-07-24**: `Get-NetAdapterAdvancedProperty` on "integrated ethernet" shows "Reactivar en Magic Packet" (Wake on Magic Packet) = Activado, "Activación con LAN de apagado" (WOL from shutdown) = Activado, and Energy-Efficient Ethernet = Desactivado (the setting the issue flagged as a potential WOL-breaker); `powercfg /devicequery wake_armed` lists the Realtek adapter, confirming Windows itself has the device armed to wake the system. This is the full OS/driver-level WOL configuration — only the **BIOS-level** WOL toggle (and ErP/deep-sleep) and **BIOS AC-restore** remain, both requiring physical screen access — a manual checklist item. <!-- term-domain-exempt: fleet host id, not a domain -->
 - **`mac-mini-m4`** (macOS, Apple silicon) — ethernet MAC recorded in the overlay; `pmset womp=1` and `autorestart=1` both set 2026-07-22, **re-confirmed live 2026-07-24** via SSH (`pmset -g`). Still wired since 2026-07-23: `en0` shows `status: active` and owns the default route. Apple-silicon caveat unchanged: WOL only wakes from sleep, never from a full power-off — full-off recovery relies on "start up after power failure" (`autorestart=1`, already enabled, no BIOS-equivalent step needed on this box).
 - **`openclaw`** (Ubuntu laptop) — **re-confirmed 2026-07-24**: no wired NIC exists (`lspci` shows only the Comet Lake WiFi controller, no Ethernet device), so Wake-on-LAN isn't possible without a USB-ethernet adapter; no `mac:` is set in the registry, consistent with that. `tailscaled` is `enabled`+`active` (systemd, boots pre-login). The box answers SSH at its overlay `address:` (ICMP is filtered — plain `ping` times out, TCP/22 does not) — worth knowing if a future reachability check uses `ping` and reports a false negative.
 - **`gaming`** (Ubuntu 24.04) — **re-confirmed 2026-07-24**: `enp4s0` link detected, 1 Gb/s, MAC matches the overlay; `ethtool` reports `Wake-on: g` live and `nmcli` shows the `Wired connection 1` profile persists `802-3-ethernet.wake-on-lan: magic`; `tailscaled` is `enabled`+`active`. BIOS WOL / AC-restore are still unverified (physical access required).
 
 ### Tailscale-at-boot: reboot proof
 
-The remote-prep checklist's verification bar is *"reboot → reachable over tailnet with nobody logged in"*. Three of the four boxes were rebooted remotely on 2026-07-24 through the Machines console's own `POST /admin/api/machines/{id}/reboot`, and reachability was then re-established **over the tailnet address only** — `tailscale ping 100.x` from `tower`, followed by SSH to that same `100.x` address, never the LAN IP. Routing the probe through the tailnet is what makes it a proof: it shows the peer's own Tailscale came up on its own, not merely that the box booted.
+The remote-prep checklist's verification bar is *"reboot → reachable over tailnet with nobody logged in"*. Three of the four boxes were rebooted remotely on 2026-07-24 through the Machines console's own `POST /admin/api/machines/{id}/reboot`, and reachability was then re-established **over the tailnet address only** — `tailscale ping 100.x` from `tower`, followed by SSH to that same `100.x` address, never the LAN IP. Routing the probe through the tailnet is what makes it a proof: it shows the peer's own Tailscale came up on its own, not merely that the box booted. <!-- term-domain-exempt: fleet host id, not a domain -->
 
 | Box | Tailnet pong | SSH over tailnet | `who` after boot | Verdict |
 |---|---|---|---|---|
 | `openclaw` | +35 s | +36 s | *(empty)* | ✅ Proven — `tailscaled` is a pre-login systemd daemon; zero console sessions exist at all |
 | `gaming` | +42 s | +42 s | *(empty)* | ✅ Proven — same mechanism; `local-llm-hub.service` additionally self-restored all six backend listeners (`:8000`, whisper `:8090`/`:8091`, `:8093`/`:8094`, llama-server `:18093`) with no intervention |
-| `mac-mini-m4` | +35 s | +37 s | `roberto console` | ⚠️ Reachable unattended, but **by way of auto-login** — see the caveat below |
-| `tower` | — | — | — | Not tested — it is the hub host; rebooting it kills the session driving the test. Its Tailscale is a `Running`/`Automatic` **service**, pre-login by construction, so the mechanism is sound even though the empirical reboot is outstanding |
+| `mac-mini-m4` | +35 s | +37 s | `<you> console` | ⚠️ Reachable unattended, but **by way of auto-login** — see the caveat below |
+| `tower` | — | — | — | Not tested — it is the hub host; rebooting it kills the session driving the test. Its Tailscale is a `Running`/`Automatic` **service**, pre-login by construction, so the mechanism is sound even though the empirical reboot is outstanding | <!-- term-domain-exempt: fleet host id, not a domain -->
 
 On the two Linux boxes the "nobody logged in" half was confirmed with `loginctl`, not just `who`: the only logind session on each is the SSH login the probe itself opened (`seat = -`, no TTY — no physical seat attached), `graphical.target` is `inactive`, and both default to `multi-user.target`. Ignore `uptime`'s "1 user" counter here; it disagrees with `who`/`loginctl` on both boxes before *and* after the reboot, so it is an accounting artifact rather than a hidden console session.
 
@@ -112,7 +112,7 @@ On the two Linux boxes the "nobody logged in" half was confirmed with `loginctl`
 
 Post-reboot the settled facts all survived: `pmset womp=1` / `autorestart=1` still set on the Mac, `enp4s0` and `en0` both came back **wired**, and all three peers returned to `state: up` in the Machines console.
 
-**Pending manual items** — all requiring physical presence: BIOS-level WOL + AC-restore on `tower` and `gaming` (`mac-mini-m4` needs no BIOS step — `autorestart` covers it, and Apple silicon has no BIOS); the reboot-with-nobody-logged-in Tailscale proof on `tower` (the other three are proven above); the UPS-outlet mapping; and a USB-ethernet adapter for `openclaw` (no wired NIC controller exists — WOL is structurally impossible without one) if WOL there is ever wanted.
+**Pending manual items** — all requiring physical presence: BIOS-level WOL + AC-restore on `tower` and `gaming` (`mac-mini-m4` needs no BIOS step — `autorestart` covers it, and Apple silicon has no BIOS); the reboot-with-nobody-logged-in Tailscale proof on `tower` (the other three are proven above); the UPS-outlet mapping; and a USB-ethernet adapter for `openclaw` (no wired NIC controller exists — WOL is structurally impossible without one) if WOL there is ever wanted. <!-- term-domain-exempt: fleet host id, not a domain -->
 
 ## Peer stats are the last reading, never a wait
 
@@ -136,9 +136,9 @@ every NIC it happens to have), so a box that's simultaneously wired and has a
 Wi-Fi fallback up (`mac-mini-m4`'s `en1`, `gaming`'s parked dongle) reads as
 whichever one is live.
 
-| Signal | Linux (`openclaw`, `gaming`) | macOS (`mac-mini-m4`) | Windows (`tower`) |
+| Signal | Linux (`openclaw`, `gaming`) | macOS (`mac-mini-m4`) | Windows (`tower`) | <!-- term-domain-exempt: fleet host id, not a domain -->
 | --- | --- | --- | --- |
-| Wired vs Wi-Fi | Yes — `/sys/class/net/<iface>/wireless` existing | Yes — `networksetup -listallhardwareports`' Hardware Port label | Not probed (`tower` is the hub host; live probing is scoped to *peers*) |
+| Wired vs Wi-Fi | Yes — `/sys/class/net/<iface>/wireless` existing | Yes — `networksetup -listallhardwareports`' Hardware Port label | Not probed (`tower` is the hub host; live probing is scoped to *peers*) | <!-- term-domain-exempt: fleet host id, not a domain -->
 | Live interface MAC | Yes — `/sys/class/net/<iface>/address` | Yes — `ifconfig <iface>` | — |
 | SSID + signal (dBm) | Yes, if `iw` is installed — `iw dev <iface> link` | Yes, via passwordless `sudo -n wdutil info` (same sudoers drop-in the reboot/shutdown/systemctl paths already use) | — |
 
@@ -146,7 +146,7 @@ Every field degrades independently and gracefully: no `iw` on a Linux peer
 still reports "Wired"/"Wi-Fi", just without SSID/signal; a peer that's down
 or unreachable shows no live network block at all (the card falls back to the
 static config `mac:`, which needs no probe). A signal reading of -70 dBm or
-weaker is flagged (Fair/Weak) on the card. `tower` gets no live probe since
+weaker is flagged (Fair/Weak) on the card. `tower` gets no live probe since <!-- term-domain-exempt: fleet host id, not a domain -->
 `src/fleet/remote_stats.py` only runs against SSH'd peers, not the host the hub
 itself is running on — see the Wake-on-LAN section above for the same
 active-host exclusion pattern.
@@ -160,7 +160,7 @@ connection, not a diagnostic (`remote_stats.connection_flaky()`).
 ## Boot mode — Server (headless) default, Desktop (GUI) opt-in
 
 `openclaw` and `gaming` both dual-boot between two systemd targets — done and
-verified live via real reboots, 2026-07-21 (`life-os` `geek-out` session; the
+verified live via real reboots, 2026-07-21 (Life OS `geek-out` session; the
 Mac Mini and hub box aren't in scope, this only applies to the two Linux
 boxes):
 
@@ -243,7 +243,7 @@ tailnet.
 
 What is worth recording here, because it cost real debugging time:
 
-- **The hub box (id `tower`) owns the magic-DNS name that also serves Langfuse**
+- **The hub box (id `tower`) owns the magic-DNS name that also serves Langfuse** <!-- term-domain-exempt: fleet host id, not a domain -->
   (`docs/operations/telemetry-langfuse.md`'s `LANGFUSE_PUBLIC_URL`, port 3000). The
   `gaming` satellite is a **separate** tailnet node and does not share it —
   earlier records that attributed the hub's name to `gaming` were mistaken.
@@ -260,7 +260,7 @@ What is worth recording here, because it cost real debugging time:
 
 `config/machine_specs.yaml` is a separate, **auto-generated** hardware snapshot
 of whichever box runs `scripts/detect_machine_specs.py`; it is keyed by that
-box's OS **hostname**, not by fleet host id. Its `name: tower` is the snapshot of
-the hub box (whose hostname is `tower`). Note both the hub box and the `gaming`
-satellite happen to report OS hostname `tower`, so `name:` alone doesn't
-disambiguate them — the fleet host id (`tower` vs `gaming`) does.
+box's OS **hostname**, not by fleet host id. Its `name: tower` is the snapshot of <!-- term-domain-exempt: fleet host id, not a domain -->
+the hub box (whose hostname is `tower`). Note both the hub box and the `gaming` <!-- term-domain-exempt: fleet host id, not a domain -->
+satellite happen to report OS hostname `tower`, so `name:` alone doesn't <!-- term-domain-exempt: fleet host id, not a domain -->
+disambiguate them — the fleet host id (`tower` vs `gaming`) does. <!-- term-domain-exempt: fleet host id, not a domain -->

@@ -20,6 +20,7 @@ from src.fleet import machine_console as mc
 from src.fleet import ssh_exec
 from src.host_profile import HostProfile, all_hosts, get_host, resolve
 from src.snapshots.read_snapshot import Reading
+from tests._hub_host import HUB_HOST
 from tests._worker_loop import run_on_worker_thread as _run
 
 
@@ -52,7 +53,7 @@ def _client() -> TestClient:
 
 def test_all_hosts_enrolls_managed_machines():
     ids = {h.id for h in all_hosts()}
-    assert {"tower", "mac-mini-m4", "openclaw", "gaming"} <= ids
+    assert {HUB_HOST, "mac-mini-m4", "openclaw", "gaming"} <= ids
 
 
 def test_every_host_display_name_reads_as_a_name():
@@ -73,9 +74,9 @@ def test_openclaw_has_ssh_and_rdp():
 
 
 def test_gaming_is_live_ssh_host():
-    """The old dormant `tower` node is now `gaming`, a live Linux satellite
+    """The old dormant the hub PC node is now `gaming`, a live Linux satellite
     (#323): SSH power actions on, and its own tailnet node name (#332 corrected
-    this from the historical `tower` alias to `gaming-linux`)."""
+    this from the historical the hub PC alias to `gaming-linux`)."""
     h = get_host("gaming")
     assert h is not None
     assert h.dormant is False
@@ -84,16 +85,16 @@ def test_gaming_is_live_ssh_host():
     assert h.tailscale == "satellite.example-tailnet.ts.net"  # its own tailnet node (#332)
 
 
-def test_tower_is_the_hub_box_not_the_old_satellite():
-    """The `tower` id is now the hub box (renamed from `pc-cuda`, #335), not the
+def test_hub_host_is_the_hub_box_not_the_old_satellite():
+    """The the hub PC id is now the hub box (renamed from `pc-cuda`, #335), not the
     old dormant node that became `gaming` (#323) — the id was recycled. Guard
-    that `tower` resolves to the win32 hub and the satellite is still `gaming`,
+    that the hub PC resolves to the win32 hub and the satellite is still `gaming`,
     so the two never get conflated again."""
-    h = get_host("tower")
+    h = get_host(HUB_HOST)
     assert h is not None
     assert h.platform == "win32"                      # the hub box, not the linux satellite
     assert h.default is True                           # resolves as the active win32 host
-    assert h.tailscale == "workstation.example-tailnet.ts.net"    # owns the tower magic-DNS + Langfuse
+    assert h.tailscale == "workstation.example-tailnet.ts.net"    # owns the hub PC magic-DNS + Langfuse
     assert get_host("gaming") is not None              # the satellite kept its own id
 
 
@@ -157,11 +158,11 @@ def test_actions_wake_true_only_for_mac_equipped_peers():
 
 
 def test_actions_wake_false_for_hub_host_even_with_mac():
-    """`tower` has a `mac:` row configured but is the active hub host in this
+    """the hub PC has a `mac:` row configured but is the active hub host in this
     test environment — waking the box the hub already runs on is meaningless
     (#356), so `wake` must be False when `is_host=True` regardless of MAC."""
     host = get_host(resolve().id)
-    assert host.mac  # tower does carry a mac row
+    assert host.mac  # the hub PC does carry a mac row
     assert mc._actions_for(host, is_host=True)["wake"] is False
 
 
@@ -169,10 +170,10 @@ def test_actions_wake_false_for_hub_host_even_with_mac():
 
 
 def test_card_runs_hub_true_for_model_hosts():
-    """tower and mac-mini-m4 each run their own hub (non-empty `enabled`) —
+    """the hub PC and mac-mini-m4 each run their own hub (non-empty `enabled`) —
     the Machines-tab footnote (#337) points a viewer at a peer's own /admin
     only when this is true."""
-    for host_id in ("tower", "mac-mini-m4"):
+    for host_id in (HUB_HOST, "mac-mini-m4"):
         card = mc._card_base(get_host(host_id), is_host=False)
         assert card["runs_hub"] is True, host_id
 
@@ -244,7 +245,7 @@ def test_probe_machine_offline_peer_grays_every_action_but_wake(monkeypatch):
         return None  # located_address: no candidate address answered (#396)
 
     monkeypatch.setattr(mc.remote_stats, "located_address", _unreachable)
-    card = _run(mc._probe_machine(get_host("gaming"), "tower"))
+    card = _run(mc._probe_machine(get_host("gaming"), HUB_HOST))
     assert card["state"] == "down"
     assert card["actions"] == {
         "reboot": False, "shutdown": False, "ssh_terminal": False, "rdp": False, "wake": True,
@@ -263,7 +264,7 @@ def test_probe_machine_online_peer_keeps_full_actions(monkeypatch):
 
     monkeypatch.setattr(mc.remote_stats, "located_address", _reachable)
     monkeypatch.setattr(mc.remote_stats, "collect", _fake_collect)
-    card = _run(mc._probe_machine(get_host("gaming"), "tower"))
+    card = _run(mc._probe_machine(get_host("gaming"), HUB_HOST))
     assert card["state"] == "up"
     assert card["via_tailscale"] is False  # reached on the LAN — no badge (#396)
     assert card["actions"] == {
@@ -287,7 +288,7 @@ def test_probe_machine_online_peer_carries_network_and_flaky(monkeypatch):
     monkeypatch.setattr(mc.remote_stats, "located_address", _reachable)
     monkeypatch.setattr(mc.remote_stats, "collect", _fake_collect)
     monkeypatch.setattr(mc.remote_stats, "connection_flaky", lambda host: True)
-    card = _run(mc._probe_machine(get_host("openclaw"), "tower"))
+    card = _run(mc._probe_machine(get_host("openclaw"), HUB_HOST))
     assert card["network"] == net
     assert card["flaky"] is True
 
@@ -298,7 +299,7 @@ def test_probe_machine_dormant_peer_grays_every_action_but_wake():
     host = HostProfile(
         id="sleeper", platform="linux", enabled=[], dormant=True, mac="aa:bb:cc:dd:ee:ff",
     )
-    card = _run(mc._probe_machine(host, "tower"))
+    card = _run(mc._probe_machine(host, HUB_HOST))
     assert card["state"] == "dormant"
     assert card["actions"] == {
         "reboot": False, "shutdown": False, "ssh_terminal": False, "rdp": False, "wake": True,
@@ -345,7 +346,7 @@ def test_probe_machine_hub_peer_carries_build_identity_without_error_text(monkey
 
     monkeypatch.setattr(mc.remote_stats, "peer_health", _fake_health)
     monkeypatch.setattr(mc.sync_diagnosis, "diagnose", _fake_diagnose)
-    card = _run(mc._probe_machine(get_host("mac-mini-m4"), "tower"))
+    card = _run(mc._probe_machine(get_host("mac-mini-m4"), HUB_HOST))
     assert card["runs_hub"] is True
     assert card["hub"] == {"reachable": True, "git_sha_match": False,
                            "local_git_sha": "aaa1111", "remote_git_sha": "bbb2222",
@@ -365,7 +366,7 @@ def test_probe_machine_down_hub_peer_reports_hub_down_without_probing(monkeypatc
 
     monkeypatch.setattr(mc.remote_stats, "located_address", _unreachable)
     monkeypatch.setattr(mc.remote_stats, "peer_health", _no_health)
-    card = _run(mc._probe_machine(get_host("mac-mini-m4"), "tower"))
+    card = _run(mc._probe_machine(get_host("mac-mini-m4"), HUB_HOST))
     assert card["hub"] == {"reachable": False, "git_sha_match": None,
                            "local_git_sha": None, "remote_git_sha": None, "sync": None}
 
@@ -384,7 +385,7 @@ def test_probe_machine_managed_only_peer_has_no_hub_block(monkeypatch):
     monkeypatch.setattr(mc.remote_stats, "located_address", _reachable)
     monkeypatch.setattr(mc.remote_stats, "collect", _fake_collect)
     monkeypatch.setattr(mc.remote_stats, "peer_health", _no_health)
-    card = _run(mc._probe_machine(get_host("openclaw"), "tower"))
+    card = _run(mc._probe_machine(get_host("openclaw"), HUB_HOST))
     assert card["runs_hub"] is False and card["hub"] is None
 
 
@@ -734,8 +735,8 @@ def test_probe_liveness_ports_false_when_none_accept(monkeypatch):
 def test_machines_status_endpoint_shape(monkeypatch):
     async def _canned():
         return {
-            "active_id": "tower",
-            "machines": [{"id": "tower", "state": "self", "actions": {}}],
+            "active_id": HUB_HOST,
+            "machines": [{"id": HUB_HOST, "state": "self", "actions": {}}],
         }
 
     monkeypatch.setattr(mc, "machines_status", _canned)

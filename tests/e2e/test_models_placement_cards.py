@@ -29,22 +29,23 @@ What it locks in:
 
 from __future__ import annotations
 
+from tests._hub_host import HUB_HOST
 from tests.e2e._flow import DESKTOP, PHONE, fresh_page, fulfil_json
 from tests.e2e._models_rows import gemma_row, whisper_row
 
 FAKE_MODELS = {
     "models": [
         {
-            # Eager multi-host row served by its preferred host: tower owner,
+            # Eager multi-host row served by its preferred host: the hub PC owner,
             # gaming fallback.
             "id": "orpheus", "display_name": "orpheus-tts", "backend": "tts",
             "engine": "tts-server", "port": 8093, "url": None, "aliases": [],
             "controllable": True, "ownership": "ours", "pid": 4242,
-            "reachable": True, "model_path": None, "host": "tower",
-            "preferred_host": "tower", "failover": False,
+            "reachable": True, "model_path": None, "host": HUB_HOST,
+            "preferred_host": HUB_HOST, "failover": False,
             "placement": {
                 "chain": [
-                    {"id": "tower", "cpu": False},
+                    {"id": HUB_HOST, "cpu": False},
                     {"id": "gaming", "cpu": False},
                 ],
                 "startup": "eager", "idle_unload_minutes": None,
@@ -89,9 +90,9 @@ FAKE_MODELS = {
             "backend": "tts", "engine": "tts-server", "port": 8092,
             "url": None, "aliases": [], "controllable": True,
             "ownership": "ours", "pid": 888, "reachable": True,
-            "model_path": None, "host": "tower",
+            "model_path": None, "host": HUB_HOST,
             "placement": {
-                "chain": [{"id": "tower", "cpu": False}],
+                "chain": [{"id": HUB_HOST, "cpu": False}],
                 "startup": "on_demand", "idle_unload_minutes": 15,
                 "est_vram_mb": 2000,
             },
@@ -104,9 +105,9 @@ FAKE_MODELS = {
             "backend": "openai", "engine": None, "port": 8088,
             "url": None, "aliases": ["agentic_light_nothink"],
             "controllable": False, "ownership": "none", "pid": None,
-            "reachable": True, "model_path": None, "host": "tower",
+            "reachable": True, "model_path": None, "host": HUB_HOST,
             "placement": {
-                "chain": [{"id": "tower", "cpu": False}],
+                "chain": [{"id": HUB_HOST, "cpu": False}],
                 "startup": "eager", "idle_unload_minutes": None,
                 "est_vram_mb": 0,
             },
@@ -117,7 +118,7 @@ FAKE_MODELS = {
             "backend": "claude", "engine": None, "port": None, "url": None,
             "aliases": ["claude_haiku"], "controllable": False,
             "ownership": "none", "pid": None, "reachable": True,
-            "model_path": None, "host": "tower",
+            "model_path": None, "host": HUB_HOST,
         },
     ],
 }
@@ -161,7 +162,7 @@ def _pills_policy_and_size_read_truthfully(page):
     orpheus = _open_details(page, "orpheus")
     pills = orpheus.locator(".place-pill")
     assert pills.count() == 2
-    assert pills.nth(0).inner_text() == "tower"
+    assert pills.nth(0).inner_text() == HUB_HOST
     assert "owner" in (pills.nth(0).get_attribute("class") or "")
     assert pills.nth(1).inner_text() == "gaming"
     assert "owner" not in (pills.nth(1).get_attribute("class") or "")
@@ -175,7 +176,7 @@ def _pills_policy_and_size_read_truthfully(page):
     assert pills.count() == 3
     assert "owner" in (pills.nth(0).get_attribute("class") or "")
     last = pills.nth(2)
-    assert "tower" in last.inner_text() and "cpu" in last.inner_text()
+    assert HUB_HOST in last.inner_text() and "cpu" in last.inner_text()
     assert "owner" not in (last.get_attribute("class") or "")
 
     gemma_policy = _open_details(page, "gemma4_26b").locator(".placement .startup-policy").first
@@ -221,7 +222,7 @@ def _the_menu_opens_from_the_keyboard(page):
     page.keyboard.press("Enter")
     menu = page.locator("body > .row-menu")
     menu.wait_for(state="visible", timeout=5000)
-    assert "tower ● → gaming" in menu.locator(".row-menu-head").inner_text()
+    assert f"{HUB_HOST} ● → gaming" in menu.locator(".row-menu-head").inner_text()
     # Enter opens it with the first action focused; Escape returns focus to the kebab.
     assert page.evaluate("document.activeElement.classList.contains('row-menu-item')")
     page.keyboard.press("Escape")
@@ -251,7 +252,7 @@ def _the_row_face_is_two_lines_and_the_menu_reads_the_placement(page, admin_url,
     whisper = _open_details(page, "whisper")
     pills = whisper.locator(".place-pill")
     assert [pills.nth(i).inner_text() for i in range(pills.count())] == [
-        "gaming", "mac-mini-m4", "tower · cpu"]
+        "gaming", "mac-mini-m4", f"{HUB_HOST} · cpu"]
     assert whisper.locator(".placement .startup-policy").inner_text() == "Always on"
 
     # The subscription row has nothing to show, so its details hold no chips.
@@ -271,7 +272,7 @@ def _the_row_face_is_two_lines_and_the_menu_reads_the_placement(page, admin_url,
     assert menu.evaluate("e => getComputedStyle(e).position") == "fixed"
     head = menu.locator(".row-menu-head")
     text = head.inner_text()
-    assert "gaming ● → mac-mini-m4 → tower (cpu)" in text, text
+    assert f"gaming ● → mac-mini-m4 → {HUB_HOST} (cpu)" in text, text
     assert "Always on" in text, text
     assert head.get_attribute("role") == "presentation"
     assert menu.locator(".row-menu-item").count() >= 1

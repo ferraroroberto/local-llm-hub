@@ -31,7 +31,7 @@
     "/opt/automation"
   ],
   "_fleet_roots_darwin_comment": [
-    "Intentionally empty. mac-mini-m4 checks the hub out at /Users/roberto/local-llm-hub",
+    "Intentionally empty. mac-mini-m4 checks the hub out at its own user's home folder",
     "— directly in the home dir, alongside 10 unrelated folders — so adding the home dir",
     "as a fleet root would mint a bogus app id for every one of them to attribute a",
     "single repo. The Mac's hub is caught by the '-m src.server' cmdline rule instead.",

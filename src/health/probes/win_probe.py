@@ -1,7 +1,7 @@
 """Native Windows probes for the health watch.
 
 psutil reads handle, thread and private-byte counts one process at a time,
-opening each process: about 8 s for ~600 processes on the tower. The kernel
+opening each process: about 8 s for ~600 processes on the hub PC. The kernel
 hands back the same numbers for every process in one
 ``NtQuerySystemInformation(SystemProcessInformation)`` call (~15 ms), and one
 ``GetPerformanceInfo`` call covers commit, pools and the system handle total.

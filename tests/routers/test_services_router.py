@@ -22,6 +22,7 @@ from app_web.routers.ops import services as services_router
 from src import server as server_mod
 from src import services as svc
 from src.fleet import remote_stats
+from tests._hub_host import HUB_HOST
 from tests._worker_loop import run_on_worker_thread as _run
 
 
@@ -243,10 +244,10 @@ def test_hub_peer_ids_excludes_managed_only_and_active_host():
     involved (#372)."""
     from src.model_registry import hub_peer_ids
 
-    peers = hub_peer_ids("tower")
+    peers = hub_peer_ids(HUB_HOST)
     assert set(peers) == {"mac-mini-m4", "gaming"}
     assert "openclaw" not in peers
-    assert "tower" not in peers
+    assert HUB_HOST not in peers
 
 
 # ----------------------------------------------------------------- /launch

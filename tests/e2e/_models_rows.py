@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from tests._hub_host import HUB_HOST
+
 
 def whisper_row(**placement_extra: Any) -> dict[str, Any]:
     """Remote-owned chain with a degraded cpu last resort."""
@@ -23,7 +25,7 @@ def whisper_row(**placement_extra: Any) -> dict[str, Any]:
             "chain": [
                 {"id": "gaming", "cpu": False},
                 {"id": "mac-mini-m4", "cpu": False},
-                {"id": "tower", "cpu": True},
+                {"id": HUB_HOST, "cpu": True},
             ],
             "startup": "eager", "idle_unload_minutes": None,
             "est_vram_mb": 2000, **placement_extra,
@@ -38,9 +40,9 @@ def gemma_row(**placement_extra: Any) -> dict[str, Any]:
         "backend": "openai", "engine": "llama-server", "port": 8087,
         "url": None, "aliases": ["agentic_heavy"], "controllable": True,
         "ownership": "none", "pid": None, "reachable": False,
-        "model_path": None, "host": "tower",
+        "model_path": None, "host": HUB_HOST,
         "placement": {
-            "chain": [{"id": "tower", "cpu": False}],
+            "chain": [{"id": HUB_HOST, "cpu": False}],
             "startup": "on_demand", "idle_unload_minutes": 30,
             "est_vram_mb": 13400, **placement_extra,
         },

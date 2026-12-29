@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import copy
 
+from tests._hub_host import HUB_DISPLAY, HUB_HOST
 from tests.e2e._flow import PHONE, fresh_page, fulfil_json
 from tests.e2e._surface import surface
 
@@ -41,7 +42,7 @@ FAKE_STATUS = {
     "machines": [
         {
             # This host: never wakeable.
-            "id": "tower", "display_name": "Tower", "icon": "monitor",
+            "id": HUB_HOST, "display_name": HUB_DISPLAY, "icon": "monitor",
             "state": "self", "is_host": True, "runs_hub": True,
             "role": "hub", "actions": {"wake": False}, "hub": None,
             # The health watch reports a leaking process (invented name).
@@ -105,7 +106,7 @@ FAKE_STATUS = {
 
 # Intentionally off, listed ahead of a live machine to prove the sort.
 DORMANT_STATUS = {"machines": [
-    {"id": "tower", "display_name": "Tower", "icon": "monitor", "state": "self",
+    {"id": HUB_HOST, "display_name": HUB_DISPLAY, "icon": "monitor", "state": "self",
      "is_host": True, "role": "hub", "actions": {"wake": False}, "hub": None},
     {"id": "attic", "display_name": "Attic", "icon": "server", "state": "dormant",
      "answering": False, "is_host": False, "role": "peer", "actions": {"wake": True}, "hub": None},
@@ -163,7 +164,7 @@ def _wake_is_offered_only_to_a_down_machine_with_a_mac(page, mark):
     assert _wake_btn(page, "laptop").count() == 0  # the MAC gate
     # The state gate is independent of the capability flag.
     assert _wake_btn(page, "desktop").count() == 0, "an up machine must never show Wake, even when actions.wake is true"
-    assert _wake_btn(page, "tower").count() == 0, "the self/host row never shows Wake"
+    assert _wake_btn(page, HUB_HOST).count() == 0, "the self/host row never shows Wake"
 
 
 def _an_up_machine_opens_its_sheet(page):
@@ -229,7 +230,7 @@ def _the_row_menu_offers_the_health_fix(page, admin_url, mark):
     page.click("#confirmDialogCloseBtn")
     assert not reboots, "cancelling the confirm must not reboot"
 
-    _row(page, "tower").locator(".row-kebab").click()
+    _row(page, HUB_HOST).locator(".row-kebab").click()
     own = page.locator('[role="menu"]:visible [role="menuitem"][data-track="machine-menu-reboot"]')
     own.wait_for(state="visible", timeout=5000)
     assert own.get_attribute("aria-disabled") == "true"
@@ -237,9 +238,9 @@ def _the_row_menu_offers_the_health_fix(page, admin_url, mark):
 
 
 def _this_machines_sheet_lists_its_health_and_resources(page):
-    host = _row(page, "tower")
+    host = _row(page, HUB_HOST)
     assert host.locator(".chip").inner_text() == "needs action"  # a danger chip on the row
-    sheet = _open_sheet(page, "tower")
+    sheet = _open_sheet(page, HUB_HOST)
     assert sheet.locator("[data-machine-health]").inner_text() == "Act"
     assert "System handles 2.4 M" in sheet.locator(".machine-health").inner_text()
     assert sheet.locator("[data-machine-health-fix]").inner_text() == "Suggested: Restart leaky.exe"
@@ -360,7 +361,7 @@ def _dormant_machines_raise_no_alert_and_sort_last(page, admin_url, mark):
     _open_machines(page, admin_url, DORMANT_STATUS)
 
     ids = page.locator(".machine-row").evaluate_all("els => els.map(e => e.dataset.machineId)")
-    assert ids == ["tower", "den", "attic", "loft"], ids  # live first, dormant after
+    assert ids == [HUB_HOST, "den", "attic", "loft"], ids  # live first, dormant after
 
     head = page.locator("#machinesHeadLine")
     assert head.inner_text() == "4 machines · 2 dormant"
