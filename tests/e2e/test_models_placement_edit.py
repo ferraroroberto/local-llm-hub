@@ -23,6 +23,7 @@ from __future__ import annotations
 import copy
 import json
 
+from tests._hub_host import HUB_HOST
 from tests.e2e._flow import PHONE, fresh_page
 from tests.e2e._models_rows import gemma_row, whisper_row
 from tests.e2e._surface import surface
@@ -30,9 +31,9 @@ from tests.e2e._surface import surface
 BASE_CONFIG = {
     "sha": "abc1234",
     "write_enabled": True,
-    "write_host": "tower",
+    "write_host": HUB_HOST,
     "fleet_hosts": [
-        {"id": "tower", "vram_mb": 16384},
+        {"id": HUB_HOST, "vram_mb": 16384},
         {"id": "mac-mini-m4", "vram_mb": None},
         {"id": "openclaw", "vram_mb": None},
         {"id": "gaming", "vram_mb": 8192},
@@ -51,9 +52,9 @@ FAKE_MODELS = {
             "id": "qwen35_4b_nothink", "display_name": "qwen3.5-4b-nothink",
             "backend": "openai", "engine": None, "port": 8088, "url": None,
             "aliases": [], "controllable": False, "ownership": "none",
-            "pid": None, "reachable": True, "model_path": None, "host": "tower",
+            "pid": None, "reachable": True, "model_path": None, "host": HUB_HOST,
             "placement": {
-                "chain": [{"id": "tower", "cpu": False}],
+                "chain": [{"id": HUB_HOST, "cpu": False}],
                 "startup": "eager", "idle_unload_minutes": None,
                 "est_vram_mb": 0, "editable": False,
             },
@@ -63,7 +64,7 @@ FAKE_MODELS = {
 }
 
 VALIDATION_DETAIL = (
-    "placing gemma4_26b (~13400 MB) on tower overcommits its VRAM budget: "
+    f"placing gemma4_26b (~13400 MB) on {HUB_HOST} overcommits its VRAM budget: "
     "~25700 MB estimated vs the 16384 MB ceiling"
 )
 
@@ -156,11 +157,11 @@ def _an_edit_drives_the_put_and_a_rejection_stays_inline(page, admin_url, mark):
 
     editor = _open_editor(page, "whisper")
     mark("models.placement-editor")
-    # Chain: [gaming, mac-mini-m4, tower·cpu] → remove mac-mini-m4, move tower to
+    # Chain: [gaming, mac-mini-m4, the hub PC·cpu] → remove mac-mini-m4, move the hub PC to
     # the front, clear its cpu flag, then add mac-mini-m4 back.
     editor.locator('.pe-host-row[data-host="mac-mini-m4"] .pe-remove').click()
-    editor.locator('.pe-host-row[data-host="tower"] .pe-up').click()
-    editor.locator('.pe-host-row[data-host="tower"] .pe-cpu').uncheck()
+    editor.locator(f'.pe-host-row[data-host="{HUB_HOST}"] .pe-up').click()
+    editor.locator(f'.pe-host-row[data-host="{HUB_HOST}"] .pe-cpu').uncheck()
     editor.locator(".pe-add-select").select_option("mac-mini-m4")
     editor.locator(".pe-add-btn").click()
     editor.locator(".pe-startup").select_option("on_demand")
@@ -171,7 +172,7 @@ def _an_edit_drives_the_put_and_a_rejection_stays_inline(page, admin_url, mark):
     assert "/admin/api/models/whisper/placement" in captured["url"]
     assert captured["body"] == {
         "hosts": [
-            {"id": "tower", "cpu": False},
+            {"id": HUB_HOST, "cpu": False},
             {"id": "gaming", "cpu": False},
             {"id": "mac-mini-m4", "cpu": False},
         ],

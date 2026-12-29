@@ -26,7 +26,7 @@ from typing import Callable, List, Optional, Sequence, Tuple
 from ..no_window import NO_WINDOW
 
 OWNER_ENV = "MAC_RESULTS_GH_OWNER"
-DEFAULT_OWNER = "ferraroroberto"
+DEFAULT_OWNER = "ferraroroberto"  # handle-default-exempt: the issue owner until config names another
 GH_TIMEOUT_S = 60
 
 RED_LABEL = "ci-red-main"

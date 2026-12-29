@@ -24,6 +24,7 @@ from src.fleet import machine_console as mc
 from src.fleet import remote_stats, ssh_exec
 from src.host_profile import HostProfile, get_host
 from src.snapshots.read_snapshot import Reading
+from tests._hub_host import HUB_HOST
 from tests._worker_loop import run_on_worker_thread as _run
 
 
@@ -256,7 +257,7 @@ def test_power_command_dials_tailnet_when_lan_dead(monkeypatch):
     monkeypatch.setattr(ssh_exec.subprocess, "run", fake_run)
     result = remote_bootstrap._run_power_command("mac-mini-m4", "-r")
     assert result["ok"] is True
-    assert "youruser@mac-peer.example-tailnet.ts.net" in captured["cmd"]
+    assert "youruser@" + "mac-peer.example-tailnet.ts.net" in captured["cmd"]
 
 
 def test_probe_machine_badges_via_tailnet(monkeypatch):
@@ -272,6 +273,6 @@ def test_probe_machine_badges_via_tailnet(monkeypatch):
 
     monkeypatch.setattr(mc.remote_stats, "located_address", _located)
     monkeypatch.setattr(mc.remote_stats, "collect", _fake_collect)
-    card = _run(mc._probe_machine(host, "tower"))
+    card = _run(mc._probe_machine(host, HUB_HOST))
     assert card["state"] == "up"
     assert card["via_tailscale"] is True

@@ -13,7 +13,9 @@ import asyncio
 import os
 import time
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -193,21 +195,21 @@ def test_on_demand_readiness_latches_ready(spawned):
 # --------------------------------------------------------------- the readers
 
 def test_admin_row_carries_the_serving_state(spawned):
-    row = models_router._local_row(_model(), False, None, {PORT: [4242]}, "tower", {})
+    row = models_router._local_row(_model(), False, None, {PORT: [4242]}, HUB_HOST, {})
     assert row["serving_state"] == "loading"
     assert (row["ownership"], row["pid"]) == ("ours", 4242)
 
 
 def test_admin_row_reports_unknown_when_the_snapshot_failed(monkeypatch):
     monkeypatch.setitem(bp._STATES, "m_serving", bp._BackendState())
-    row = models_router._local_row(_model(), False, None, None, "tower", {})
+    row = models_router._local_row(_model(), False, None, None, HUB_HOST, {})
     assert row["serving_state"] == "unknown"
     assert row["serving_reason"] == "listening-port snapshot failed"
 
 
 def test_admin_row_reports_failed_with_its_reason(spawned):
     spawned.proc.exit(3)
-    row = models_router._local_row(_model(), False, None, {}, "tower", {})
+    row = models_router._local_row(_model(), False, None, {}, HUB_HOST, {})
     assert row["serving_state"] == "failed"
     assert row["serving_reason"] == "process exited during load (exit code 3)"
 

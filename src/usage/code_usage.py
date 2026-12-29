@@ -553,7 +553,7 @@ def get_summary(period: str = "today", vendor: str = "all") -> dict:
 # ---------------------------------------------------------------------------
 #
 # The mtime caches above make re-reading cheap, but a warm get_summary() still
-# walks every live record (~745k on the tower, several passes), and a fresh
+# walks every live record (~745k on the hub PC, several passes), and a fresh
 # process parses every transcript once. So no read waits for a build: it gets the
 # last one with its age (docs/webapp/slow-reads.md in project-scaffolding), and
 # the reply says ``unknown`` while a key has never been built.

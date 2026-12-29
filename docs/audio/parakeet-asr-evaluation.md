@@ -28,7 +28,7 @@ not what is deployed.
 
 The driver is latency and fleet placement, not a jargon-accuracy win: a
 cross-host voice benchmark measured ~65.8× RTFx on the Mac ANE vs
-whisper's ~40× on the tower. Parakeet measurably loses the accuracy and
+whisper's ~40× on the hub PC. Parakeet measurably loses the accuracy and
 jargon comparison on this hub's English/Spanish domain-jargon dictation
 workload (both on Windows+CUDA and on the Mac ANE — see below), but
 whisper-turbo stays one HTTP call away as the fallback and the explicit

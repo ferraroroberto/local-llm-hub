@@ -215,7 +215,7 @@ async def _autostart_configured_backends() -> None:
     # The registry-derived desired set: eager rows preferred-owned by
     # (or unowned and launchable on) this host. This is how an offline
     # satellite applies its models when it powers up — its own synced
-    # models.yaml, no tower involvement needed.
+    # models.yaml, no the hub PC involvement needed.
     from .model_registry import desired_model_ids
     from .process import backend_process as bp
 

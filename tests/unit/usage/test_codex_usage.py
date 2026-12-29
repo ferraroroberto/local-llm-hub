@@ -50,8 +50,8 @@ def test_uses_last_not_cumulative(codex_dir):
     """Two turns: assert totals reflect the per-turn deltas, not cumulative."""
     f = codex_dir / "2026" / "06" / "05" / "rollout-a.jsonl"
     _write_rollout(f, [
-        {"type": "session_meta", "payload": {"id": "sess-1", "cwd": "E:\\automation\\demo"}},
-        {"type": "turn_context", "payload": {"model": "gpt-5.5", "cwd": "E:\\automation\\demo"}},
+        {"type": "session_meta", "payload": {"id": "sess-1", "cwd": "E:\\sample\\demo"}},
+        {"type": "turn_context", "payload": {"model": "gpt-5.5", "cwd": "E:\\sample\\demo"}},
         _token_count(
             "2026-06-05T20:25:43.521Z",
             last={"input_tokens": 100, "cached_input_tokens": 10, "output_tokens": 20, "reasoning_output_tokens": 5},
@@ -79,8 +79,8 @@ def test_model_and_project_attribution(codex_dir):
     """Model comes from turn_context; project key matches Claude's encoding."""
     f = codex_dir / "2026" / "06" / "05" / "rollout-b.jsonl"
     _write_rollout(f, [
-        {"type": "session_meta", "payload": {"id": "sess-2", "cwd": "E:\\automation\\local-llm-hub"}},
-        {"type": "turn_context", "payload": {"model": "gpt-5.5", "cwd": "E:\\automation\\local-llm-hub"}},
+        {"type": "session_meta", "payload": {"id": "sess-2", "cwd": "E:\\sample\\local-llm-hub"}},
+        {"type": "turn_context", "payload": {"model": "gpt-5.5", "cwd": "E:\\sample\\local-llm-hub"}},
         _token_count(
             "2026-06-05T20:25:43.521Z",
             last={"input_tokens": 10, "cached_input_tokens": 0, "output_tokens": 1, "reasoning_output_tokens": 0},
@@ -91,7 +91,7 @@ def test_model_and_project_attribution(codex_dir):
     rec = codex_usage.all_records()[0]
     assert rec.model == "gpt-5.5"
     assert rec.session_id == "sess-2"
-    assert rec.project_key == usage_common.encode_project_key("E:\\automation\\local-llm-hub")
+    assert rec.project_key == usage_common.encode_project_key("E:\\sample\\local-llm-hub")
     assert rec.ts.tzinfo is timezone.utc
 
 
@@ -157,8 +157,8 @@ def test_summary_by_vendor_merges(codex_dir, monkeypatch):
     """get_summary('all','codex') tags codex and surfaces a by_vendor row."""
     f = codex_dir / "2026" / "06" / "05" / "rollout-c.jsonl"
     _write_rollout(f, [
-        {"type": "session_meta", "payload": {"id": "sess-3", "cwd": "E:\\automation\\demo"}},
-        {"type": "turn_context", "payload": {"model": "gpt-5.5", "cwd": "E:\\automation\\demo"}},
+        {"type": "session_meta", "payload": {"id": "sess-3", "cwd": "E:\\sample\\demo"}},
+        {"type": "turn_context", "payload": {"model": "gpt-5.5", "cwd": "E:\\sample\\demo"}},
         _token_count(
             "2026-06-05T20:25:43.521Z",
             last={"input_tokens": 100, "cached_input_tokens": 0, "output_tokens": 10, "reasoning_output_tokens": 3},

@@ -178,7 +178,7 @@ def test_failed_ids_reads_failures_and_refuses_xml_entities():
 
 
 def test_clean_ids_drops_paths_backticks_and_caps_the_list():
-    shown, withheld = nc.clean_ids(["tests.a::test_ok", "tests.a::test_ok", "/Users/runner/x.py::t", "a::`b`", "c::d\\e"])
+    shown, withheld = nc.clean_ids(["tests.a::test_ok", "tests.a::test_ok", "/Users/you/x.py::t", "a::`b`", "c::d\\e"])
     assert shown == ["tests.a::test_ok"] and withheld == 3
     many, left = nc.clean_ids([f"m::t{i:03d}" for i in range(80)])
     assert len(many) == nc.MAX_IDS_SHOWN and left == 30
@@ -255,7 +255,7 @@ def test_a_red_leg_without_a_junit_file_still_files_and_says_ids_are_unread(conn
 def test_ids_that_look_like_paths_never_reach_the_issue(conn, tmp_path):
     gh = FakeGh()
     night = {"age": 60, "ready": ready("100", result="red", e2e="fail"),
-             "files": {"junit-retry.xml": junit("tests.a::test_x", "tests.a::test_/Users/runner/secret")}}
+             "files": {"junit-retry.xml": junit("tests.a::test_x", "tests.a::test_/Users/you/secret")}}
     _pass(FakeMac({"100": night}), gh, FakeSender(), conn, tmp_path)
     body = gh.open_issues("ci-red-main")[0]["body"]
     assert "secret" not in body and "/Users" not in body and "1 further id(s)" in body

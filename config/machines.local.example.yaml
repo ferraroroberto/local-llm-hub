@@ -37,7 +37,7 @@
 # Every value below is a placeholder. Replace them.
 
 hosts:
-  tower:
+  tower:  # term-domain-exempt: fleet host id, not a domain
     # The hub box. No ssh_user/rdp: it is the active host, never remote-powered.
     address: 192.168.1.10
     tailscale: workstation.example-tailnet.ts.net

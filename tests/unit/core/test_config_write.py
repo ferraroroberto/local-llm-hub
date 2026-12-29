@@ -24,7 +24,9 @@ from pathlib import Path
 import pytest
 import yaml as pyyaml
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 from src import config_write as cw  # noqa: E402
 from src import host_profile  # noqa: E402
@@ -39,28 +41,28 @@ def _chain(*ids, cpu=()):
 def test_validate_ok_for_status_quo_orpheus():
     """The config's own (pinned) orpheus placement must validate clean — the
     gate can never reject the state the fleet already runs."""
-    assert cw.validate_placement("orpheus", _chain("tower", "gaming"), "eager", None) == []
+    assert cw.validate_placement("orpheus", _chain(HUB_HOST, "gaming"), "eager", None) == []
 
 
 def test_validate_rejects_unknown_model():
-    errs = cw.validate_placement("nope", _chain("tower"), "eager", None)
+    errs = cw.validate_placement("nope", _chain(HUB_HOST), "eager", None)
     assert errs and "unknown model" in errs[0]
 
 
 def test_validate_rejects_subscription_and_virtual_rows():
     assert "subscription" in cw.validate_placement(
-        "claude_haiku", _chain("tower"), "eager", None
+        "claude_haiku", _chain(HUB_HOST), "eager", None
     )[0]
     assert "virtual alias" in cw.validate_placement(
-        "qwen35_4b_nothink", _chain("tower"), "eager", None
+        "qwen35_4b_nothink", _chain(HUB_HOST), "eager", None
     )[0]
 
 
 def test_validate_rejects_unknown_host_and_duplicates():
-    errs = cw.validate_placement("orpheus", _chain("tower", "atlantis"), "eager", None)
+    errs = cw.validate_placement("orpheus", _chain(HUB_HOST, "atlantis"), "eager", None)
     assert any("unknown host" in e for e in errs)
     errs = cw.validate_placement(
-        "orpheus", [{"id": "tower", "cpu": False}, {"id": "tower", "cpu": True}],
+        "orpheus", [{"id": HUB_HOST, "cpu": False}, {"id": HUB_HOST, "cpu": True}],
         "eager", None,
     )
     assert any("repeats a host" in e for e in errs)
@@ -74,24 +76,24 @@ def test_validate_rejects_empty_chain():
 def test_validate_enforces_cross_enable_contract():
     """openclaw declares no enabled: list — placing orpheus there must fail
     the every-chain-member-cross-enables rule."""
-    errs = cw.validate_placement("orpheus", _chain("tower", "openclaw"), "eager", None)
+    errs = cw.validate_placement("orpheus", _chain(HUB_HOST, "openclaw"), "eager", None)
     assert any("openclaw" in e and "enabled" in e for e in errs)
 
 
 def test_validate_rejects_bad_startup_and_idle_shapes():
-    errs = cw.validate_placement("orpheus", _chain("tower", "gaming"), "sometimes", None)
+    errs = cw.validate_placement("orpheus", _chain(HUB_HOST, "gaming"), "sometimes", None)
     assert any("startup must be" in e for e in errs)
-    errs = cw.validate_placement("orpheus", _chain("tower", "gaming"), "on_demand", 0)
+    errs = cw.validate_placement("orpheus", _chain(HUB_HOST, "gaming"), "on_demand", 0)
     assert any("positive integer" in e for e in errs)
-    errs = cw.validate_placement("orpheus", _chain("tower", "gaming"), "eager", 30)
+    errs = cw.validate_placement("orpheus", _chain(HUB_HOST, "gaming"), "eager", 30)
     assert any("only applies to startup: on_demand" in e for e in errs)
 
 
 def test_validate_hard_rejects_vram_overcommit():
-    """Flipping gemma4_26b (13400 MB) to eager on tower must overcommit the
+    """Flipping gemma4_26b (13400 MB) to eager on the hub PC must overcommit the
     16384 MB ceiling against the other eager GPU rows — a hard 400, with the
     arithmetic in the message so the UI rejection is self-explanatory."""
-    errs = cw.validate_placement("gemma4_26b", _chain("tower"), "eager", None)
+    errs = cw.validate_placement("gemma4_26b", _chain(HUB_HOST), "eager", None)
     assert len(errs) == 1
     assert "overcommits" in errs[0]
     assert "16384 MB ceiling" in errs[0]
@@ -100,24 +102,24 @@ def test_validate_hard_rejects_vram_overcommit():
 def test_validate_on_demand_skips_vram_gate():
     """The same gemma4_26b placement is fine as on_demand — transient
     residency is src.on_demand's advisory warning, not a config error."""
-    assert cw.validate_placement("gemma4_26b", _chain("tower"), "on_demand", 30) == []
+    assert cw.validate_placement("gemma4_26b", _chain(HUB_HOST), "on_demand", 30) == []
 
 
 def test_validate_cpu_tier_holds_no_vram():
     """A cpu-flagged chain member contributes nothing — whisper's degraded
-    tower tier must not count 2000 MB against tower's eager set."""
+    the hub PC tier must not count 2000 MB against the hub PC's eager set."""
     errs = cw.validate_placement(
-        "whisper", _chain("gaming", "mac-mini-m4", "tower", cpu=("tower",)),
+        "whisper", _chain("gaming", "mac-mini-m4", HUB_HOST, cpu=(HUB_HOST,)),
         "eager", None,
     )
     assert errs == []
 
 
 def test_normalize_chain_accepts_strings_and_dicts():
-    chain, errs = cw.normalize_chain(["tower", {"id": "gaming", "cpu": True}])
+    chain, errs = cw.normalize_chain([HUB_HOST, {"id": "gaming", "cpu": True}])
     assert errs == []
-    assert chain == [{"id": "tower", "cpu": False}, {"id": "gaming", "cpu": True}]
-    _, errs = cw.normalize_chain("tower")
+    assert chain == [{"id": HUB_HOST, "cpu": False}, {"id": "gaming", "cpu": True}]
+    _, errs = cw.normalize_chain(HUB_HOST)
     assert errs and "must be a list" in errs[0]
     _, errs = cw.normalize_chain([{"cpu": True}])
     assert errs and "missing its host id" in errs[0]
@@ -153,7 +155,7 @@ def _changed_lines(before: str, after: str):
 def test_yaml_edit_scalar_touches_exactly_one_line(yaml_copy: Path):
     before = yaml_copy.read_text(encoding="utf-8")
     changed = cw.edit_models_yaml(
-        yaml_copy, "gemma4_26b", _chain("tower"), "on_demand", 31
+        yaml_copy, "gemma4_26b", _chain(HUB_HOST), "on_demand", 31
     )
     assert changed is True
     after = yaml_copy.read_text(encoding="utf-8")
@@ -168,7 +170,7 @@ def test_yaml_edit_scalar_touches_exactly_one_line(yaml_copy: Path):
 def test_yaml_edit_noop_leaves_file_byte_identical(yaml_copy: Path):
     before = yaml_copy.read_bytes()
     changed = cw.edit_models_yaml(
-        yaml_copy, "gemma4_26b", _chain("tower"), "on_demand", 30
+        yaml_copy, "gemma4_26b", _chain(HUB_HOST), "on_demand", 30
     )
     assert changed is False
     assert yaml_copy.read_bytes() == before
@@ -180,7 +182,7 @@ def test_yaml_edit_chain_rewrite_preserves_comments(yaml_copy: Path):
     before = yaml_copy.read_text(encoding="utf-8")
     changed = cw.edit_models_yaml(
         yaml_copy, "whisper",
-        _chain("mac-mini-m4", "gaming", "tower", cpu=("tower",)),
+        _chain("mac-mini-m4", "gaming", HUB_HOST, cpu=(HUB_HOST,)),
         "eager", None,
     )
     assert changed is True
@@ -196,7 +198,7 @@ def test_yaml_edit_chain_rewrite_preserves_comments(yaml_copy: Path):
     assert missing == []
     data = pyyaml.safe_load(after)
     assert data["models"]["whisper"]["hosts"] == [
-        "mac-mini-m4", "gaming", {"id": "tower", "cpu": True},
+        "mac-mini-m4", "gaming", {"id": HUB_HOST, "cpu": True},
     ]
 
 
@@ -206,14 +208,14 @@ def test_yaml_edit_single_host_to_chain_and_new_keys(yaml_copy: Path):
     as new keys — all other rows untouched."""
     before = yaml_copy.read_text(encoding="utf-8")
     changed = cw.edit_models_yaml(
-        yaml_copy, "chatterbox", _chain("tower", "gaming"), "on_demand", 15
+        yaml_copy, "chatterbox", _chain(HUB_HOST, "gaming"), "on_demand", 15
     )
     assert changed is True
     after = yaml_copy.read_text(encoding="utf-8")
     data = pyyaml.safe_load(after)
     row = data["models"]["chatterbox"]
     assert "host" not in row
-    assert row["hosts"] == ["tower", "gaming"]
+    assert row["hosts"] == [HUB_HOST, "gaming"]
     assert row["startup"] == "on_demand"
     assert row["idle_unload_minutes"] == 15
     # No collateral damage: every other model row parses identically.
@@ -226,7 +228,7 @@ def test_yaml_edit_single_host_to_chain_and_new_keys(yaml_copy: Path):
 
 def test_yaml_edit_removes_idle_key_when_cleared(yaml_copy: Path):
     changed = cw.edit_models_yaml(
-        yaml_copy, "gemma4_26b", _chain("tower"), "on_demand", None
+        yaml_copy, "gemma4_26b", _chain(HUB_HOST), "on_demand", None
     )
     assert changed is True
     data = pyyaml.safe_load(yaml_copy.read_text(encoding="utf-8"))
@@ -278,7 +280,7 @@ def test_yaml_edit_idle_removal_keeps_comment_block_below(
     it, in place: only the placement lines change, every comment survives."""
     _assert_edit_is_local(yaml_copy)
     before = yaml_copy.read_text(encoding="utf-8")
-    assert cw.edit_models_yaml(yaml_copy, model_id, _chain("tower"), startup, idle) is True
+    assert cw.edit_models_yaml(yaml_copy, model_id, _chain(HUB_HOST), startup, idle) is True
     after = yaml_copy.read_text(encoding="utf-8")
     assert _changed_lines(before, after) == (removed, added)
     assert _comments(after) == _comments(before)
@@ -322,12 +324,12 @@ def test_yaml_edit_host_to_hosts_keeps_its_comments(yaml_copy: Path):
     before = yaml_copy.read_text(encoding="utf-8")
     host_line = _row_line(before, "chatterbox", "host")
     assert cw.edit_models_yaml(
-        yaml_copy, "chatterbox", _chain("tower", "gaming"), "on_demand", 30
+        yaml_copy, "chatterbox", _chain(HUB_HOST, "gaming"), "on_demand", 30
     ) is True
     after = yaml_copy.read_text(encoding="utf-8")
     removed, added = _changed_lines(before, after)
     assert removed == [host_line]
-    assert len(added) == 1 and added[0].startswith("    hosts: [tower, gaming]")
+    assert len(added) == 1 and added[0].startswith(f"    hosts: [{HUB_HOST}, gaming]")
     assert _comments(added[0])[1] == _comments(host_line)[1]
     assert _comments(after) == _comments(before)
 
@@ -479,7 +481,7 @@ def test_push_failure_rolls_back_file_and_history(git_pair):
 # ------------------------------------------------------------- write host
 
 def test_write_host_gate(monkeypatch):
-    assert cw.write_host_id() == "tower"
+    assert cw.write_host_id() == HUB_HOST
     assert cw.is_write_host() is True
     monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "mac-mini-m4")
     assert cw.is_write_host() is False

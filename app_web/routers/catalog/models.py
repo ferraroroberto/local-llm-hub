@@ -129,7 +129,7 @@ def _add_placement_fields(
 async def _config_block() -> Dict[str, Any]:
     """Config-as-code context for the Models tab: the models.yaml
     HEAD sha (the drift-visible config version), whether *this* hub may
-    write (single-writer contract — tower only), and the full fleet host
+    write (single-writer contract — the hub PC only), and the full fleet host
     list the chain editor offers (with ceilings for context)."""
     return {
         "sha": await config_write.config_sha_async(),
@@ -425,7 +425,7 @@ def _invalidates_listing(handler: Callable[..., Awaitable[Any]]) -> Callable[...
 
 
 # --------------------------------------------------------------------- #
-# Editable placement — the write-through-to-git path. Tower-only;
+# Editable placement — the write-through-to-git path. hub-PC-only;
 # validation + the git transaction live in src.config_write.
 # --------------------------------------------------------------------- #
 

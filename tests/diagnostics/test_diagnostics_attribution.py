@@ -19,7 +19,7 @@ def rules(tmp_path):
     breaking these assertions."""
     path = tmp_path / "apps.json"
     path.write_text(json.dumps({
-        "fleet_roots": ["e:/automation", "~/automation"],
+        "fleet_roots": ["e:/sample", "~/automation"],
         "binaries": {"llama-server": "llama.cpp", "dockerd": "docker",
                      "chrome": "chrome"},
         "cmdline_contains": {"-m src.run_backend": "local-llm-hub"},
@@ -38,13 +38,13 @@ def _reset_platform():
 
 
 def test_windows_venv_path_attributes_to_its_repo(rules):
-    cmd = r"E:\automation\app-launcher\.venv\Scripts\python.exe -m app.main"
+    cmd = r"E:\sample\app-launcher\.venv\Scripts\python.exe -m app.main"
     assert attribution.attribute("python.exe", cmd) == "app-launcher"
 
 
 def test_forward_slash_and_case_are_normalized(rules):
-    cmd = "E:/Automation/Photo-OCR/.venv/bin/python -m src"
-    assert attribution.attribute("python", cmd) == "photo-ocr"
+    cmd = "E:/Sample/Demo-App/.venv/bin/python -m src"
+    assert attribution.attribute("python", cmd) == "demo-app"
 
 
 def test_posix_home_root_attributes(synthetic_host, rules):
@@ -55,7 +55,7 @@ def test_posix_home_root_attributes(synthetic_host, rules):
 def test_sibling_worktree_folds_into_its_repo(rules):
     """`local-llm-hub-wt-315` is the same app as `local-llm-hub` — a
     concurrent worktree must not appear as a separate app."""
-    cmd = "E:/automation/local-llm-hub-wt-315/.venv/Scripts/python.exe -m src.server"
+    cmd = "E:/sample/local-llm-hub-wt-315/.venv/Scripts/python.exe -m src.server"
     assert attribution.attribute("python.exe", cmd) == "local-llm-hub"
 
 
@@ -71,7 +71,7 @@ def test_exe_suffix_is_ignored(rules):
 
 def test_fleet_root_wins_over_binary_name(rules):
     """A repo-owned binary belongs to that repo — the more specific fact."""
-    cmd = "E:/automation/local-llm-hub/vendor/llama.cpp/llama-server.exe --port 8088"
+    cmd = "E:/sample/local-llm-hub/vendor/llama.cpp/llama-server.exe --port 8088"
     assert attribution.attribute("llama-server.exe", cmd) == "local-llm-hub"
 
 
@@ -93,7 +93,7 @@ def test_missing_rules_file_degrades_to_unattributed(tmp_path):
     """A broken config must not break a capture."""
     attribution.set_rules_path(tmp_path / "nope.json")
     try:
-        assert attribution.attribute("python.exe", "E:/automation/x/.venv/python.exe") == "unattributed"
+        assert attribution.attribute("python.exe", "E:/sample/x/.venv/python.exe") == "unattributed"
     finally:
         attribution.set_rules_path(None)
 
@@ -247,8 +247,8 @@ def test_binaries_still_win_over_path_prefixes(darwin):
 
 
 def test_fleet_root_still_wins_on_every_platform(darwin):
-    cmd = "/opt/automation/photo-ocr/.venv/bin/python -m src"
-    assert attribution.attribute("python3", cmd) == "photo-ocr"
+    cmd = "/opt/automation/demo-app/.venv/bin/python -m src"
+    assert attribution.attribute("python3", cmd) == "demo-app"
 
 
 def test_platform_groups_do_not_leak_across_platforms():

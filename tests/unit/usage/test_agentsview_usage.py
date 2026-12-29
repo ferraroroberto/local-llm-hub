@@ -31,7 +31,8 @@ _PING_OK = {"ok": True, "service": "agentsview", "version": "0.37.5", "pid": 1}
 
 _SESSION = {
     "id": "gemini-sess-1",
-    "project": "E:\\automation\\grocery-shopping-automation",
+    # user-path-exempt: the checkout root the project name decoder strips
+    "project": "E:\\automation\\demo-app",
     "startedAt": "2026-07-10T08:30:00Z",
 }
 
@@ -126,8 +127,8 @@ def test_maps_session_to_records(monkeypatch):
     assert r.cache_read_tokens == 250
     assert r.credits_usd == pytest.approx(0.10)
     # Path-shaped project groups under the same key native vendors use.
-    assert r.project_key == "E--automation-grocery-shopping-automation"
-    assert r.project_name == "grocery-shopping-automation"
+    assert r.project_key == "E--automation-demo-app"
+    assert r.project_name == "demo-app"
 
     assert av.discovered_vendors() == ["agy"]
     st = av.status()

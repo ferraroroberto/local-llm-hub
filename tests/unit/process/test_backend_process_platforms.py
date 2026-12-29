@@ -17,14 +17,14 @@ from src.process import backend_process as bp
 from src.process import server_process
 
 PID = 4242
-ROOTS = {"win32": r"C:\work\local-llm-hub", "darwin": "/Users/u/work/local-llm-hub", "linux": "/srv/local-llm-hub"}
+ROOTS = {"win32": r"C:\sample\local-llm-hub", "darwin": "/Users/you/work/local-llm-hub", "linux": "/srv/local-llm-hub"}
 
 # (exe, cmdline) of a running llama-server.
 LLAMA = {
-    "win32": (r"C:\work\local-llm-hub\vendor\llama.cpp\llama-server.exe",
-              [r"C:\work\local-llm-hub\vendor\llama.cpp\llama-server.exe", "--port", "9124"]),
-    "darwin": ("/Users/u/work/local-llm-hub/vendor/llama.cpp/llama-server",
-               ["/Users/u/work/local-llm-hub/vendor/llama.cpp/llama-server", "--port", "9124"]),
+    "win32": (r"C:\sample\local-llm-hub\vendor\llama.cpp\llama-server.exe",
+              [r"C:\sample\local-llm-hub\vendor\llama.cpp\llama-server.exe", "--port", "9124"]),
+    "darwin": ("/Users/you/work/local-llm-hub/vendor/llama.cpp/llama-server",
+               ["/Users/you/work/local-llm-hub/vendor/llama.cpp/llama-server", "--port", "9124"]),
     "linux": ("/srv/local-llm-hub/vendor/llama.cpp/llama-server",
               ["/srv/local-llm-hub/vendor/llama.cpp/llama-server", "--port", "9124"]),
 }
@@ -32,10 +32,10 @@ LLAMA = {
 # base interpreter behind the venv redirector; a macOS framework Python re-executes into Python.app.
 PYTHON_HOSTED = {
     "win32": (r"C:\Python314\python.exe",
-              [r"C:\work\local-llm-hub\.venv\Scripts\python.exe", "-m", "src.tts_server"]),
+              [r"C:\sample\local-llm-hub\.venv\Scripts\python.exe", "-m", "src.tts_server"]),
     "darwin": ("/opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/"
                "Resources/Python.app/Contents/MacOS/Python",
-               ["/Users/u/work/local-llm-hub/.venv/bin/python", "-m", "src.tts_server"]),
+               ["/Users/you/work/local-llm-hub/.venv/bin/python", "-m", "src.tts_server"]),
     "linux": ("/usr/bin/python3.14", ["/srv/local-llm-hub/.venv/bin/python", "-m", "src.tts_server"]),
 }
 
@@ -103,8 +103,8 @@ def test_a_refused_read_is_unconfirmed_and_a_refused_cmdline_still_confirms(monk
 
 
 @pytest.mark.parametrize("platform, vendor", [
-    ("win32", PureWindowsPath(r"C:\work\local-llm-hub\vendor\comfyui")),
-    ("darwin", PurePosixPath("/Users/u/work/local-llm-hub/vendor/comfyui")),
+    ("win32", PureWindowsPath(r"C:\sample\local-llm-hub\vendor\comfyui")),
+    ("darwin", PurePosixPath("/Users/you/work/local-llm-hub/vendor/comfyui")),
     ("linux", PurePosixPath("/srv/local-llm-hub/vendor/comfyui")),
 ])
 def test_comfyui_is_matched_by_its_command_line_when_the_exe_has_moved(monkeypatch, platform, vendor):

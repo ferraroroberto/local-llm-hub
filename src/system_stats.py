@@ -50,7 +50,7 @@ def disk_stats() -> dict[str, float]:
     """Return usage of the drive the hub lives on as {used_gb, total_gb, percent}.
 
     Probes the anchor of the project root (the checkout's own drive, e.g. ``E:``
-    on the tower; ``/`` on POSIX) — the drive the hub and model weights live
+    on the hub PC; ``/`` on POSIX) — the drive the hub and model weights live
     on, which is the one worth surfacing on the machine card. Swallows errors
     to an empty dict so a probe failure never breaks the dashboard poll (same
     contract as the other probes)."""

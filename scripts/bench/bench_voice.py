@@ -4,13 +4,13 @@ One reusable harness the fleet uses to decide where each voice model should
 live and to re-verify after a ``/swap-model`` or a host/GPU swap.
 It targets a hub by ``--base-url``, so the *same* tool measures any machine:
 
-    # STT — whisper on the tower vs the gaming satellite (same clip set)
+    # STT — whisper on the hub PC vs the gaming satellite (same clip set)
     python scripts/bench/bench_voice.py stt --base-url http://127.0.0.1:8000  --model whisper  --clips-dir .scratch/voice-bench
     python scripts/bench/bench_voice.py stt --base-url http://192.168.1.13:8000 --model whisper  --clips-dir .scratch/voice-bench
     # STT — parakeet on the Mac Mini
     python scripts/bench/bench_voice.py stt --base-url http://192.168.1.11:8000 --model parakeet --clips-dir .scratch/voice-bench
 
-    # TTS — orpheus on the tower vs gaming
+    # TTS — orpheus on the hub PC vs gaming
     python scripts/bench/bench_voice.py tts --base-url http://127.0.0.1:8000  --model orpheus
     python scripts/bench/bench_voice.py tts --base-url http://192.168.1.13:8000 --model orpheus
 

@@ -15,7 +15,9 @@ from __future__ import annotations
 import os
 import types
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 from src.process.process_supervisor import OutcomeKind, ProcessOutcome  # noqa: E402
 from tray import tray as tray_mod  # noqa: E402

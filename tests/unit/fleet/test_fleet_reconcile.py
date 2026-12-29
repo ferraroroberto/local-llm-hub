@@ -15,7 +15,9 @@ import os
 
 import pytest
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 from src import model_registry
 from src.fleet import fleet_maintenance, remote_bootstrap, remote_stats  # noqa: E402  # noqa: E402
@@ -198,14 +200,14 @@ def test_empty_desired_host_is_skipped(monkeypatch):
 
 
 def test_local_already_running_is_noop_success(monkeypatch):
-    _stub_desired(monkeypatch, {"tower": ["whisper"]})
+    _stub_desired(monkeypatch, {HUB_HOST: ["whisper"]})
     monkeypatch.setattr(bp, "start", lambda mid: ProcessOutcome(OutcomeKind.ALREADY_RUNNING, "already running"))
     stops: list = []
     monkeypatch.setattr(bp, "stop", lambda mid: stops.append(mid) or ProcessOutcome(OutcomeKind.STOPPED, "stopped"))
 
     results = _run(fr.reconcile_once())
 
-    entry = results["tower"]["started"][0]
+    entry = results[HUB_HOST]["started"][0]
     assert entry["id"] == "whisper" and entry["ok"] is True  # already-running = ok
     assert stops == []  # additive pass never stops
 
@@ -265,11 +267,11 @@ def _async_ret(value):
 # Start outcomes: a launch failure is a failure, "already up" is converged
 # --------------------------------------------------------------------------- #
 def test_local_launch_failure_is_not_converged(monkeypatch):
-    _stub_desired(monkeypatch, {"tower": ["whisper"]})
+    _stub_desired(monkeypatch, {HUB_HOST: ["whisper"]})
     monkeypatch.setattr(bp, "start", lambda mid: ProcessOutcome(
         OutcomeKind.LAUNCH_FAILED, "failed to launch: weights missing, already running? no"))
 
-    entry = _run(fr.reconcile_once())["tower"]["started"][0]
+    entry = _run(fr.reconcile_once())[HUB_HOST]["started"][0]
     assert entry["ok"] is False
     assert entry["outcome"] == "launch_failed"
     assert entry["detail"].startswith("failed to launch: ")
@@ -294,7 +296,7 @@ def _peer_answers(monkeypatch, status, body):
     (409, {"detail": "failed to launch: boom"}, True),
     (500, {"ok": False, "detail": "failed to launch: boom", "outcome": "launch_failed"}, False),
     (404, {"ok": False, "detail": "model 'x' not enabled on this host", "outcome": "not_enabled"}, False),
-    (403, {"ok": False, "detail": "model 'x' is owned by host(s) ['tower']", "outcome": "not_owner"}, False),
+    (403, {"ok": False, "detail": f"model 'x' is owned by host(s) ['{HUB_HOST}']", "outcome": "not_owner"}, False),
 ])
 def test_remote_model_action_reads_the_peer_outcome(monkeypatch, status, body, ok):
     _peer_answers(monkeypatch, status, body)

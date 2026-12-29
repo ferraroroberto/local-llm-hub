@@ -303,7 +303,7 @@ h2 { display: flex; align-items: center; gap: 8px; }
   margin-bottom: 10px;
 }
 /* One card-title scale app-wide: --font-body, matching the vendored
- * disclosure's .collapse-title and home-automation's card-identity scale.
+ * disclosure's .collapse-title and the home app's card-identity scale.
  * The leading glyph is pinned to icons.size.title (18px) so plain card
  * headers match the disclosure summaries' icon size too. */
 .card-header h2 { margin: 0; font-size: var(--font-body); font-weight: 600; }

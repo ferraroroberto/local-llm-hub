@@ -12,7 +12,7 @@ there's real usage to judge by.
 | Model id | Backend | Where it runs | Editing | Typical latency |
 |---|---|---|---|---|
 | `gemini_image` | Google Imagen via the `agy` CLI | Google's servers, on the AI Pro/Ultra subscription | yes (procedural, slow) | seconds |
-| `flux1_local` (alias `flux`) | FLUX.1 [dev] fp8 via ComfyUI | tower's RTX 5060 Ti, fully local | no | ~43 s at 1024², ~96 s at 4K |
+| `flux1_local` (alias `flux`) | FLUX.1 [dev] fp8 via ComfyUI | the hub PC's RTX 5060 Ti, fully local | no | ~43 s at 1024², ~96 s at 4K |
 | `flux2_klein` (alias `klein`) | FLUX.2 [klein] 4B fp8 via ComfyUI | same GPU | no | **~7 s** at 1024² |
 | `flux3_klein` (alias `klein3`) | FLUX 3 Image Klein int8 via ComfyUI | same GPU | no | ~10 s at 1024² |
 
@@ -77,7 +77,7 @@ Two honest caveats, both surfaced in the Playground UI:
 
 ## Local generation: FLUX.1 [dev] via ComfyUI
 
-`flux1_local` runs entirely on tower's GPU — no subscription, no network call.
+`flux1_local` runs entirely on the hub PC's GPU — no subscription, no network call.
 
 ### Why FLUX.1 and not FLUX.2
 
@@ -107,7 +107,7 @@ That is the whole design decision, and everything else follows from it for free:
 
 - **On-demand lifecycle.** `startup: on_demand` + `idle_unload_minutes:
   15`. A backend used a few times a day shouldn't hold GPU memory against
-  tower's always-on agentic/voice rotation. The first request spawns ComfyUI and
+  the hub PC's always-on agentic/voice rotation. The first request spawns ComfyUI and
   waits for readiness; 15 idle minutes hand it back.
 - **VRAM accounting.** `est_vram_mb: 5700` feeds the overcommit warning —
   measured, not estimated (see below).
@@ -205,7 +205,7 @@ upscaled sizes and is ignored for native ones. It is **expensive** — see below
 
 ### Measured cost of each size
 
-Measured on tower (RTX 5060 Ti, FLUX.1 [dev] fp8, 20 steps, warm backend,
+Measured on the hub PC (RTX 5060 Ti, FLUX.1 [dev] fp8, 20 steps, warm backend,
 quiet box). These are wall-clock through `POST /v1/images/generations`:
 
 | Request | Sampled at | Time | Output |
@@ -249,7 +249,7 @@ a control that does nothing.
   needs a different workflow graph and is out of scope for this backend. Asking for an
   edit with `flux1_local` returns a 400 that says exactly that, rather than the
   misleading "not an image-generation model".
-- **It is not fast, warm or cold.** Measured on tower at 1024x1024 / 20 steps:
+- **It is not fast, warm or cold.** Measured on the hub PC at 1024x1024 / 20 steps:
   **~55 s** for the first request after an idle unload (ComfyUI takes ~40 s to
   boot and accept work) and **~42 s** warm. Warm is not much better than cold
   because ComfyUI runs a *RAM-pressure cache*: it parks weights in system RAM
@@ -264,7 +264,7 @@ Numbers below are sampled, not estimated — worth stating because the
 than what actually happens.
 
 Total board usage sampled once a second through a full generation, differenced
-against a 7014 MB baseline with the row stopped (tower, 2026-08-11):
+against a 7014 MB baseline with the row stopped (the hub PC, 2026-08-11):
 
 | | MB attributable to ComfyUI |
 |---|---|
@@ -272,7 +272,7 @@ against a 7014 MB baseline with the row stopped (tower, 2026-08-11):
 | steady through sampling | ~4700 |
 | peak | 5741 |
 
-So it coexists comfortably with the rest of tower's rotation while running, and
+So it coexists comfortably with the rest of the hub PC's rotation while running, and
 `on_demand` is about not holding ~5 GB (plus its RSS) for a backend used a few
 times a day — not about it being unable to fit.
 

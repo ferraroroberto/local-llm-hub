@@ -20,7 +20,9 @@ from __future__ import annotations
 import os
 import sys
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -118,10 +120,10 @@ def _admin_client() -> TestClient:
 
 
 def test_log_endpoint_returns_tail(monkeypatch):
-    # A TOWER-owned model id, deliberately: a remote-owned row (e.g. whisper,
+    # A the hub PC-owned model id, deliberately: a remote-owned row (e.g. whisper,
     # whisper_translate, whisper_vanilla, orpheus — all host: gaming since
     # #323/#370) makes this endpoint forward to the owning peer's live hub —
-    # a unit test must never leave the box. piper stays tower-local.
+    # a unit test must never leave the box. piper stays hub-PC-local.
     monkeypatch.setattr(bp, "log_lines", lambda mid, limit=400: ["line-a", "line-b"])
 
     resp = _admin_client().get("/api/models/piper/log")

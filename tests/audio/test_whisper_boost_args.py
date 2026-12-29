@@ -12,7 +12,9 @@ import json
 import logging
 import os
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 from src.audio import transcription_glossary as tg  # noqa: E402
 from src.audio.transcription_glossary import (  # noqa: E402
@@ -50,9 +52,9 @@ def test_boost_terms_merges_local_overlay(tmp_path):
     committed = tmp_path / "glossary.json"
     committed.write_text(json.dumps({"boost_terms": ["Claude Code"]}))
     local = tmp_path / "glossary.local.json"
-    local.write_text(json.dumps({"boost_terms": ["Roberto"]}))
+    local.write_text(json.dumps({"boost_terms": ["Leonora"]}))
 
-    assert load_boost_terms(str(committed), str(local)) == ["Claude Code", "Roberto"]
+    assert load_boost_terms(str(committed), str(local)) == ["Claude Code", "Leonora"]
 
 
 def test_boost_terms_local_overlay_missing_is_noop(tmp_path):

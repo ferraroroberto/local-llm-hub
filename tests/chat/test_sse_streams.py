@@ -15,7 +15,9 @@ from __future__ import annotations
 import asyncio
 import os
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 from app_web.routers._helpers import sse_pack, sse_stream
 from src.async_fanout import AsyncFanout

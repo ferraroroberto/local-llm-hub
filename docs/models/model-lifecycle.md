@@ -25,7 +25,7 @@ checks the VRAM budget math (running `est_vram_mb` sum + the candidate vs
 the host's `vram_mb` ceiling) and logs a loud warning on overcommit —
 warning only, never a block: WDDM overcommit degrades transiently and idle
 unload recovers it. `gemma4_26b` (the single heaviest local model, rarely
-called) is on-demand, which keeps tower's VRAM free for the voice path. The
+called) is on-demand, which keeps the hub PC's VRAM free for the voice path. The
 eager/on-demand split is also the fleet's desired-state source (see
 *Fleet placement* in [multi-host.md](../operations/multi-host.md)), and the
 out-of-rotation rows (`gemma4_e4b`, `chatterbox`, `kokoro`, `glm`) are
@@ -70,11 +70,11 @@ command exactly as the Mac's does — the key can only run the dispatcher, never
 a shell:
 
 ```
-command="/home/<user>/local-llm-hub/assets/deploy/linux/bin/hub-remote-ctl.sh",no-port-forwarding,no-x11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA... local-llm-hub-remote-ctl
+command="/home/<you>/local-llm-hub/assets/deploy/linux/bin/hub-remote-ctl.sh",no-port-forwarding,no-x11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA... local-llm-hub-remote-ctl
 ```
 
-(On `gaming` the checkout is at `/home/gaming/local-llm-hub`, so the path is
-`/home/gaming/local-llm-hub/assets/deploy/linux/bin/hub-remote-ctl.sh`.) The script assumes
+(On `gaming` the checkout is at `/home/<you>/local-llm-hub`, so the path is
+`/home/<you>/local-llm-hub/assets/deploy/linux/bin/hub-remote-ctl.sh`.) The script assumes
 the repo lives at `~/local-llm-hub` — the same convention the Mac dispatcher
 uses.
 

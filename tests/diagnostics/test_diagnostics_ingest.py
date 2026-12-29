@@ -101,7 +101,7 @@ def test_portable_and_ingest_agree_on_schema_and_platform_vocab(monkeypatch):
 
 def test_ingest_produces_a_run_readers_handle_like_local(db):
     procs = [_proc(1, "python3", "/opt/automation/grocery/.venv/bin/python3 -m app", cpu=5.0),
-             _proc(2, "Mystery", "/home/x/Mystery", rss_mb=900)]
+             _proc(2, "Mystery", "/home/you/Mystery", rss_mb=900)]
     run_id = ingest.ingest_payload(_payload([_sample(procs)]))
 
     run = store.get_run(run_id)

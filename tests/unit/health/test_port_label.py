@@ -45,7 +45,7 @@ def test_a_module_run_is_labelled_by_its_repo_and_module(tmp_path):
 
 def test_a_script_run_is_labelled_by_its_basename_only(tmp_path):
     root = _repo(tmp_path)
-    open_process = _process(root, ["python.exe", "-X", "utf8", "C:\\work\\build\\server.py", "--token", "s3cret"])
+    open_process = _process(root, ["python.exe", "-X", "utf8", "C:\\sample\\build\\server.py", "--token", "s3cret"])
     assert port_label.process_label(7, "Python.EXE", open_process) == "fake-repo: server.py"
     posix = _process(root, ["node", "/srv/app/index.js", "--port", "80"])
     assert port_label.process_label(7, "node.exe", posix) == "fake-repo: index.js"

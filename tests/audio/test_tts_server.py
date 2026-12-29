@@ -19,13 +19,14 @@ from src import host_profile, model_registry, tts_server
 from src import server as server_mod
 from src.audio import server_audio_tts
 from src.tts_engines import KokoroEngine, OrpheusEngine, PiperEngine, SpeechRequest
+from tests._hub_host import HUB_HOST
 
 
 def _config(tmp_path, monkeypatch):
     cfg = tmp_path / "models.yaml"
     cfg.write_text(yaml.safe_dump({
         "hub": {"port": 8000},
-        "hosts": {"tower": {"platform": "win32", "default": True, "enabled": ["chatterbox"]}},
+        "hosts": {HUB_HOST: {"platform": "win32", "default": True, "enabled": ["chatterbox"]}},
         "models": {
             "chatterbox": {
                 "display_name": "chatterbox-tts",
@@ -40,7 +41,7 @@ def _config(tmp_path, monkeypatch):
     }), encoding="utf-8")
     monkeypatch.setattr(host_profile, "CONFIG_PATH", cfg)
     monkeypatch.setattr(model_registry, "CONFIG_PATH", cfg, raising=False)
-    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", "tower")
+    monkeypatch.setenv("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 
 class _FakeEngine:

@@ -61,7 +61,7 @@ models/
 # Langfuse local stack secrets (issue #4) — schema in .env.example.
 assets/deploy/docker/langfuse/.env
 
-# SearXNG's generated settings.yml (home-automation#321) — the container
+# SearXNG's generated settings.yml (used by the home app) — the container
 # writes a fresh random secret_key into this on first run; instance-specific,
 # never committed.
 assets/deploy/docker/searxng/config/

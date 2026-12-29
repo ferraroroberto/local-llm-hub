@@ -7,7 +7,7 @@ NVIDIA's Canary-1b-v2 translates speech directly (Spanish audio in, English text
 **Swap candidate: yes, against `whisper_translate`; no, against the two-stage default.**
 
 - Against the role's current model (`whisper_translate`, whisper-medium on CPU) Canary is about 7x faster, never answered in the wrong language (`whisper_translate` returned Spanish on 2 of 16 clips), and scores about 4 BLEU higher. The score gap is inside the noise of 16 clips; the speed and reliability gaps are not.
-- Against the two-stage path (whisper transcribes, `gemma4_26b` translates and polishes) Canary scores lower (25.4 vs 32.6 BLEU, a gap that is probably real but not firmly established at this sample size), and the two-stage path is fast once its models are loaded. Canary is not a quality upgrade over it. It is the cheaper path: no tower GPU memory and about 2.2 GB on the Mac.
+- Against the two-stage path (whisper transcribes, `gemma4_26b` translates and polishes) Canary scores lower (25.4 vs 32.6 BLEU, a gap that is probably real but not firmly established at this sample size), and the two-stage path is fast once its models are loaded. Canary is not a quality upgrade over it. It is the cheaper path: no the hub PC GPU memory and about 2.2 GB on the Mac.
 - A swap needs more than a `model_id` edit. Nothing in the hub can serve Canary yet; see [What a swap needs](#what-a-swap-needs).
 - Spontaneous dictation is not covered. See [Open questions](#open-questions).
 
@@ -46,7 +46,7 @@ Only the last gap excludes zero. With the two clips where `whisper_translate` an
 - **Canary latency** is the warm figure on a Mac Mini M4 that was also serving live Parakeet traffic: about 1 to 1.9 s for clips up to 22 s, and 3.7 to 4.7 s for the two 30 s clips.
 - **Canary memory:** 0.6 GB resident after load, 2.19 GB at the peak across all clips. Loading took about 25 s. The Canary and Silero VAD models add to FluidAudio's shared model cache on the Mac.
 - **`whisper_translate` latency** includes a CPU-only whisper-medium on the satellite, so its figure moves with that machine's load.
-- **Two-stage latency** is warm GPU for both models. `gemma4_26b` is on-demand: a cold start adds tens of seconds, and about 13.4 GB of tower VRAM while loaded.
+- **Two-stage latency** is warm GPU for both models. `gemma4_26b` is on-demand: a cold start adds tens of seconds, and about 13.4 GB of the hub PC VRAM while loaded.
 - **Thinking matters for the two-stage path.** With the stage-2 model's thinking left on, the same 16 clips took a median 32 s each, one took 140 s, and capped replies came back as the model's reasoning instead of a translation (3.5 BLEU). `scripts/bench/canary_preflight.py hub` turns thinking off unless given `--think`.
 
 ### What the outputs look like

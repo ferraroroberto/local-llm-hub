@@ -191,7 +191,7 @@ def _cli_records() -> List[UsageRecord]:
 def _decode_vscode_project_path(uri: str) -> Optional[str]:
     """Decode a VS Code workspace/folder file URI into a filesystem path.
 
-    ``file:///e%3A/automation/oracle-to-gcp.code-workspace`` -> the *project
+    ``file:///e%3A/sample/demo-app.code-workspace`` -> the *project
     folder* path (the ``.code-workspace`` file's own basename minus suffix,
     matching this user's convention of one ``<repo>.code-workspace`` file
     per repo sitting alongside the repo directory) so the encoded project

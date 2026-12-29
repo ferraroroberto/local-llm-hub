@@ -23,6 +23,8 @@ from io import StringIO
 from pathlib import Path
 from typing import Any, Dict, List
 
+from tests._hub_host import HUB_HOST
+
 # Every key ``src.config_write.edit_models_yaml`` may add, change or remove on
 # a ``models:`` row. tests/test_placement_fixture.py proves each one is pinned.
 PLACEMENT_KEYS = ("host", "hosts", "startup", "idle_unload_minutes")
@@ -32,8 +34,8 @@ PLACEMENT_KEYS = ("host", "hosts", "startup", "idle_unload_minutes")
 COMMITTED_CONFIG_ENV = "LOCAL_LLM_HUB_TEST_COMMITTED_CONFIG"
 
 # whisper's failover chain: a GPU-preferred head (gaming), a warm middle link
-# (mac-mini-m4) and a degraded CPU last resort (tower).
-WHISPER_FIXTURE_CHAIN: List[Any] = ["gaming", "mac-mini-m4", {"id": "tower", "cpu": True}]
+# (mac-mini-m4) and a degraded CPU last resort (the hub PC).
+WHISPER_FIXTURE_CHAIN: List[Any] = ["gaming", "mac-mini-m4", {"id": HUB_HOST, "cpu": True}]
 
 # The placement keys of every row, spelled as they appear in the YAML (a bare
 # ``host:`` stays bare, so the editor tests keep a ``host:`` row to convert).
@@ -41,23 +43,23 @@ WHISPER_FIXTURE_CHAIN: List[Any] = ["gaming", "mac-mini-m4", {"id": "tower", "cp
 # everywhere) and eager. Each chain host must enable its row in the committed
 # ``enabled:`` lists, or the row has no eligible owner.
 PLACEMENT_FIXTURE_ROWS: Dict[str, Dict[str, Any]] = {
-    "flux1_local": {"host": "tower", "startup": "on_demand", "idle_unload_minutes": 15},
-    "flux2_klein": {"host": "tower", "startup": "on_demand", "idle_unload_minutes": 15},
-    "flux3_klein": {"host": "tower", "startup": "on_demand", "idle_unload_minutes": 15},  # term-domain-exempt: fleet host id, not a domain
+    "flux1_local": {"host": HUB_HOST, "startup": "on_demand", "idle_unload_minutes": 15},
+    "flux2_klein": {"host": HUB_HOST, "startup": "on_demand", "idle_unload_minutes": 15},
+    "flux3_klein": {"host": HUB_HOST, "startup": "on_demand", "idle_unload_minutes": 15},  # term-domain-exempt: fleet host id, not a domain
     "qwen": {"host": "mac-mini-m4"},
     "glm": {"startup": "on_demand"},
-    "qwen35_4b": {"host": "tower"},
-    "qwen35_4b_nothink": {"host": "tower"},
-    "gemma4_e4b": {"host": "tower", "startup": "on_demand", "idle_unload_minutes": 30},
-    "gemma4_26b": {"host": "tower", "startup": "on_demand", "idle_unload_minutes": 30},
+    "qwen35_4b": {"host": HUB_HOST},
+    "qwen35_4b_nothink": {"host": HUB_HOST},
+    "gemma4_e4b": {"host": HUB_HOST, "startup": "on_demand", "idle_unload_minutes": 30},
+    "gemma4_26b": {"host": HUB_HOST, "startup": "on_demand", "idle_unload_minutes": 30},
     "whisper": {"hosts": WHISPER_FIXTURE_CHAIN},
     "whisper_translate": {"host": "gaming"},
     "whisper_vanilla": {"host": "gaming", "startup": "on_demand", "idle_unload_minutes": 5},
     "parakeet": {"host": "mac-mini-m4"},
-    "chatterbox": {"host": "tower", "startup": "on_demand", "idle_unload_minutes": 30},
-    "piper": {"host": "tower"},
-    "orpheus": {"hosts": ["tower", "gaming"]},
-    "kokoro": {"host": "tower", "startup": "on_demand", "idle_unload_minutes": 30},
+    "chatterbox": {"host": HUB_HOST, "startup": "on_demand", "idle_unload_minutes": 30},
+    "piper": {"host": HUB_HOST},
+    "orpheus": {"hosts": [HUB_HOST, "gaming"]},
+    "kokoro": {"host": HUB_HOST, "startup": "on_demand", "idle_unload_minutes": 30},
 }
 
 # ``desired_placement()`` under the table above: each eager row on its first
@@ -65,7 +67,7 @@ PLACEMENT_FIXTURE_ROWS: Dict[str, Dict[str, Any]] = {
 # from the table, so a changed table fails the tests instead of silently
 # moving the expectation along with it.
 FIXTURE_DESIRED_PLACEMENT: Dict[str, List[str]] = {
-    "tower": ["qwen35_4b", "piper", "orpheus"],
+    HUB_HOST: ["qwen35_4b", "piper", "orpheus"],
     "mac-mini-m4": ["qwen", "parakeet"],
     "gaming": ["whisper", "whisper_translate"],
 }

@@ -17,6 +17,7 @@ from src.gemini_cli import GeminiCLIError
 from src.images import server_images as images_mod
 from src.images.comfyui_client import ComfyUIBackendWedged, ComfyUIError
 from src.process.process_supervisor import OutcomeKind, ProcessOutcome
+from tests._hub_host import HUB_HOST
 
 # A 1x1 PNG — enough to round-trip through base64 in the response.
 _PNG_BYTES = base64.b64decode(
@@ -308,7 +309,7 @@ def test_flux_backend_that_never_comes_up_returns_503(monkeypatch):
 def test_flux_owned_by_another_host_returns_503(monkeypatch):
     """Image generation isn't proxied between hubs — say so, rather than
     dialling a loopback port nothing is listening on."""
-    monkeypatch.setattr(images_mod, "remote_base_url", lambda m: "http://tower:8000")
+    monkeypatch.setattr(images_mod, "remote_base_url", lambda m: f"http://{HUB_HOST}:8000")
     client = TestClient(server_mod.app)
     r = client.post("/v1/images/generations",
                     json={"model": "flux1_local", "prompt": "x"})

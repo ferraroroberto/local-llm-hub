@@ -240,7 +240,7 @@ config lives in
 
 The dictionary's committed sample is public, which is fine
 for dev/tech jargon but wrong for a caller with genuinely private vocabulary
-to bias toward — e.g. `home-automation`'s voice assistant needed whisper
+to bias toward — e.g. the home app's voice assistant needed whisper
 biased toward household member names, and those can't land in a
 public repo.
 

@@ -19,7 +19,9 @@ import os
 from io import StringIO
 from typing import Iterator, List
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 import pytest
 from fastapi.testclient import TestClient
@@ -759,7 +761,7 @@ def test_chat_completions_omits_structured_params_when_absent(monkeypatch):
 
 
 # ---- no-think virtual alias injection (issue #161) ----
-# These hit the real config/models.yaml (host tower set at module import),
+# These hit the real config/models.yaml (host the hub PC set at module import),
 # so they also verify the qwen35_4b_nothink wiring end-to-end.
 
 def _capture_call(captured: dict):

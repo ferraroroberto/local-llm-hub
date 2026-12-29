@@ -1,5 +1,5 @@
 @echo off
-REM Stop the local SearXNG service (home-automation#321). Idempotent; safe to re-run.
+REM Stop the local SearXNG service (used by the home app). Idempotent; safe to re-run.
 REM Container stops but config\settings.yml (and its secret key) is kept.
 
 setlocal

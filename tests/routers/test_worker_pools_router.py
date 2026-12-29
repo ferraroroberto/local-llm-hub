@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import os
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

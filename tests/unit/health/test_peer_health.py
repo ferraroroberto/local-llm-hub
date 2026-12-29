@@ -12,6 +12,7 @@ from src.fleet import machine_console as mc
 from src.fleet import peer_health
 from src.host_profile import get_host
 from src.snapshots.read_snapshot import Reading
+from tests._hub_host import HUB_HOST
 from tests._worker_loop import run_on_worker_thread as _run
 
 PEER_VERDICT = {
@@ -133,7 +134,7 @@ def test_a_reachable_hub_peer_card_carries_its_health(monkeypatch):
     monkeypatch.setattr(mc.remote_stats, "peer_health", _hub_up)
     monkeypatch.setattr(mc.sync_diagnosis, "diagnose", lambda **kw: {"kind": "in_sync", "sync_helps": False})
     _wire(monkeypatch, _Resp(200, PEER_VERDICT))
-    card = _run(mc._probe_machine(get_host("mac-mini-m4"), "tower"))
+    card = _run(mc._probe_machine(get_host("mac-mini-m4"), HUB_HOST))
     assert card["health"]["verdict"] == "act"
 
 
@@ -154,5 +155,5 @@ def test_a_peer_whose_hub_is_down_is_not_asked_for_health(monkeypatch):
     monkeypatch.setattr(mc.remote_stats, "collect", _collect)
     monkeypatch.setattr(mc.remote_stats, "peer_health", _hub_down)
     monkeypatch.setattr(mc.peer_health, "peer_health_summary", _never)
-    card = _run(mc._probe_machine(get_host("mac-mini-m4"), "tower"))
+    card = _run(mc._probe_machine(get_host("mac-mini-m4"), HUB_HOST))
     assert card["health"] is None and card["hub"]["reachable"] is False

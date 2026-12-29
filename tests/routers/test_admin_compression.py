@@ -22,6 +22,7 @@ from app_web.routers.fleet import machines as machines_router
 from src import server as server_mod
 from src.compression import StreamSafeGZipMiddleware
 from src.routes import openai_chat as openai_chat_mod
+from tests._hub_host import HUB_HOST
 from tests.chat.test_think_stripping import _delta, _sse_lines
 from tests.routers.test_playground_router import _mock_stream_upstream
 
@@ -145,7 +146,7 @@ def test_websocket_handshake_passes_through_compression(monkeypatch):
     monkeypatch.setattr(machines_router.ssh_terminal, "create_ssh_session", _refuse)
     with TestClient(server_mod.app) as client:
         with client.websocket_connect(
-            "/admin/api/machines/tower/terminal", headers=_GZIP
+            f"/admin/api/machines/{HUB_HOST}/terminal", headers=_GZIP
         ) as ws:
             assert ws.receive_json()["type"] == "error"
 

@@ -127,7 +127,7 @@ _IMAGE_BACKEND_INFO = {
     },
 }
 
-# Per-model cost, measured on tower at 1024x1024. Keyed by id
+# Per-model cost, measured on the hub PC at 1024x1024. Keyed by id
 # because the local rows differ by ~3x in speed and in *which* prompts they
 # get right (the counts they miss differ) — a single
 # backend-level note would be useless for choosing between them.

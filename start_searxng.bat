@@ -1,5 +1,5 @@
 @echo off
-REM Start the local SearXNG service (home-automation#321). Idempotent; safe to re-run.
+REM Start the local SearXNG service (used by the home app). Idempotent; safe to re-run.
 REM First run pulls the image and generates config\settings.yml with a fresh
 REM random secret key; subsequent runs are seconds. ensure_json_format.py then
 REM patches search.formats to include json (required by format=json requests)

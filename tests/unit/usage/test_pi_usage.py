@@ -36,6 +36,7 @@ def pi_dir(tmp_path, monkeypatch):
 
 def test_maps_usage_fields_per_assistant_turn(pi_dir):
     _write(pi_dir / "--E--automation-demo--" / "2026-06-01T10-00-00Z_a.jsonl", [
+        # user-path-exempt: the checkout root the project name decoder strips
         {"type": "session", "id": "sess-1", "cwd": "E:\\automation\\demo"},
         {"type": "message", "message": {"role": "user", "content": "hi"}},
         _assistant("2026-06-01T10:00:05.000Z",
@@ -64,6 +65,7 @@ def test_maps_usage_fields_per_assistant_turn(pi_dir):
 
 def test_skips_turns_without_usage_and_non_assistant_rows(pi_dir):
     _write(pi_dir / "--p--" / "s.jsonl", [
+        # user-path-exempt: the checkout root the project name decoder strips
         {"type": "session", "id": "s", "cwd": "E:\\automation\\demo"},
         _assistant("2026-06-01T10:00:00Z", None),
         {"type": "message", "message": {"role": "toolResult", "usage": {"input": 99}}},

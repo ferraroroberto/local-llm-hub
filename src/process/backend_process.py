@@ -227,7 +227,7 @@ def inherited_foreign(model_id: str) -> bool:
     **no tie to this repo** (:func:`repo_tie`) — an external sibling's server on
     a mutex-shared port, adopted for control but never spawned by the hub. The
     canonical case: voice-transcriber's own ``whisper-server`` holding :8090
-    on the tower — the hub can route to it, but the fleet summary must not
+    on the hub PC — the hub can route to it, but the fleet summary must not
     claim the hub runs it. Best-effort: an unreadable process (access denied,
     racing exit) reads as not-foreign rather than guessing.
     """

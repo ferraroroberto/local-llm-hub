@@ -13,7 +13,9 @@ from __future__ import annotations
 import asyncio
 import os
 
-os.environ.setdefault("LOCAL_LLM_HUB_HOST", "tower")
+from tests._hub_host import HUB_HOST
+
+os.environ.setdefault("LOCAL_LLM_HUB_HOST", HUB_HOST)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -25,7 +27,7 @@ from src.process import backend_process as bp  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def _example_identity(config_with_example_identity):
-    """Which rows are local to the tower, and every chain and startup mode
+    """Which rows are local to the hub PC, and every chain and startup mode
     asserted below, come from the rows' placement keys — pinned to
     ``tests/_placement_fixture.py`` so an admin-UI placement edit to a
     production row can't redden this module (#564, #565)."""
@@ -129,7 +131,7 @@ def test_device_probe_not_fired_for_non_tts_backend(monkeypatch):
 
 def test_placement_fields_on_local_rows(monkeypatch):
     """A local process row carries its declared chain, startup policy, and
-    VRAM estimate — orpheus carries the fixture's tower-primary/gaming-fallback
+    VRAM estimate — orpheus carries the fixture's hub-PC-primary/gaming-fallback
     chain, gemma4_26b pins on_demand + idle_unload_minutes."""
     monkeypatch.setattr(models_router, "snapshot_listening_pids", lambda: {})
 
@@ -137,7 +139,7 @@ def test_placement_fields_on_local_rows(monkeypatch):
 
     orpheus = _row(body, "orpheus")
     p = orpheus["placement"]
-    assert [e["id"] for e in p["chain"]] == ["tower", "gaming"]
+    assert [e["id"] for e in p["chain"]] == [HUB_HOST, "gaming"]
     assert all(e["cpu"] is False for e in p["chain"])
     assert p["startup"] == "eager"
     assert p["idle_unload_minutes"] is None
@@ -160,7 +162,7 @@ def test_placement_absent_on_subscription_rows(monkeypatch):
 
 
 def test_placement_chain_marks_cpu_tier_on_remote_row(monkeypatch):
-    """The whisper chain's degraded last-resort tier ({id: tower, cpu: true})
+    """The whisper chain's degraded last-resort tier ({id: the hub PC, cpu: true})
     surfaces as cpu=True — stamped from the local registry even when the
     owning hub is unreachable (offline fallback row). The chain is the
     pinned ``WHISPER_FIXTURE_CHAIN``, not the admin-editable production
@@ -177,7 +179,7 @@ def test_placement_chain_marks_cpu_tier_on_remote_row(monkeypatch):
     assert chain == [
         {"id": "gaming", "cpu": False},
         {"id": "mac-mini-m4", "cpu": False},
-        {"id": "tower", "cpu": True},
+        {"id": HUB_HOST, "cpu": True},
     ]
 
 
@@ -198,7 +200,7 @@ def test_placement_chain_marks_always_cpu_rows_everywhere(monkeypatch):
     translate = _row(body, "whisper_translate")["placement"]["chain"]
     assert translate == [{"id": "gaming", "cpu": True}]
     piper = _row(body, "piper")["placement"]["chain"]
-    assert piper == [{"id": "tower", "cpu": True}]
+    assert piper == [{"id": HUB_HOST, "cpu": True}]
     orpheus = _row(body, "orpheus")["placement"]["chain"]
     assert [e["cpu"] for e in orpheus] == [False, False]
 
@@ -223,8 +225,8 @@ def test_get_models_carries_config_block(monkeypatch):
 
     body = _admin_client().get("/api/models", params={"local_only": "true"}).json()
     cfg = body["config"]
-    assert cfg["write_enabled"] is True          # env pins tower, the writer
-    assert cfg["write_host"] == "tower"
+    assert cfg["write_enabled"] is True          # env pins the hub PC, the writer
+    assert cfg["write_host"] == HUB_HOST
     assert isinstance(cfg["sha"], str) and cfg["sha"]
     fleet = {h["id"]: h for h in cfg["fleet_hosts"]}
     assert fleet["gaming"]["vram_mb"] == 8192
@@ -244,19 +246,19 @@ def test_placement_put_403_off_write_host(monkeypatch):
 
     resp = _admin_client().put(
         "/api/models/orpheus/placement",
-        json={"hosts": ["tower", "gaming"], "startup": "eager"},
+        json={"hosts": [HUB_HOST, "gaming"], "startup": "eager"},
     )
     assert resp.status_code == 403
-    assert "tower" in resp.json()["detail"]
+    assert HUB_HOST in resp.json()["detail"]
 
 
 def test_placement_put_400_on_vram_overcommit(monkeypatch):
     """The #375 hard gate travels through the endpoint: flipping gemma4_26b
-    to eager on tower is rejected before any file/git side effect, with the
+    to eager on the hub PC is rejected before any file/git side effect, with the
     arithmetic in the detail (the UI shows it inline)."""
     resp = _admin_client().put(
         "/api/models/gemma4_26b/placement",
-        json={"hosts": ["tower"], "startup": "eager", "idle_unload_minutes": None},
+        json={"hosts": [HUB_HOST], "startup": "eager", "idle_unload_minutes": None},
     )
     assert resp.status_code == 400
     assert "overcommits" in resp.json()["detail"]
@@ -266,13 +268,13 @@ def test_placement_put_400_on_schema_errors():
     client = _admin_client()
     resp = client.put(
         "/api/models/orpheus/placement",
-        json={"hosts": ["tower", "atlantis"], "startup": "eager"},
+        json={"hosts": [HUB_HOST, "atlantis"], "startup": "eager"},
     )
     assert resp.status_code == 400 and "unknown host" in resp.json()["detail"]
 
     resp = client.put(
         "/api/models/orpheus/placement",
-        json={"hosts": ["tower", "gaming"], "startup": "eager", "idle_unload_minutes": 30},
+        json={"hosts": [HUB_HOST, "gaming"], "startup": "eager", "idle_unload_minutes": 30},
     )
     assert resp.status_code == 400
     assert "on_demand" in resp.json()["detail"]
@@ -291,14 +293,14 @@ def test_placement_put_success_schedules_peer_sync(monkeypatch):
     resp = _admin_client().put(
         "/api/models/gemma4_26b/placement",
         json={
-            "hosts": [{"id": "tower", "cpu": False}],
+            "hosts": [{"id": HUB_HOST, "cpu": False}],
             "startup": "on_demand",
             "idle_unload_minutes": 31,
         },
     )
     assert resp.status_code == 200
     assert resp.json()["commit"] == "abc1234"
-    assert calls["args"] == ("gemma4_26b", [{"id": "tower", "cpu": False}], "on_demand", 31)
+    assert calls["args"] == ("gemma4_26b", [{"id": HUB_HOST, "cpu": False}], "on_demand", 31)
     assert calls.get("synced") is True
 
 
@@ -314,7 +316,7 @@ def test_placement_put_noop_skips_peer_sync(monkeypatch):
 
     resp = _admin_client().put(
         "/api/models/gemma4_26b/placement",
-        json={"hosts": ["tower"], "startup": "on_demand", "idle_unload_minutes": 30},
+        json={"hosts": [HUB_HOST], "startup": "on_demand", "idle_unload_minutes": 30},
     )
     assert resp.status_code == 200
     assert resp.json()["changed"] is False
@@ -327,7 +329,7 @@ def test_valid_placement_put_cannot_reach_real_git_write():
     with pytest.raises(AssertionError, match="real config git write path"):
         _admin_client().put(
             "/api/models/orpheus/placement",
-            json={"hosts": ["tower", "gaming"], "startup": "eager"},
+            json={"hosts": [HUB_HOST, "gaming"], "startup": "eager"},
         )
 
 

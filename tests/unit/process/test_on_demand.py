@@ -18,6 +18,7 @@ from src.fleet import remote_proxy
 from src.model_registry import Model
 from src.process import backend_process as bp
 from src.process.process_supervisor import OutcomeKind, ProcessOutcome
+from tests._hub_host import HUB_HOST
 
 
 def _model(**kw) -> Model:
@@ -41,7 +42,7 @@ def _clean_state():
 # ensure_ready
 # --------------------------------------------------------------------------- #
 class _Profile:
-    def __init__(self, vram_mb, host_id="tower"):
+    def __init__(self, vram_mb, host_id=HUB_HOST):
         self.vram_mb = vram_mb
         self.id = host_id
 
@@ -187,7 +188,7 @@ def test_vram_check_skips_ceilingless_hosts(monkeypatch):
 
 def test_vram_check_excludes_cpu_resident_rows(monkeypatch, caplog):
     """A running row that is CPU-resident on this host (piper — and whisper,
-    whose chain flags tower as a degraded ``cpu: true`` tier) holds no GPU
+    whose chain flags the hub PC as a degraded ``cpu: true`` tier) holds no GPU
     VRAM and must not eat headroom (#431). Here the GPU-resident set is
     2100 + 13400 = 15500 ≤ 16384 — counting the CPU rows' 5000 would have
     raised a false overcommit warning."""

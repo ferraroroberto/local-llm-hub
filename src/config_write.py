@@ -10,7 +10,7 @@ converge by pulling (the sync endpoints + the drift loop below).
 Safety contract, in order:
 
 * **Single writer** — only the host named by ``hub.config_write_host`` in
-  models.yaml (tower) may write; everything else 403s at the router.
+  models.yaml (the hub PC) may write; everything else 403s at the router.
 * **Validate before any file change** — schema checks plus the
   VRAM-budget math: a placement whose *eager, GPU-tier* chain members
   overcommit a host's declared ``vram_mb`` ceiling is hard-rejected
@@ -94,7 +94,7 @@ def write_host_id() -> Optional[str]:
 
 
 def is_write_host() -> bool:
-    """True only on the declared single-writer host (the tower)."""
+    """True only on the declared single-writer host (the hub PC)."""
     writer = write_host_id()
     if not writer:
         return False
@@ -770,7 +770,7 @@ def set_host_dormant(host_id: str, dormant: bool) -> bool:
 
 # --------------------------------------------------------------- drift loop
 # Periodic convergence net under the push-triggered sync: a satellite that
-# was down when the tower pushed (and so missed its sync) is re-synced when
+# was down when the hub PC pushed (and so missed its sync) is re-synced when
 # it reappears with a stale models.yaml sha. One attempt per (peer, local
 # sha) pair — a peer whose pull keeps failing is not restart-hammered.
 CONFIG_DRIFT_POLL_S = 600
