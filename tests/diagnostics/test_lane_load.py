@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -180,11 +181,15 @@ def test_the_history_gives_totals_per_lane_and_stage_and_one_point_a_minute():
     assert len(history.series("sample-app#77", 2.0, raw=True)) == lane["active_s"] / 5
 
 
-def test_a_minute_outlives_its_samples_and_goes_after_the_retention():
+@pytest.mark.parametrize("second", [0, 59])
+def test_a_minute_outlives_its_samples_and_goes_after_the_retention(monkeypatch, second):
+    # Rows are stamped at the start of their minute, so the second of the minute decides what a short window holds.
+    now = [int(time.time() // 60) * 60 + second]
+    monkeypatch.setattr(history, "time", SimpleNamespace(time=lambda: now[0]))
     group = history.Group(history.LANE, "sample-app#1", "sample-app", 1, "")
 
     def tick(days_ago):
-        return history.Tick(time.time() - days_ago * 86400, 5.0, 16, 1.0, {group: history.Usage(1.0, 10.0, MB, 0, 1)})
+        return history.Tick(now[0] - days_ago * 86400, 5.0, 16, 1.0, {group: history.Usage(1.0, 10.0, MB, 0, 1)})
 
     history.write([tick(29.9), tick(2)], 30)
     history.write([tick(0)], 30)
@@ -192,6 +197,7 @@ def test_a_minute_outlives_its_samples_and_goes_after_the_retention():
     assert len(history.series(group.key, 720, raw=True)) == 1
     history.write([tick(0)], 1)
     assert len(history.series(group.key, 720)) == 1
+    now[0] += 60
     assert history.totals(0.001)["state"] == "unknown"
 
 
