@@ -286,6 +286,7 @@ def call_once(base: str, model: str, item: Dict[str, Any], max_tokens: int,
         "category": item["category"],
         "model": model,
         "ok": ok,
+        # security-exempt: a command-line benchmark; the text goes to the operator's local results file, no server answers with it
         "error": error,
         "truncated": truncated,
         "finish_reason": finish_reason,
