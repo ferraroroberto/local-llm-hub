@@ -51,8 +51,8 @@ function connectTerminal(wsPath) {
     // Theme from the fleet tokens (light/dark), not a hardcoded palette —
     // xterm owns its own rendering, so CSS alone can't restyle it.
     theme: {
-      background: rootStyle.getPropertyValue('--code-bg').trim() || '#0d1117',
-      foreground: rootStyle.getPropertyValue('--ink').trim() || '#e6edf3',
+      background: rootStyle.getPropertyValue('--code-bg').trim() || undefined,
+      foreground: rootStyle.getPropertyValue('--ink').trim() || undefined,
     },
   });
   const fit = new window.FitAddon.FitAddon();

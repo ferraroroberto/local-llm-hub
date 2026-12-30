@@ -210,7 +210,7 @@ ul.cld-sessions > li > .cld-sess-meta code {
   color: var(--ink);
   background: var(--neutral-soft);
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-code);
   font-size: 0.875em;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
