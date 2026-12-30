@@ -9,6 +9,10 @@ Machines tab.
   * ``GET  /admin/api/machines/health`` — this machine's health-watch
     verdict (leaks and pressure, ``ok``/``watch``/``act``/``unknown``) for
     the Machines view and the launcher.
+  * ``GET  /admin/api/machines/processes`` — every process on this machine
+    with its counters and its owner (fleet, non-fleet or unknown).
+  * ``GET  /admin/api/machines/report`` — RAM, CPU, commit, kernel pools,
+    free space per drive and the top offenders, each with its own state.
   * ``GET  /admin/api/machines/self`` — this machine's own detailed snapshot
     (CPU/RAM/GPU/disk/uptime/version). Also fetched cross-host by a peer's
     aggregator, so it rides the normal bearer-token/loopback middleware.
@@ -56,6 +60,7 @@ from src.fleet import actions_runner, machine_console, remote_bootstrap, ssh_ter
 from src.fleet.wake_on_lan import WakeOnLanError, send_wake
 from src.health import watch as health_watch
 from src.health.probes import tailscale_keys
+from src.health.processes import machine_report, process_list
 from src.health.resources import resource_watch
 from src.host_profile import all_hosts, get_host, resolve
 from src.safe_files.safe_redact import redact
@@ -92,6 +97,23 @@ async def machines_resources() -> Dict[str, Any]:
     sent, and the weekly stall summary per drive (`stalls`). In memory only,
     so it is cheap to poll."""
     return {"host_id": resolve().id, **resource_watch.WATCH.current()}
+
+
+@router.get("/api/machines/processes")
+async def machines_processes() -> Dict[str, Any]:
+    """Every process on this machine with its counters and owner. Read when
+    asked, at most every few seconds; a field that could not be read is null
+    and named in the row's ``unread``."""
+    body, age_s = await process_list.SNAPSHOT.get()
+    return {"host_id": resolve().id, **body, "age_s": round(age_s, 1)}
+
+
+@router.get("/api/machines/report")
+async def machines_report() -> Dict[str, Any]:
+    """This machine's resources in one answer, from what the watches hold in
+    memory. A section that was not read says ``unknown`` and gives no value."""
+    return {"host_id": resolve().id,
+            **machine_report.build(health_watch.WATCH.current(), resource_watch.WATCH.current())}
 
 
 @router.get("/api/machines/dormant")

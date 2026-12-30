@@ -62,6 +62,10 @@ DEFAULTS: Dict[str, Any] = {
         # Busy, queued and slow together; the measured starvation read 100 % busy, queue 14-34, 240 ms.
         "disk_load": {"busy_watch_percent": 90, "queue_watch": 4, "latency_watch_ms": 30, "watch_sustain_samples": 3,
                       "busy_alert_percent": 95, "queue_alert": 8, "latency_alert_ms": 100, "alert_sustain_samples": 5},
+        # Whole-machine CPU, in one-minute samples (at most 60 are kept). A test run pins every core for
+        # minutes, so only a load that outlasts one counts.
+        "cpu_load": {"watch_percent": 90, "watch_sustain_samples": 15,
+                     "act_percent": 95, "act_sustain_samples": 30},
         "alert": {"enabled": True, "cooldown_hours": 6, "retry_after_s": 600, "category": "attention",
                   "script": None, "timeout_s": 30},
     },

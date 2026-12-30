@@ -736,6 +736,7 @@ probes    = [
   "src/diagnostics/attribution.py",
   "src/health/ports/port_label.py",
   "src/health/ports/port_probe.py",
+  "src/health/processes/process_table.py",
   "src/health/sampler.py",
   "src/process/backend_process.py",
   "src/process/process_identity.py",

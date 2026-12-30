@@ -204,6 +204,7 @@ local-llm-hub/
 │   │   ├── store.py              #   SQLite store (data/diagnostics.db), migrations, retention
 │   │   ├── run_state.py          #   a run's declared status lifecycle and its legal transitions (docs/operations/diagnostics-run-state.md)
 │   │   ├── attribution.py        #   process -> fleet-app mapping + listening-port scan
+│   │   ├── ownership.py          #   process -> owner (fleet / non-fleet / unknown), repo and lane, by its path and its parent chain
 │   │   ├── rules.py              #   health-verdict engine over stored rows
 │   │   ├── coverage.py           #   per-collector coverage — measured vs blind
 │   │   ├── report.py             #   summary digest, baseline drift, markdown report
@@ -224,6 +225,10 @@ local-llm-hub/
 │   │   │   ├── port_store.py         #   24 h port history + exhaustion events (SQLite under the runtime-data root)
 │   │   │   ├── port_watch.py         #   the 30 s port loop; its findings join the health verdict
 │   │   │   └── port_window.py        #   rolling 60 s window of per-second per-process endpoint counts; peak holders stored with a 4231/4266 event
+│   │   ├── processes/
+│   │   │   ├── process_table.py      #   one reading of every process: counters, parent, path, command line
+│   │   │   ├── process_list.py       #   the on-demand list: counters, CPU between two readings, owner; no path or argument
+│   │   │   └── machine_report.py     #   RAM, CPU, commit, pools, drives and offenders from what the watches hold
 │   │   ├── resources/
 │   │   │   ├── resource_alert.py     #   Telegram delivery via the fleet notify_send.py, else the vendored src/notify sender, + one-per-6h debounce
 │   │   │   ├── resource_probe.py     #   one cheap sample: RAM, free GB per fixed drive, per-disk latency per window + credibility check

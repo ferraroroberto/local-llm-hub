@@ -17,6 +17,7 @@ It is read-only. It never kills, restarts or closes a process and never reboots 
 | `fix` | The suggested fix for the worst level, a process restart preferred over a reboot; `null` when nothing is wrong |
 | `findings` | Every finding: `level`, `kind` (`process`, `system`, `probe`), `metric`, `value`, `reason`, `fix`; process findings add `process`, `pid`, `rate_per_hour`, `eta_hours` |
 | `offenders` | The top processes per metric with their value and growth per hour: five for `memory_mb`, three for every other metric. Each `memory_mb` row also carries `label` (see [Holder labels](#holder-labels)); `ports` lists the top port holders (see [Port watch](#port-watch)) |
+| `fresh` | Whether the process sample is recent enough to be judged |
 | `system` | The latest system counters (commit, RAM, pools, handles, TIME_WAIT, ephemeral ports, disk, uptime) |
 | `coverage` | Each probe's state: `ok`, `failed`, `denied`, `unsupported` |
 | `alerts` | The last 20 act and cleared events |
@@ -192,13 +193,37 @@ Measured on the hub PC (about 760 TCP and 160 UDP endpoints): a port sample is o
 
 The `ports` section of `config/health_watch.json`, re-read every tick. Every threshold and cadence above is a key there; `ports.window_s`, `window_interval_s`, `window_idle_interval_s`, `window_arm_percent` and `window_confirm_percent` set the burst window's length, armed and idle tally intervals, the port use that arms it and the share of the range a rise must reach to confirm a holder; `wave_time_wait` is the TIME_WAIT a sample must reach to keep its groups; `trace_window_s`, `trace_after_s`, `trace_wait_s`, `trace_hold_s`, `trace_max_events` and `trace_burst_ports` set the seconds of trace read before an event and after it, how long a save may take to land, how long the grade waits for the read, the cap on the events one read counts and the allocations that make a burst. `"ports": {"enabled": false}` stops the port watch and the slow sample's port rows judge ports again.
 
-## Resource watch: RAM, free space and disk latency
+## Process list and resource report
+
+Two read-only endpoints show what runs on the machine and what it uses. Neither has a loop of its own.
+
+**`GET /admin/api/machines/processes`** reads every process when asked, at most once every five seconds however many readers poll. An answer older than five seconds is served once more while a fresh one is built, and never past 30 seconds (`age_s` says how old it is). A first read takes about 1.5 s, of which 1 s is the window CPU is measured over. Per process:
+
+| Field | Meaning |
+| --- | --- |
+| `pid`, `ppid`, `name`, `started_at` | The process; `pid` and `started_at` together identify it, because Windows reuses pids |
+| `entry` | The module or script an interpreter runs, by name only |
+| `memory_mb`, `handles`, `threads` | The same readings as the leak rules |
+| `cpu_percent` | Share of the whole machine since the previous reading, so one full core of 16 is 6.25 |
+| `owner` | `class` (`fleet`, `non-fleet`, `unknown`), `app`, `repo`, `lane` (`session_pid`, `repo`, `issue`), `parent` (`running`, `gone`, `none`, `unknown`) and the `evidence` the class rests on |
+| `unread` | Every field that is `null` because it could not be read, plus `path`, `command_line` or `owner` |
+
+The totals per class and per unread field are in `owners` and `unread`. When the process table itself cannot be read, `state` is `unknown` and `processes` is `null`, never an empty list. No path, argument or command line is returned, because a command line can carry a secret.
+
+**Ownership** (`src/diagnostics/ownership.py`) looks at the process's own path, then walks its parents. A checkout path or an agent session on the way makes it `fleet`, and the outermost agent session is its lane. It is `non-fleet` only when the chain was read all the way up to an operating-system process and nothing on it is fleet. A parent that is gone, a pid that now belongs to a younger process, or an unreadable process on the chain makes the owner `unknown`: a leftover from a lane looks exactly like that, so it is never called `non-fleet`.
+
+**`GET /admin/api/machines/report`** answers from memory with RAM, CPU, commit, kernel pools, free space per drive and the top offenders. Each section has its own `state`; one that was not read, or whose sample is stale, is `unknown` and carries no value.
+
+Both are open to the callers the admin API already admits: this machine, an allowlisted address, or the token.
+
+## Resource watch: RAM, CPU, free space and disk latency
 
 A second, faster watch answers a plainer question: **is this machine out of RAM or disk space, or is a disk stalling?** It samples every minute, keeps 14 days of history, sends a Telegram line when a condition is sustained, and counts stall episodes per drive for a weekly summary. The slow disk is the reason it exists: the hub PC's `E:` is an SMR hard disk holding the whole fleet, and a stall of about 1.7 s per read with a deep queue hangs jobs while the NVMe sits idle. The weekly count of those stalls is the measurement behind the decision to move the fleet's working tree onto the NVMe.
 
 ### What it reads
 
 - **RAM**: free RAM as a percent of the total.
+- **CPU**: the whole machine's busy share since the last sample.
 - **Free space** per fixed drive (`C:`, `D:`, `E:` on Windows; real mounts elsewhere), in GB.
 - **Latency** per drive, from the Windows performance counters (`src/health/probes/disk_counters.py`): `\PhysicalDisk(*)\Avg. Disk sec/Read` and `Avg. Disk sec/Write`, the same numbers `Get-Counter` and Resource Monitor show, with `Disk Reads/sec` and `Disk Writes/sec` for how many operations completed. One PDH query stays open and each sample closes one window, so the reading is the average time one operation took since the last sample, separately for reads and writes, and a queue of requests stuck behind a 1.7 s read shows up as 1.7 s. A drive letter is mapped to its `PhysicalDriveN` once with a metadata-only `IOCTL_STORAGE_GET_DEVICE_NUMBER`. psutil's per-disk `read_time` / `write_time` are not used: on Windows they arrive in whole seconds labelled as milliseconds, so every disk reads about 1000 times too fast and a busy NVMe reads 0. Off Windows latency is `unsupported`; RAM and free space work everywhere.
 - **Load** per physical disk, from the same query: `% Idle Time` (reported as busy % = 100 minus idle) and `Current Disk Queue Length` (the requests waiting when the window closed). Drives that share a disk share one reading, labelled with every drive letter on it.
@@ -218,8 +243,11 @@ Each condition must hold for several samples in a row. One odd sample never aler
 | A drive's free space below | 10 GB | 3 min | Enough room left to act (stop a download, free a cache) before writes fail; a percentage would read a 4 TB drive as fine at 40 GB |
 | A disk's average latency above | 500 ms | 2 min | A healthy disk under load stays far below it; the stall that hung jobs ran at about 1,700 ms. Two minutes keeps a single long operation (a big copy finishing) from paging |
 | A physical disk is overloaded: busy, queued and slow at once | watch at 90 % busy, queue 4, 30 ms per operation; alert at 95 % busy, queue 8, 100 ms | watch 3 min, alert 5 min | The measured starvation read 100 % busy, queue 14 to 34 and about 240 ms per read for several minutes, so the alert line sits well below it. A healthy disk here answers in a few ms. All three must hold: busy alone is a big sequential copy and a deep queue alone is an NVMe doing its job. A window in which requests are queued on a busy disk and none completed counts as slow |
+| The whole machine's CPU at or above | watch at 90 %, act at 95 % (`cpu_load`) | watch 15 min, act 30 min | A test run pins every core for several minutes, so only a load that outlasts one counts |
 
 Latency is judged only from windows in which a direction completed at least `min_ios` (5) operations: one slow read on an otherwise idle disk says nothing about a queue. The load rule does not use `min_ios`, because a busy disk with a deep queue is not idle.
+
+The CPU rule feeds the machine verdict only and never sends a message, because a busy machine is often doing what it was asked to. The verdict's own act and cleared pair in the hub log covers it.
 
 The load rule has two levels. `watch` is shown on the Machines row and in the machine verdict but sends nothing; `alert` sends the Telegram line and raises the machine verdict to `act`, the same path as a port or commit alert.
 
@@ -227,7 +255,7 @@ Alerts go out through the fleet's Telegram transport, `~/.claude/hooks/notify_se
 
 ### States
 
-Every metric and the whole result is `ok`, `alert` or `unknown`; the disk load rule also has `watch` between `ok` and `alert`.
+Every metric and the whole result is `ok`, `alert` or `unknown`; the disk load and CPU rules also have `watch` between `ok` and `alert`.
 
 - `unknown` means the reading was not taken or cannot be trusted: a failed RAM or free-space read, an unmappable drive, a failed or unavailable performance-counter query, a window that fails the credibility check, the first sample after boot with no window yet, or a last sample older than three intervals. It is never folded into `ok`.
 - `unsupported` (latency off Windows) is listed but does not hold the result at `unknown`.
@@ -240,7 +268,7 @@ A **stall episode** is a run of consecutive minutes, at least `disk_latency.sust
 ### Where it shows
 
 - **`GET /admin/api/machines/resources`**: `state`, `reason`, the latest RAM and per-drive readings, every `conditions` entry, the `alerts` sent (each `sent` or `failed`), and `stalls` (`line` plus one entry per drive with `episodes`, `total_minutes`, `worst_ms`, `covered_percent`, `recent`). `store` is `failed` when the history could not be written, which makes the stall summary `unknown`. In memory, cheap to poll; it is what a fleet health check reads.
-- **`GET /admin/api/machines/health`** (the machine verdict, read by the launcher's monitor): a `disk_load` finding for each disk that is `watch` (level `watch`) or `alert` (level `act`), an `unknown` one when a disk's load cannot be read or the resource sample is stale, and a `disks` list with one entry per physical disk (`drives`, `state`, `busy_percent`, `queue`, `read_ms`, `write_ms`). The compact form a peer's row uses (`card_fields`) carries the same `disks`.
+- **`GET /admin/api/machines/health`** (the machine verdict, read by the launcher's monitor): a `disk_load` finding for each disk that is `watch` (level `watch`) or `alert` (level `act`), an `unknown` one when a disk's load cannot be read or the resource sample is stale, a `disk_free` finding (level `act`) for every fixed drive below its limit, a `cpu_percent` finding for sustained CPU, and a `disks` list with one entry per physical disk (`drives`, `state`, `busy_percent`, `queue`, `read_ms`, `write_ms`). The compact form a peer's row uses (`card_fields`) carries the same `disks`.
 - **Machines tab**: this machine's sheet has a **Resources** section with the state, a live busy / queue / latency line per physical disk and one stall line per drive, and a *resource watch*, *resource alert* or *resources not confirmed* chip on the row when it is not fine.
 
 ### Configuration
@@ -280,8 +308,12 @@ The block never changes the machine's own `verdict`: another machine's key is no
 | `src/health/core/sample_store.py` | The JSON-row sample history both stores build on |
 | `src/health/ports/port_store.py` | Port sample and event history in SQLite |
 | `src/health/ports/port_watch.py` | The 30-second port loop, the burst window's armed or idle cadence, and their state |
-| `src/health/resources/resource_probe.py` | One resource sample: RAM, free space per drive, latency from counter deltas |
-| `src/health/resources/resource_rules.py` | Sustained-breach conditions (RAM, free space, latency, disk load), stall episodes, the weekly summary (pure) |
+| `src/diagnostics/ownership.py` | Who owns a process: its path, then its parent chain (pure) |
+| `src/health/processes/process_table.py` | One reading of every process with parent, CPU time, path and command line |
+| `src/health/processes/process_list.py` | The process list endpoint's answer |
+| `src/health/processes/machine_report.py` | The resource report endpoint's answer (pure) |
+| `src/health/resources/resource_probe.py` | One resource sample: RAM, CPU, free space per drive, latency from counter deltas |
+| `src/health/resources/resource_rules.py` | Sustained-breach conditions (RAM, CPU, free space, latency, disk load), stall episodes, the weekly summary (pure) |
 | `src/health/resources/resource_store.py` | Rolling sample history and alert debounce state in SQLite |
 | `src/health/resources/resource_alert.py` | Telegram delivery through the fleet transport, and the per-condition debounce |
 | `src/health/resources/resource_watch.py` | The one-minute loop and the cached verdict |

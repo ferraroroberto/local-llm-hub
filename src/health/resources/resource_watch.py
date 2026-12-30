@@ -80,7 +80,7 @@ class ResourceWatch:
             self._recent.append(sample)
             history = list(self._recent)
         conditions = rules.evaluate(history, cfg)
-        events = self._gate.process(conditions, cfg["alert"], now=sample["ts"], host_label=_host_label())
+        events = self._gate.process(rules.messages(conditions), cfg["alert"], now=sample["ts"], host_label=_host_label())
         stalls = self._stall_summary(cfg, sample, store_state)
         with self._lock:
             self._cfg, self._conditions, self._stalls, self._store_state = cfg, conditions, stalls, store_state
@@ -119,14 +119,16 @@ class ResourceWatch:
                 "store": store_state, "alerts": events}
         if latest is None:
             return {**base, "state": "unknown", "sampled_at": None, "reason": "no sample yet",
-                    "conditions": [], "ram": None, "drives": [], "stalls": stalls}
+                    "fresh": False, "conditions": [], "ram": None, "cpu": None, "drives_state": "unknown",
+                    "drives": [], "stalls": stalls}
         stale = now - latest["ts"] > float(cfg["interval_s"]) * float(cfg["stale_after_intervals"])
         state = "unknown" if stale else rules.overall(conditions)
         reason = ("last sample is stale" if stale
                   else "; ".join(c["reason"] for c in rules.worst_first(conditions)[:3]) or "all clear")
         load = {c["disk"]: c["state"] for c in conditions if c["kind"] == "disk_load"}
         return {**base, "state": state, "sampled_at": latest["ts"], "reason": reason,
-                "conditions": conditions, "ram": latest["ram"], "stalls": stalls,
+                "fresh": not stale, "conditions": conditions, "ram": latest["ram"], "cpu": latest["cpu"],
+                "stalls": stalls, "drives_state": latest["drives_state"],
                 "drives": [_drive_view(label, row, cfg, load.get(row.get("disk"))) for label, row in latest["drives"].items()]}
 
     def health_block(self, now: Optional[float] = None) -> Optional[Dict[str, Any]]:
@@ -142,10 +144,10 @@ class ResourceWatch:
         if latest is None or not cfg.get("enabled", True):
             return None
         if now - latest["ts"] > float(cfg["interval_s"]) * float(cfg["stale_after_intervals"]):
-            return {"findings": [rules.disk_finding_unknown(f"Disk load not sampled for {round((now - latest['ts']) / 60)} min")],
+            return {"findings": [rules.disk_finding_unknown(f"Drives and CPU not sampled for {round((now - latest['ts']) / 60)} min")],
                     "block": []}
         loads = [c for c in conditions if c["kind"] == "disk_load"]
-        return {"findings": [f for f in (rules.disk_finding(c) for c in loads) if f],
+        return {"findings": [f for f in (rules.verdict_finding(c) for c in conditions) if f],
                 "block": [rules.disk_block(c, latest) for c in loads]}
 
     def card_summary(self) -> Dict[str, Any]:

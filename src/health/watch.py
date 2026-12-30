@@ -95,12 +95,13 @@ class HealthWatch:
             verdict, cfg = self._verdict, self._cfg
             history = list(self._history)
             alerts = list(self._alerts)
+        fresh = False
         if verdict is None or not history:
             out = classifier.classify([], cfg, now)
         elif now - history[-1]["ts"] > float(cfg["interval_s"]) * float(cfg["stale_after_intervals"]):
             out = classifier.classify(history[-1:], cfg, now)
         else:
-            out = dict(verdict)
+            out, fresh = dict(verdict), True
         ports = port_watch.WATCH.current(now)
         if ports is not None:
             out = classifier.merge(out, ports["findings"], _SLOW_PORT_METRICS if ports["fresh"] else ())
@@ -114,7 +115,7 @@ class HealthWatch:
         if docker is not None:
             out = classifier.merge(out, docker["findings"])
             out["docker_disk"] = docker["block"]
-        out.update(enabled=bool(cfg.get("enabled", True)), interval_s=cfg["interval_s"],
+        out.update(fresh=fresh, enabled=bool(cfg.get("enabled", True)), interval_s=cfg["interval_s"],
                    samples=len(history), alerts=alerts)
         return out
 
