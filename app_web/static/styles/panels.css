@@ -28,10 +28,8 @@
 .group-overline {
   padding: 14px 14px 4px;
   color: var(--muted);
-  font-size: var(--font-caption);
+  font-size: var(--font-body-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .group-overline + .action-row { border-top: 0; }
 .action-row + .group-overline { border-top: 1px solid var(--line-muted); }
@@ -454,8 +452,7 @@ summary.opt-group-title {
   border: 1px solid var(--line-muted);
   overflow: hidden;
 }
-/* Unchosen options: a mid-strength accent (the same 45% mix the *-border
- * tokens use) — --accent-soft's 16% vanishes on the dark track. */
+/* tint-mix-exempt: a bar's length is its value, and 16% cannot be seen on the dark track */
 .jev-bar-fill { display: block; height: 100%; background: color-mix(in srgb, var(--accent) 45%, transparent); }
 .jev-bar.chosen .jev-bar-fill { background: var(--accent); }
 .jev-bar-val { text-align: right; font-variant-numeric: tabular-nums; }
