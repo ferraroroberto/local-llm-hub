@@ -29,7 +29,13 @@ from starlette.types import Scope
 
 from app_web.routers import auth, code_usage, data_structure, hub, misc, version
 from app_web.routers.catalog import glossary, models, playground, roles, startup_profile
-from app_web.routers.fleet import fleet_maintenance, fleet_placement, hosts, machines
+from app_web.routers.fleet import (
+    fleet_maintenance,
+    fleet_placement,
+    hosts,
+    machine_actions,
+    machines,
+)
 from app_web.routers.ops import diagnostics, install, services, telemetry, worker_pools
 from src.request_timing import RequestTimingMiddleware
 from src.routes.security_headers import SecurityHeadersMiddleware
@@ -191,6 +197,17 @@ def _security_router_for(app: FastAPI) -> APIRouter:
     )
 
 
+def _restart_router() -> APIRouter:
+    """The build readout's restart sheet: it runs this repo's own `tray.bat --restart`
+    (which restarts the hub too), behind the same bearer gate as the sub-app's other routes."""
+    return restart_router(
+        targets=[RestartTarget("app", "Restart app", TRAY_RESTART)],
+        status_dir=runtime_data_dir("local-llm-hub") / "restart",
+        guard=require_authenticated,
+        startup_target="app",
+    )
+
+
 def create_app() -> FastAPI:
     webapp_cfg = _load_admin_webapp_config()
 
@@ -253,6 +270,7 @@ def create_app() -> FastAPI:
     app.include_router(playground.router)
     app.include_router(services.router)
     app.include_router(hosts.router)
+    app.include_router(machine_actions.router)
     app.include_router(machines.router)
     app.include_router(diagnostics.router)
     app.include_router(worker_pools.router)
@@ -266,14 +284,7 @@ def create_app() -> FastAPI:
     app.include_router(usage_router(app.state.usage_db_path))
     app.include_router(data_structure.router)
     app.include_router(_security_router_for(app))
-    # The build readout's restart sheet runs this repo's own `tray.bat --restart`
-    # (it restarts the hub too), behind the same bearer gate as the sub-app's other routes.
-    restart = restart_router(
-        targets=[RestartTarget("app", "Restart app", TRAY_RESTART)],
-        status_dir=runtime_data_dir("local-llm-hub") / "restart",
-        guard=require_authenticated,
-        startup_target="app",
-    )
+    restart = _restart_router()
     app.include_router(restart)
     # A mounted sub-app never gets its own startup event, so the router's once-per-start
     # update check is held here for the hub's startup to run (`start_startup_update_check`).

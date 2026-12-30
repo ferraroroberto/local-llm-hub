@@ -458,17 +458,18 @@ DOCKER_STOP_TIMEOUT_S = 60.0
 LANGFUSE_STOP_TIMEOUT_S = 60.0
 
 
-def _stop_docker_desktop_sync(timeout_s: float) -> Dict[str, Any]:
+def _stop_docker_desktop_sync(timeout_s: float, force: bool = False) -> Dict[str, Any]:
     """Blocking half of :func:`stop_docker_desktop`, run off-thread.
 
     Uses the official ``docker desktop stop`` CLI (bundled with recent
     Docker Desktop releases — confirmed present via ``docker desktop
     --help``) rather than killing the process tree, so the WSL2 VM gets
-    a clean shutdown instead of an unclean kill.
+    a clean shutdown instead of an unclean kill. ``force`` is for an engine
+    that no longer answers the clean request.
     """
     try:
         proc = subprocess.run(
-            ["docker", "desktop", "stop"],
+            ["docker", "desktop", "stop", *(["--force"] if force else [])],
             capture_output=True,
             timeout=timeout_s,
             creationflags=NO_WINDOW,
@@ -497,6 +498,24 @@ async def stop_docker_desktop(timeout_s: float = DOCKER_STOP_TIMEOUT_S) -> Dict[
     result = await run_on(ACTION, _stop_docker_desktop_sync, timeout_s)
     status = "ok" if result["ok"] else "error"
     return {"ok": result["ok"], "steps": [{"name": "docker_engine", "status": status, "detail": result["detail"]}]}
+
+
+async def restart_docker_desktop(timeout_s: float = DOCKER_STOP_TIMEOUT_S) -> Dict[str, Any]:
+    """Stop Docker Desktop and start it again. Returns ``{ok, steps}``.
+
+    Unlike :func:`stop_docker_desktop` it does not skip an engine that fails to
+    answer, because a hung engine is what a restart is for."""
+    result = await run_on(ACTION, _stop_docker_desktop_sync, timeout_s)
+    if not result["ok"]:
+        logger.warning("⚠️ docker restart: the clean stop failed (%s), forcing it", result["detail"])
+        result = await run_on(ACTION, _stop_docker_desktop_sync, timeout_s, True)
+    steps = [{"name": "docker_stop", "status": "ok" if result["ok"] else "error", "detail": result["detail"]}]
+    if not result["ok"]:
+        return {"ok": False, "steps": steps}
+    started = await start_docker_desktop()
+    # A start that found the engine up means the stop never took it down.
+    restarted = started["ok"] and all(step["status"] != "skipped" for step in started["steps"])
+    return {"ok": restarted, "steps": steps + started["steps"]}
 
 
 def _run_langfuse_stop_script_sync() -> Dict[str, Any]:

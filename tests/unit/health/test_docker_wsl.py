@@ -107,7 +107,7 @@ def test_a_running_distribution_without_its_virtual_machine_is_not_confirmed():
 
 def test_nothing_installed_is_not_a_failed_read(monkeypatch):
     monkeypatch.setattr(docker_wsl.shutil, "which", lambda _name: None)
-    docker, wsl = _read(docker_wsl._run)
+    docker, wsl = _read(docker_wsl.run_command)
     assert docker["state"] == wsl["state"] == "not_installed"
     empty = Reply("no distributions. Wsl/WSL_E_DEFAULT_DISTRO_NOT_FOUND", problem="wsl.exe -l failed with exit code 1")
     _, wsl = _read(FakeRun(wsl=empty), vm=lambda: None)
@@ -119,10 +119,10 @@ def test_the_runner_reports_a_timeout_and_an_exit_code_apart(monkeypatch):
         raise subprocess.TimeoutExpired("docker", 10)
 
     monkeypatch.setattr(docker_wsl.subprocess, "run", timeout)
-    assert docker_wsl._run(["docker", "ps"]).problem == "docker ps did not answer in 10 s"
+    assert docker_wsl.run_command(["docker", "ps"]).problem == "docker ps did not answer in 10 s"
     failed = subprocess.CompletedProcess([], 1, "", "C:/private/path refused")
     monkeypatch.setattr(docker_wsl.subprocess, "run", lambda *_a, **_k: failed)
-    assert docker_wsl._run(["docker", "ps"]).problem == "docker ps failed with exit code 1"
+    assert docker_wsl.run_command(["docker", "ps"]).problem == "docker ps failed with exit code 1"
 
 
 @pytest.mark.parametrize("platform", ["darwin", "linux"])

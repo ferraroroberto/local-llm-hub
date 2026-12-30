@@ -20,6 +20,8 @@ from*. A page served from off this machine can borrow those positions by having
 the user's browser make the request, so a request whose ``Origin`` is not local
 is held to the token instead — see :func:`_is_foreign_origin_request`, which
 draws that line with `src/cors_policy.py`'s own definition of a local origin.
+
+The machine actions follow their own, stricter rules: :mod:`app_web.action_access`.
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ from starlette.responses import Response
 
 from src.cors_policy import LOOPBACK_ORIGIN_REGEX
 
+from . import action_access
 from .url_tickets import redeem_from_query
 
 logger = logging.getLogger(__name__)
@@ -352,6 +355,21 @@ def _authenticate(
         request.state.auth_passed = True
         return None
 
+    return _unauthorized()
+
+
+def _action_caller(request: Request, token: Optional[str]) -> Optional[str]:
+    """Who is calling a machine action, for its audit entry, or ``None`` for a caller it is refused to."""
+    client_host = request.client.host if request.client else ""
+    if is_pc_itself(client_host, request.headers, request.method):
+        return "this machine"
+    server = request.scope.get("server") or ("", None)
+    if action_access.is_tailnet_caller(client_host, str(server[0]), request.headers, client_host in LOOPBACK_HOSTS):
+        return f"tailnet {request.headers.get('x-forwarded-for') or client_host}"
+    return "token" if action_access.holds_token(_presented_credential(request.headers), token) else None
+
+
+def _unauthorized() -> JSONResponse:
     return JSONResponse(
         status_code=401,
         content={"detail": "missing or invalid bearer token"},
@@ -380,6 +398,14 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         if path.startswith("/admin"):
             path = path[len("/admin"):] or "/"
+
+        if action_access.is_action_path(path):
+            caller = _action_caller(request, self._get_token())
+            if caller is None:
+                logger.warning("⚠️ machine action refused for %s", request.client.host if request.client else "?")
+                return _unauthorized()
+            request.state.auth_passed, request.state.action_caller = True, caller
+            return await call_next(request)
 
         blocked = _authenticate(
             request, self._get_token, path, AUTH_EXEMPT_EXACT, AUTH_EXEMPT_PREFIXES

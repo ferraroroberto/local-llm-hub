@@ -160,3 +160,10 @@ def test_a_real_child_process_is_read_with_its_parent():
         assert "input()" in row["args"] and row["cpu_time_s"] >= 0
     finally:
         child.communicate(b"\n", timeout=30)
+
+
+@pytest.mark.parametrize("off_by, same", [(process_table.SAME_START_S / 2, True), (process_table.SAME_START_S * 2, False)])
+def test_a_process_is_the_same_one_only_within_the_rounding_of_its_start_time(monkeypatch, off_by, same):
+    fake = SimpleNamespace(exe=lambda: "/apps/tool", cmdline=lambda: ["tool", "-x"], create_time=lambda: 100.0 + off_by)
+    monkeypatch.setattr(process_table.psutil, "Process", lambda _pid: fake)
+    assert process_table.identify(7, 100.0) == (("/apps/tool", ["tool", "-x"]) if same else (None, None))
