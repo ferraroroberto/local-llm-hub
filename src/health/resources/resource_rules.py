@@ -1,6 +1,6 @@
 """Resource-watch judgements as pure functions of stored samples and config.
 
-Four conditions, each a *sustained* breach (the last ``sustain_samples``
+Five conditions, each a *sustained* breach (the last ``sustain_samples``
 samples all past the limit) so one odd sample never pages anyone:
 
 * RAM free below ``ram_free_percent.alert_below``.
@@ -13,9 +13,12 @@ samples all past the limit) so one odd sample never pages anyone:
   its job; only the three together starve the apps waiting behind it. It has
   two levels, ``watch`` after a few minutes and ``alert`` after more, so the
   overload is visible before it pages.
+* The whole machine's CPU (``cpu_load``), also with a ``watch`` and an ``alert``
+  level. It only feeds the health verdict and never sends a message, because a
+  busy machine is often doing what it was asked to.
 
-Each condition resolves to ``ok``, ``alert`` or ``unknown`` (the load one also
-``watch``). ``unknown`` is the state of a reading that was not taken; it is
+Each condition resolves to ``ok``, ``alert`` or ``unknown`` (the two load ones
+also ``watch``). ``unknown`` is the state of a reading that was not taken; it is
 never folded into ``ok``.
 ``unsupported`` (latency off Windows) is its own state and does not hold the
 overall result at ``unknown``, the same rule the process health watch uses.
@@ -92,6 +95,21 @@ def _ram_condition(history: List[Dict[str, Any]], cfg: Dict[str, Any]) -> Dict[s
     if state == "alert":
         reason += f", below it for {sustain} samples"
     return _condition("ram", "ram", state, reason, value=ram["free_percent"])
+
+
+def _cpu_condition(history: List[Dict[str, Any]], cfg: Dict[str, Any]) -> Dict[str, Any]:
+    def percent_of(sample: Dict[str, Any]) -> Optional[float]:
+        return (sample.get("cpu") or {}).get("percent")
+
+    now = percent_of(history[-1])
+    if now is None:
+        return _condition("cpu_load", "cpu_load", "unknown", "CPU use could not be read")
+    for state, level in (("alert", "act"), ("watch", "watch")):
+        limit, sustain = float(cfg[f"{level}_percent"]), int(cfg[f"{level}_sustain_samples"])
+        if _breach(history, sustain, percent_of, lambda v, limit=limit: v >= limit) == "alert":
+            return _condition("cpu_load", "cpu_load", state,
+                              f"CPU at {now:g}%, at or above {limit:g}% for {sustain} samples", value=now)
+    return _condition("cpu_load", "cpu_load", "ok", f"CPU at {now:g}%", value=now)
 
 
 def _drive_conditions(label: str, history: List[Dict[str, Any]], cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -208,7 +226,7 @@ def evaluate(history: List[Dict[str, Any]], cfg: Dict[str, Any]) -> List[Dict[st
     if not history:
         return []
     latest = history[-1]
-    out = [_ram_condition(history, cfg)]
+    out = [_ram_condition(history, cfg), _cpu_condition(history, cfg["cpu_load"])]
     if latest.get("drives_state") == "unknown":
         out.append(_condition("drives", "drives", "unknown", "the fixed-drive list could not be read"))
     for label in latest["drives"]:
@@ -219,16 +237,34 @@ def evaluate(history: List[Dict[str, Any]], cfg: Dict[str, Any]) -> List[Dict[st
 
 
 _LOAD_FIX = "Stop or move the heavy disk work on this drive; Resource Monitor's Disk tab names the process"
+_FREE_FIX = "Free space on this drive"
+_CPU_FIX = "Find the process using the CPU in the process list"
+# condition kind -> (finding kind, metric, fix), for the conditions the machine verdict takes.
+_VERDICT_KINDS = {
+    "disk_load": ("disk", "disk_load", _LOAD_FIX),
+    "disk_free": ("disk", "disk_free", _FREE_FIX),
+    "drives": ("disk", "disk_free", _FREE_FIX),
+    "cpu_load": ("system", "cpu_percent", _CPU_FIX),
+}
+# Judged for the verdict only: never sent as a message.
+_SILENT_KINDS = frozenset({"cpu_load"})
 _FINDING_LEVEL = {"alert": "act", "watch": "watch", "unknown": "unknown"}
 
 
-def disk_finding(cond: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """A ``disk_load`` condition as a machine-verdict finding (``alert`` -> ``act``), ``None`` when fine."""
+def messages(conditions: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The conditions that may be sent as a message."""
+    return [c for c in conditions if c["kind"] not in _SILENT_KINDS]
+
+
+def verdict_finding(cond: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """A condition as a machine-verdict finding (``alert`` -> ``act``), ``None`` when it is
+    fine or the verdict does not take its kind (RAM and latency)."""
     level = _FINDING_LEVEL.get(cond["state"])
-    if level is None:
+    if level is None or cond["kind"] not in _VERDICT_KINDS:
         return None
-    return {"level": level, "kind": "disk", "metric": "disk_load", "value": cond.get("busy_percent"),
-            "process": None, "reason": cond["reason"], "fix": _LOAD_FIX if level != "unknown" else None}
+    kind, metric, fix = _VERDICT_KINDS[cond["kind"]]
+    return {"level": level, "kind": kind, "metric": metric, "value": cond.get("busy_percent", cond.get("value")),
+            "process": None, "reason": cond["reason"], "fix": fix if level != "unknown" else None}
 
 
 def disk_finding_unknown(reason: str) -> Dict[str, Any]:

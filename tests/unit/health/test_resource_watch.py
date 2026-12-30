@@ -48,9 +48,10 @@ def _drive(free_gb=500.0, read_ms=2.0, read_ios=100, lat="ok", free="ok", disk="
     return row
 
 
-def _sample(i, *, ram=40.0, drives=None, drives_state="ok"):
+def _sample(i, *, ram=40.0, cpu=10.0, drives=None, drives_state="ok"):
     ram_row = {"state": "ok", "free_percent": ram, "free_gb": round(ram * 0.64, 1)} if ram is not None else {"state": "unknown"}
-    return {"ts": T0 + i * STEP, "ram": ram_row, "drives_state": drives_state,
+    cpu_row = {"state": "ok", "percent": cpu} if cpu is not None else {"state": "unknown"}
+    return {"ts": T0 + i * STEP, "ram": ram_row, "cpu": cpu_row, "drives_state": drives_state,
             "drives": {"E:": _drive()} if drives is None else drives, "sample_ms": 0.1}
 
 

@@ -45,6 +45,12 @@ def _entry_point(args: List[str]) -> Optional[str]:
     return None
 
 
+def entry_point(name: str, args: List[str]) -> Optional[str]:
+    """What interpreter ``name`` runs, from its arguments; ``None`` for any other program."""
+    entry = _entry_point(args) if _INTERPRETER.fullmatch(name) else None
+    return entry[:_MAX_LABEL] if entry else None
+
+
 def _repo_name(cwd: Path) -> Optional[str]:
     """The folder name of the nearest ancestor of ``cwd`` that holds ``.git`` (a folder, or a file in a worktree)."""
     for folder in (cwd, *cwd.parents):

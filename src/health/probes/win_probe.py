@@ -37,8 +37,11 @@ _INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
 # Field offsets in the 64-bit SYSTEM_PROCESS_INFORMATION record (winternl.h).
 _OFF_THREADS = 4
 _OFF_CREATE_TIME = 32
+_OFF_USER_TIME = 40
+_OFF_KERNEL_TIME = 48
 _OFF_IMAGE_NAME = 56
 _OFF_PID = 80
+_OFF_PARENT_PID = 88
 _OFF_HANDLES = 96
 _OFF_PRIVATE = 200
 
@@ -68,7 +71,7 @@ def available() -> bool:
 
 
 def process_table() -> List[Dict[str, object]]:
-    """Every process as ``{pid, name, create_time, threads, handles, private_bytes}``.
+    """Every process as ``{pid, ppid, name, create_time, cpu_time_s, threads, handles, private_bytes}``.
 
     ``create_time`` is the raw FILETIME, enough to tell a restarted process
     from the one that held its PID before."""
@@ -95,8 +98,12 @@ def process_table() -> List[Dict[str, object]]:
         pid = struct.unpack_from("<Q", raw, off + _OFF_PID)[0]
         rows.append({
             "pid": int(pid),
+            "ppid": int(struct.unpack_from("<Q", raw, off + _OFF_PARENT_PID)[0]),
             "name": ctypes.wstring_at(name_ptr, length // 2) if name_ptr else "System Idle Process",
             "create_time": struct.unpack_from("<q", raw, off + _OFF_CREATE_TIME)[0],
+            # Both times count 100 ns ticks since the process started.
+            "cpu_time_s": (struct.unpack_from("<q", raw, off + _OFF_USER_TIME)[0]
+                           + struct.unpack_from("<q", raw, off + _OFF_KERNEL_TIME)[0]) / 1e7,
             "threads": int(threads),
             "handles": struct.unpack_from("<I", raw, off + _OFF_HANDLES)[0],
             "private_bytes": struct.unpack_from("<Q", raw, off + _OFF_PRIVATE)[0],

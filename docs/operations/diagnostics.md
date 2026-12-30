@@ -28,6 +28,7 @@ Reach it from the admin SPA's **Machines** tab → the *this machine* card's
 | `src/diagnostics/sampler.py` | The capture loop; run lifecycle; the opt-in scheduled snapshot |
 | `src/diagnostics/store.py` | SQLite schema, migrations, rollup queries, retention |
 | `src/diagnostics/attribution.py` | Process → fleet-app mapping; listening-port scan |
+| `src/diagnostics/ownership.py` | Process → owner and lane by its parent chain ([health watch](health-watch.md#process-list-and-resource-report)) |
 | `src/diagnostics/rules.py` | Health-verdict engine |
 | `src/diagnostics/coverage.py` | Per-collector coverage — what could and couldn't be measured |
 | `src/diagnostics/report.py` | Summary digest, baseline drift, markdown report |
