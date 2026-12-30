@@ -174,7 +174,7 @@ def _run_bounded(fn: Callable[[threading.Event], Any], timeout_s: float) -> Tupl
     return True, box.get("value")
 
 
-def _is_dir_link(entry: os.DirEntry) -> bool:
+def is_dir_link(entry: os.DirEntry) -> bool:
     """A symlink, junction or other reparse-point directory — never descended,
     so a link loop or a mount point cannot inflate or stall a walk."""
     try:
@@ -241,7 +241,7 @@ def bounded_size(
                         break
                     try:
                         if entry.is_dir(follow_symlinks=False):
-                            if _is_dir_link(entry):
+                            if is_dir_link(entry):
                                 continue
                             if depth + 1 > max_depth:
                                 reasons.append(f"depth cap {max_depth} reached")
@@ -314,7 +314,7 @@ def _list_children(root: Path, limit: int) -> Dict[str, Any]:
         found: List[Path] = []
         with os.scandir(root) as it:
             for entry in it:
-                if entry.is_dir(follow_symlinks=False) and not _is_dir_link(entry):
+                if entry.is_dir(follow_symlinks=False) and not is_dir_link(entry):
                     if len(found) >= limit:
                         return found, True
                     found.append(Path(entry.path))

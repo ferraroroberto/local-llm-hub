@@ -17,6 +17,8 @@ Machines tab.
     WSL's distributions and the memory of its virtual machine.
   * ``GET  /admin/api/machines/report`` — RAM, CPU, commit, kernel pools,
     free space per drive and the top offenders, each with its own state.
+  * ``GET  /admin/api/machines/hygiene`` — what a log and temp cleanup would
+    remove, one line per declared task. Nothing is deleted.
   * ``GET  /admin/api/machines/self`` — this machine's own detailed snapshot
     (CPU/RAM/GPU/disk/uptime/version). Also fetched cross-host by a peer's
     aggregator, so it rides the normal bearer-token/loopback middleware.
@@ -62,6 +64,7 @@ from src import config_write
 from src.concurrency.pools import ACTION, run_on
 from src.fleet import actions_runner, machine_console, remote_bootstrap, ssh_terminal
 from src.fleet.wake_on_lan import WakeOnLanError, send_wake
+from src.health import hygiene
 from src.health import watch as health_watch
 from src.health.probes import docker_wsl, tailscale_keys
 from src.health.processes import machine_report, process_flags, process_list
@@ -134,6 +137,14 @@ async def machines_report() -> Dict[str, Any]:
     memory. A section that was not read says ``unknown`` and gives no value."""
     return {"host_id": resolve().id,
             **machine_report.build(health_watch.WATCH.current(), resource_watch.WATCH.current())}
+
+
+@router.get("/api/machines/hygiene")
+async def machines_hygiene() -> Dict[str, Any]:
+    """Files and bytes past each declared cleanup task's bound. Report only;
+    a task that could not be read says ``unknown`` and gives no number."""
+    body, age_s = await hygiene.SNAPSHOT.get()
+    return {"host_id": resolve().id, **body, "age_s": round(age_s, 1)}
 
 
 @router.get("/api/machines/dormant")

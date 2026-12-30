@@ -60,6 +60,7 @@ local-llm-hub/
 │   ├── diagnostics_storage.example.json  # template for the gitignored diagnostics_storage.local.json — storage roots, known growers, walk bounds
 │   ├── health_watch.json             # health-watch + resource-watch thresholds and cadence (committed)
 │   ├── health_watch.local.json       # per-machine overrides merged over health_watch.json (git-ignored, optional)
+│   ├── hygiene.json                  # declared log and temp cleanup tasks, reported only (committed)
 │   ├── usage_digest.json             # weekly usage digest schedule + per-agent token budgets (committed)
 │   ├── worker_pools.json             # owner-chosen worker pool sizes from Settings; absent means the defaults (gitignored)
 │   ├── startup_profile.example.json  # template + fresh-clone default for service autostart (services-only)
@@ -236,6 +237,7 @@ local-llm-hub/
 │   │   │   ├── process_history.py    #   every process's CPU, memory and window state over the last hours, fed by the health tick
 │   │   │   ├── process_flags.py      #   stuck / runaway / orphaned rules, each flag with its reason and readings
 │   │   │   └── machine_report.py     #   RAM, CPU, commit, pools, drives and offenders from what the watches hold
+│   │   ├── hygiene.py            #   what a log and temp cleanup would remove; deletes nothing
 │   │   ├── resources/
 │   │   │   ├── resource_alert.py     #   Telegram delivery via the fleet notify_send.py, else the vendored src/notify sender, + one-per-6h debounce
 │   │   │   ├── resource_probe.py     #   one cheap sample: RAM, free GB per fixed drive, per-disk latency per window + credibility check

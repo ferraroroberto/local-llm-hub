@@ -35,6 +35,7 @@ NON_SPA_CALLERS = {
     "/api/machines/actions": "operators and the fleet connector reading what was done (docs/operations/machine-actions.md)",
     "/api/machines/actions/dry-run": "operators and the fleet connector (docs/operations/machine-actions.md)",
     "/api/machines/actions/run": "operators and the fleet connector (docs/operations/machine-actions.md)",
+    "/api/machines/hygiene": "operators reading what a cleanup would remove (docs/operations/health-watch.md)",
     "/api/machines/report": "operators reading the machine's resources in one answer (docs/operations/health-watch.md)",
     "/api/fleet-maintenance": "fleet-maintenance CLI and peer hubs (docs/operations/fleet-maintenance.md)",
     "/api/fleet-maintenance/{host_id}": "fleet-maintenance CLI and peer hubs (docs/operations/fleet-maintenance.md)",
