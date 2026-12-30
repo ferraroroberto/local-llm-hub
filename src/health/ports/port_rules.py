@@ -223,24 +223,36 @@ def _excluded_text(trace: Dict[str, Any]) -> str:
     return "".join(f", {fmt_count(excluded[p])} {p.upper()} ports excluded" for p in ("tcp", "udp") if p in excluded)
 
 
-def _trigger(trace: Dict[str, Any], protocol: Optional[str]) -> Optional[Dict[str, Any]]:
-    """The failed port reservation in the window, the event's own protocol first: with no burst, the
-    call that logged the event."""
+def _precedes(failure: Dict[str, Any]) -> bool:
+    """Whether the refused reservation is stamped before the event. Only such a call can have triggered
+    it; an unstamped one, or one at the event's own stamp, is not shown to."""
+    offset = failure.get("offset_s")
+    return offset is not None and offset < 0
+
+
+def _failed_reservation(trace: Dict[str, Any], protocol: Optional[str]) -> Optional[Dict[str, Any]]:
+    """The failed port reservation to report: one from before the event first, then the event's own
+    protocol, then the one refused most often."""
     failures = trace.get("reserve_failures") or []
     if not failures:
         return None
-    return next((f for f in failures if f["protocol"] == protocol), failures[0])
+    return max(failures, key=lambda f: (_precedes(f), f["protocol"] == protocol))
 
 
-def _trigger_text(trace: Dict[str, Any], protocol: Optional[str]) -> str:
-    top = _trigger(trace, protocol)
+def _reservation_text(trace: Dict[str, Any], protocol: Optional[str]) -> str:
+    top = _failed_reservation(trace, protocol)
     if not top:
         return ""
-    times = f", {fmt_count(top['count'])} times" if top["count"] > 1 else ""
+    by = f"{who(top)} ({LABELS.get(top['protocol'] or '', 'protocol not logged')})"
+    if top["count"] > 1:
+        by += f", {fmt_count(top['count'])} times"
     offset = top.get("offset_s")
-    when = "" if offset is None else f", {fmt_count(abs(offset))} s {'after' if offset >= 0 else 'before'} the event"
-    return (f"trigger: failed port reservation by {who(top)} "
-            f"({LABELS.get(top['protocol'] or '', 'protocol not logged')}){times}{when}")
+    if _precedes(top):
+        return f"trigger: failed port reservation by {by}, {fmt_count(abs(offset))} s before the event"
+    if offset:
+        return (f"failed reservation after the event (not the trigger): {by}, {fmt_count(offset)} s after "
+                "the event; trigger unknown")
+    return f"failed reservation, order against the event not confirmed: {by}; trigger unknown"
 
 
 def _effective_ports(trace: Dict[str, Any], protocol: str, bounds: Sequence[int]) -> Optional[int]:
@@ -268,7 +280,7 @@ def _in_use_text(trace: Dict[str, Any], event: Dict[str, Any]) -> str:
 
 
 def _trace_finding(trace: Dict[str, Any], holders: Sequence[Dict[str, Any]], event: Dict[str, Any]) -> str:
-    """The verdict on the burst, then with no burst the failed reservation that triggered the event, and
+    """The verdict on the burst, then with no burst the failed reservation read with the event, and
     the ports in use; a trace stored before findings existed has none to give."""
     finding = trace.get("finding")
     if finding is None:
@@ -276,12 +288,12 @@ def _trace_finding(trace: Dict[str, Any], holders: Sequence[Dict[str, Any]], eve
     burst = fmt_count(trace["burst_ports"])
     readings = (f"{fmt_count(trace['allocations'])} port allocations and {fmt_count(trace['failures'])} "
                 f"failures in all{_excluded_text(trace)}")
-    trigger = ""
+    reservation = ""
     if finding == TraceFinding.HOLDER:
         top = max(holders, key=lambda h: h["allocations"])
         text = f"burst holder: {who(top)}, {fmt_count(top['allocations'])} port allocations"
     else:
-        trigger = _trigger_text(trace, event.get("protocol"))
+        reservation = _reservation_text(trace, event.get("protocol"))
         if finding == TraceFinding.NO_BURST:
             text = f"no port allocation burst: {readings}, under the {burst} a burst needs"
         else:
@@ -295,7 +307,7 @@ def _trace_finding(trace: Dict[str, Any], holders: Sequence[Dict[str, Any]], eve
             else:
                 why = f"no single holder reached {burst} allocations"
             text = f"burst holder not confirmed: {why} ({readings})"
-    return "; ".join(part for part in (text, trigger, _in_use_text(trace, event)) if part)
+    return "; ".join(part for part in (text, reservation, _in_use_text(trace, event)) if part)
 
 
 def _ports_low(event: Dict[str, Any], history: Sequence[Dict[str, Any]], cfg: Dict[str, Any],
@@ -340,9 +352,12 @@ def _held(event: Dict[str, Any], history: Sequence[Dict[str, Any]], cfg: Dict[st
     return _ports_low(event, history, cfg, {"excluded_ranges": {event.get("protocol"): []}})
 
 
-def _refused_text(trigger: Optional[Dict[str, Any]]) -> str:
-    if not trigger:
+def _refused_text(failure: Optional[Dict[str, Any]], trigger: Optional[Dict[str, Any]]) -> str:
+    """The headline of a refused call: it names a process only when its ``failure`` is the ``trigger``."""
+    if not failure:
         return "a port allocation was refused (process not recorded), range not full"
+    if not trigger:
+        return "a port allocation was refused (trigger unknown), range not full"
     count = trigger["count"]
     binds = "one random-port bind" if count == 1 else f"{fmt_count(count)} random-port binds"
     return f"{binds} refused by {who(trigger)}, range not full"
@@ -357,9 +372,10 @@ def _event_finding(event: Dict[str, Any], history: Sequence[Dict[str, Any]],
     if event_id == _CHURN_EVENT and not _churn_at_act_line(history, cfg, event["ts"]):
         level = "watch"
     elif event_id in SNAPSHOT_EVENTS and _quiet(event, history, cfg):
-        trigger = _trigger(event["trace"], event.get("protocol"))
+        failure = _failed_reservation(event["trace"], event.get("protocol"))
+        trigger = failure if failure and _precedes(failure) else None
         level, process, fix = "watch", trigger["name"] if trigger else None, None
-        reason = f"{_refused_text(trigger)} ({logged})"
+        reason = f"{_refused_text(failure, trigger)} ({logged})"
     elif event_id in SNAPSHOT_EVENTS and _held(event, history, cfg, now):
         level, fix = "watch", None
         reason = f"not graded yet, waiting for the trace read: {logged}"

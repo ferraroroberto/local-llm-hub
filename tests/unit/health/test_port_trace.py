@@ -17,7 +17,7 @@ import psutil
 import pytest
 
 from src.health import watch
-from src.health.ports import port_probe, port_trace, port_watch
+from src.health.ports import port_probe, port_rules, port_trace, port_watch
 from tests.unit.health import test_port_watch as watch_tests
 from tests.unit.health.test_port_watch import (
     NAMES,
@@ -362,14 +362,14 @@ def test_excluded_port_ranges_are_summed_from_netsh_output():
     assert port_trace.excluded_ports("The system cannot find the file specified.") == 0
 
 
-@pytest.mark.parametrize("event_id,protocol,trigger", [
-    (4231, "tcp", "trigger: failed port reservation by dns.exe (TCP), 2 s after the event; "
-                  "ports in use 25 of an effective 40"),
-    (4266, "udp", "trigger: failed port reservation by steady.exe (UDP), 2 times, 2 s after the event; "
-                  "ports in use 7 of an effective 100"),
+@pytest.mark.parametrize("event_id,protocol,reported", [
+    (4231, "tcp", "failed reservation after the event (not the trigger): dns.exe (TCP), 2 s after the event; "
+                  "trigger unknown; ports in use 25 of an effective 40"),
+    (4266, "udp", "failed reservation after the event (not the trigger): steady.exe (UDP), 2 times, "
+                  "2 s after the event; trigger unknown; ports in use 7 of an effective 100"),
 ])
 def test_a_failed_reservation_with_no_burst_names_its_process_protocol_and_the_ports_in_use(
-        rig, tmp_path, event_id, protocol, trigger):
+        rig, tmp_path, event_id, protocol, reported):
     # The range is 50,000-50,099 and the TCP sidecar excludes 50,000-50,059 inside it: 40 usable.
     rig.table.set(tcp=_endpoints(101, 25), udp=_endpoints(101, 7))
     # Acquires after the event are read for the reservation but never counted toward a burst.
@@ -385,7 +385,25 @@ def test_a_failed_reservation_with_no_burst_names_its_process_protocol_and_the_p
         {"pid": 303, "name": "dns.exe", "label": None, "component": False, "protocol": "tcp", "count": 1,
          "offset_s": 2.0}]
     assert seen["snapshot"][protocol]["used"] == (25 if protocol == "tcp" else 7)
-    assert trigger in seen["reason"]
+    assert reported in seen["reason"]
+    assert "trigger: failed port reservation" not in seen["reason"]
+
+
+def test_a_failed_reservation_before_the_event_is_the_trigger_over_a_later_one(rig, tmp_path):
+    # The event is at T0 - 4. The later reservation has the event's protocol and more calls.
+    xml = "".join([_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1191, 4)] * 12
+                  + [_reserve_failed(303, 6, at=T0 - 6)] + [_reserve_failed(202, 17)] * 2)
+    seen = _kernel_trace(rig, tmp_path, xml, event_id=4266)
+    assert "trigger: failed port reservation by dns.exe (TCP), 2 s before the event" in seen["reason"]
+    assert "not the trigger" not in seen["reason"]
+
+
+@pytest.mark.parametrize("offset_s", [0.0, -0.0, None], ids=["at-the-stamp", "rounded-to-zero", "unstamped"])
+def test_a_failed_reservation_whose_order_is_not_read_is_never_the_trigger(offset_s):
+    trace = {"reserve_failures": [{"name": "dns.exe", "protocol": "tcp", "count": 1, "offset_s": offset_s}]}
+    text = port_rules._reservation_text(trace, "tcp")
+    assert "order against the event not confirmed" in text and text.endswith("trigger unknown")
+    assert "trigger: failed" not in text
 
 
 def test_a_save_whose_session_restarted_without_its_kernel_providers_says_the_kernel_trace_was_lost(rig, tmp_path):
@@ -438,12 +456,22 @@ def _graded(rig, monkeypatch, tmp_path, *, xml: str = QUIET_XML, udp: int = 7, c
 
 
 def test_a_4266_with_no_burst_and_low_usage_is_watch_and_names_the_trigger(rig, monkeypatch, tmp_path):
-    seen = _graded(rig, monkeypatch, tmp_path)
+    before = "".join([_etw("Microsoft-Windows-TCPIP", TCPIP_GUID, 1191, 4)] * 12
+                     + [_reserve_failed(202, 17, at=T0 - 6)])
+    seen = _graded(rig, monkeypatch, tmp_path, xml=before)
     assert seen["finding"]["level"] == "watch" and seen["finding"]["process"] == "steady.exe"
     assert seen["finding"]["fix"] is None
     assert "trigger: failed port reservation by steady.exe (UDP)" in seen["finding"]["reason"]
     assert seen["verdict"]["verdict"] == "watch"
     assert watch.WATCH.current(now=T0 + 90)["alerts"] == []  # no act alert is raised
+
+
+def test_a_quiet_4266_with_only_a_later_reservation_names_no_process(rig, monkeypatch, tmp_path):
+    seen = _graded(rig, monkeypatch, tmp_path)
+    assert seen["finding"]["level"] == "watch" and seen["finding"]["process"] is None
+    reason = seen["finding"]["reason"]
+    assert reason.startswith("a port allocation was refused (trigger unknown), range not full")
+    assert "failed reservation after the event (not the trigger): steady.exe (UDP)" in reason
 
 
 @pytest.mark.parametrize("case", [
@@ -497,7 +525,7 @@ def test_a_pending_trace_holds_the_alert_then_a_no_burst_read_keeps_it_watch(rig
     read = watch.WATCH.refresh_alerts(now=T0 + 100)
     assert read["verdict"] == "watch" and watch.WATCH.current(now=T0 + 100)["alerts"] == []
     assert _finding(pw, T0 + 100, 4266)["reason"].startswith(
-        "one random-port bind refused by steady.exe, range not full (Windows logged ")
+        "a port allocation was refused (trigger unknown), range not full (Windows logged ")
 
 
 def test_the_grade_holds_while_the_scan_runs_and_not_past_the_bound(rig, monkeypatch, tmp_path):
