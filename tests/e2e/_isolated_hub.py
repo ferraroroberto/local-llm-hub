@@ -39,8 +39,8 @@ import os
 import socket
 import subprocess
 import sys
-import time
 import threading
+import time
 import traceback
 import weakref
 from pathlib import Path
