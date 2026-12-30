@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -162,6 +163,24 @@ def _strip_exe(name: str) -> str:
     return lowered
 
 
+# A command line runs on after the folder (a quote, a space, an argument), so only
+# folder-name characters are taken and nothing of what follows is ever returned.
+_FOLDER = re.compile(r"[\w.\-]+")
+
+
+def fleet_folder(text: str, platform: Optional[str] = None) -> Optional[str]:
+    """The checkout folder directly under a fleet root that ``text`` (a path or a
+    command line) names, worktree suffix included, or ``None``."""
+    hay = _norm(text)
+    for root in load_rules(platform)["fleet_roots"]:
+        marker = root.rstrip("/") + "/"
+        idx = hay.find(marker)
+        found = _FOLDER.match(hay, idx + len(marker)) if idx >= 0 else None
+        if found:
+            return found.group(0)
+    return None
+
+
 def attribute(name: str, cmdline: str, platform: Optional[str] = None) -> str:
     """Return the ``app_id`` owning a process.
 
@@ -175,15 +194,10 @@ def attribute(name: str, cmdline: str, platform: Optional[str] = None) -> str:
     rules = load_rules(platform)
     hay = _norm(cmdline or name or "")
 
-    for root in rules["fleet_roots"]:
-        marker = root.rstrip("/") + "/"
-        idx = hay.find(marker)
-        if idx >= 0:
-            tail = hay[idx + len(marker):]
-            repo = tail.split("/", 1)[0].strip()
-            if repo:
-                # A sibling worktree (repo-wt-315) is the same app as its repo.
-                return repo.split("-wt-", 1)[0]
+    folder = fleet_folder(cmdline or name or "", platform)
+    if folder:
+        # A sibling worktree (repo-wt-315) is the same app as its repo.
+        return folder.split("-wt-", 1)[0]
 
     binary = _strip_exe(name or "")
     mapped = rules["binaries"].get(binary)

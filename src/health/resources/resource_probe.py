@@ -21,7 +21,7 @@ from __future__ import annotations
 import logging
 import sys
 import time
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import psutil
 
@@ -95,6 +95,7 @@ class ResourceProbe:
         self._disk_number = disk_number or (win_probe.volume_disk_number if win_probe.available() else None)
         self._open = counters or _open_counters
         self._counters: Optional[Any] = None
+        self._cpu_before: Optional[Tuple[float, float]] = None
 
     def _window(self) -> Optional[Window]:
         """Close the current counter window, or ``None`` when there is no usable one."""
@@ -111,8 +112,29 @@ class ResourceProbe:
             return None
 
     def prime(self) -> None:
-        """Open the first window so the first real sample already has one."""
+        """Open the first windows so the first real sample already has them."""
         self._window()
+        self._cpu()
+
+    def _cpu(self) -> Dict[str, Any]:
+        """Whole-machine CPU since the last call: ``unknown`` with no window yet or an unusable one.
+
+        Kept apart from ``psutil.cpu_percent``, whose window is shared by every caller in the process."""
+        before = self._cpu_before
+        try:
+            times = psutil.cpu_times()
+        except OSError as exc:
+            logger.info("ℹ️ resource watch: CPU times unreadable: %s", exc)
+            self._cpu_before = None
+            return {"state": "unknown"}
+        # Linux counts guest time inside user time as well, so it is left out of the total.
+        total = sum(times) - getattr(times, "guest", 0.0) - getattr(times, "guest_nice", 0.0)
+        idle = times.idle + getattr(times, "iowait", 0.0)
+        self._cpu_before = (total, idle)
+        if before is None or total <= before[0] or idle < before[1]:
+            return {"state": "unknown"}
+        busy = 1.0 - (idle - before[1]) / (total - before[0])
+        return {"state": "ok", "percent": round(100.0 * min(1.0, max(0.0, busy)), 1)}
 
     def _disk_of(self, label: str) -> Optional[int]:
         """The physical disk number holding this drive, or ``None``."""
@@ -176,5 +198,5 @@ class ResourceProbe:
         except OSError as exc:
             logger.info("ℹ️ resource watch: drive list failed: %s", exc)
             drives_state = "unknown"
-        return {"ts": time.time(), "ram": ram, "drives": drives, "drives_state": drives_state,
+        return {"ts": time.time(), "ram": ram, "cpu": self._cpu(), "drives": drives, "drives_state": drives_state,
                 "sample_ms": round((time.perf_counter() - started) * 1000, 2)}
