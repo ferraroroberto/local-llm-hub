@@ -205,7 +205,7 @@ Read-only endpoints show what runs on the machine and what it uses. None has a l
 | `entry` | The module or script an interpreter runs, by name only |
 | `memory_mb`, `handles`, `threads` | The same readings as the leak rules |
 | `cpu_percent` | Share of the whole machine since the previous reading, so one full core of 16 is 6.25 |
-| `owner` | `class` (`fleet`, `non-fleet`, `unknown`), `app`, `repo`, `lane` (`session_pid`, `repo`, `issue`), `parent` (`running`, `gone`, `none`, `unknown`) and the `evidence` the class rests on |
+| `owner` | `class` (`fleet`, `non-fleet`, `unknown`), `app`, `repo`, `issue` (of an issue worktree), `lane` (`session_pid`, `repo`, `issue`), `parent` (`running`, `gone`, `none`, `unknown`) and the `evidence` the class rests on |
 | `unread` | Every field that is `null` because it could not be read, plus `path`, `command_line` or `owner` |
 
 The totals per class and per unread field are in `owners` and `unread`. When the process table itself cannot be read, `state` is `unknown` and `processes` is `null`, never an empty list. No path, argument or command line is returned, because a command line can carry a secret.

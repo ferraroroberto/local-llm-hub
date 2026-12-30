@@ -55,6 +55,7 @@
     "tests/diagnostics/test_diagnostics_storage.py": 2,
     "tests/diagnostics/test_diagnostics_store.py": 0,
     "tests/diagnostics/test_hub_log_redaction.py": 0,
+    "tests/diagnostics/test_lane_load.py": 0,
     "tests/diagnostics/test_ownership.py": 0,
     "tests/diagnostics/test_run_state.py": 0,
     "tests/routers/test_admin_compression.py": 1,

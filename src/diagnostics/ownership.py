@@ -129,7 +129,8 @@ def _chain(row: Dict[str, Any], by_pid: Dict[int, Dict[str, Any]],
 def resolve(rows: Sequence[Dict[str, Any]], cwd_of: CwdOf) -> Dict[int, Dict[str, Any]]:
     """``{pid: owner}`` for ``rows`` of ``{pid, ppid, name, started_at, exe, cmdline}``.
 
-    An owner is ``{class, app, repo, lane, evidence, parent}``. ``lane`` is
+    An owner is ``{class, app, repo, issue, lane, evidence, parent}``; ``issue`` is the
+    worktree's. ``lane`` is
     ``{session_pid, repo, issue}`` for a process inside an agent session.
     ``cwd_of(pid)`` returns a session's working directory, or ``None``."""
     by_pid = {row["pid"]: row for row in rows}
@@ -156,7 +157,7 @@ def resolve(rows: Sequence[Dict[str, Any]], cwd_of: CwdOf) -> Dict[int, Dict[str
         else:
             owner_class, evidence = UNKNOWN, None
         out[pid] = {
-            "class": owner_class, "app": own[pid].app, "repo": repo, "evidence": evidence,
+            "class": owner_class, "app": own[pid].app, "repo": repo, "issue": issue, "evidence": evidence,
             "parent": _parent(row, by_pid)[0],
             "lane": {"session_pid": session, "repo": repo, "issue": issue} if session is not None else None,
         }

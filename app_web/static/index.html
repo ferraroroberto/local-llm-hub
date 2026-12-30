@@ -783,6 +783,22 @@
           <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
         </button>
       </div>
+      <div class="machines-diag-body lane-load">
+        <section class="diag-section">
+          <h3 class="diag-h3"><svg class="icon" aria-hidden="true"><use href="#i-cpu"></use></svg>Load by lane now</h3>
+          <div id="laneNow"><p class="muted small" role="status">Reading…</p></div>
+        </section>
+        <section class="diag-section">
+          <h3 class="diag-h3"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>Load by lane over time</h3>
+          <div class="segmented" role="group" id="laneWindow" aria-label="Time window">
+            <button type="button" class="segmented-item" data-track="lane-window" data-value="1" aria-pressed="false">1 h</button>
+            <button type="button" class="segmented-item" data-track="lane-window" data-value="24" aria-pressed="true">24 h</button>
+            <button type="button" class="segmented-item" data-track="lane-window" data-value="168" aria-pressed="false">7 d</button>
+            <button type="button" class="segmented-item" data-track="lane-window" data-value="720" aria-pressed="false">30 d</button>
+          </div>
+          <div id="laneTotals"><p class="muted small" role="status">Reading…</p></div>
+        </section>
+      </div>
       <div id="diagBody" class="machines-diag-body"></div>
     </div>
   </dialog>

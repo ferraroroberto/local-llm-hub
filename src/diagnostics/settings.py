@@ -27,6 +27,9 @@ MIN_RETENTION_DAYS = 1
 MAX_RETENTION_DAYS = 3650
 MIN_SCHEDULE_HOURS = 1.0
 MAX_SCHEDULE_HOURS = 24.0 * 14
+# Slower than this and a one-minute rollup rests on too few samples.
+MIN_LANE_INTERVAL_S = 2.0
+MAX_LANE_INTERVAL_S = 30.0
 
 
 @dataclass(frozen=True)
@@ -36,6 +39,10 @@ class DiagnosticsSettings:
     # that it costs nothing until asked for.
     scheduled_enabled: bool = False
     scheduled_interval_hours: float = 24.0
+    # The lane sampler (lanes/): seconds between samples, and how long its
+    # one-minute history is kept. Every single sample is kept for a day.
+    lane_interval_s: float = 5.0
+    lane_history_days: int = 30
 
     def as_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -85,17 +92,29 @@ def normalize(data: Dict[str, Any]) -> DiagnosticsSettings:
         hours = float(data.get("scheduled_interval_hours", _DEFAULT.scheduled_interval_hours))
     except (TypeError, ValueError):
         hours = _DEFAULT.scheduled_interval_hours
+    try:
+        lane_interval = float(data.get("lane_interval_s", _DEFAULT.lane_interval_s))
+    except (TypeError, ValueError):
+        lane_interval = _DEFAULT.lane_interval_s
+    try:
+        lane_days = int(data.get("lane_history_days", _DEFAULT.lane_history_days))
+    except (TypeError, ValueError):
+        lane_days = _DEFAULT.lane_history_days
     return DiagnosticsSettings(
         retention_days=max(MIN_RETENTION_DAYS, min(MAX_RETENTION_DAYS, retention)),
         scheduled_enabled=bool(data.get("scheduled_enabled", _DEFAULT.scheduled_enabled)),
         scheduled_interval_hours=max(MIN_SCHEDULE_HOURS, min(MAX_SCHEDULE_HOURS, hours)),
+        lane_interval_s=max(MIN_LANE_INTERVAL_S, min(MAX_LANE_INTERVAL_S, lane_interval)),
+        lane_history_days=max(MIN_RETENTION_DAYS, min(MAX_RETENTION_DAYS, lane_days)),
     )
 
 
 def save_settings(data: Dict[str, Any]) -> DiagnosticsSettings:
-    """Validate, atomically write, invalidate the cache."""
+    """Validate, atomically write, invalidate the cache. A setting ``data`` leaves out keeps its value."""
     target = _target()
-    clean = normalize(data)
+    if not isinstance(data, dict):
+        raise ValueError("diagnostics settings must be a JSON object")
+    clean = normalize({**load_settings().as_dict(), **data})
     atomic_write_text(target, json.dumps(clean.as_dict(), indent=2) + "\n")
     _cache.pop(str(target), None)
     logger.info(

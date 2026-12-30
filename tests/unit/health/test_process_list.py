@@ -110,7 +110,7 @@ def _native(*tables):
 
 def _native_row(pid, start, name="python.exe"):
     return {"pid": pid, "ppid": 4, "name": name, "create_time": start, "threads": 3, "handles": 40,
-            "private_bytes": 2 * 1024 ** 2, "cpu_time_s": 1.5}
+            "private_bytes": 2 * 1024 ** 2, "cpu_time_s": 1.5, "read_bytes": 10, "write_bytes": 20}
 
 
 def test_win32_drops_the_command_line_of_a_pid_that_changed_hands_during_the_read(monkeypatch):

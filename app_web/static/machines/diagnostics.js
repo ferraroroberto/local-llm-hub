@@ -18,6 +18,7 @@ import { icon } from '../_vendored/shell/icons/icons.js';
 import { setSwitch } from '../_vendored/controls/switch/switch.js';
 import { metaLine } from '../shared/rows.js';
 import { confirmDialog } from '../shared/confirm_dialog.js';
+import { startLaneLoad, stopLaneLoad, wireLaneLoad } from './lane_load.js';
 
 const POLL_MS = 5000;
 let pollHandle = null;
@@ -617,10 +618,16 @@ export function openDiagnostics() {
   fetchDiagnosticsStatus();
   fetchRuns();
   startStatusPoll();
+  startLaneLoad();
+}
+
+function stopPolls() {
+  stopStatusPoll();
+  stopLaneLoad();
 }
 
 function closeDiagnostics() {
-  stopStatusPoll();
+  stopPolls();
   if (els.diagDialog && els.diagDialog.open) els.diagDialog.close();
 }
 
@@ -694,11 +701,12 @@ function onBodyClick(ev) {
 }
 
 export function wireDiagnostics() {
+  wireLaneLoad();
   if (els.diagCloseBtn) els.diagCloseBtn.addEventListener('click', closeDiagnostics);
   if (els.diagBody) els.diagBody.addEventListener('click', onBodyClick);
   if (els.diagDialog) {
     // Esc fires 'close' on a native <dialog> — stop the poll either way so a
     // dismissed dialog never leaves a timer running.
-    els.diagDialog.addEventListener('close', stopStatusPoll);
+    els.diagDialog.addEventListener('close', stopPolls);
   }
 }

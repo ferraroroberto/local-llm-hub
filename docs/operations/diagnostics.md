@@ -16,7 +16,7 @@ Reach it from the admin SPA's **Machines** tab → the *this machine* card's
 
 | Constraint | How it's met |
 | --- | --- |
-| **No new resident process** | The sampler is an asyncio task inside the already-running hub. When no capture is active, no task, thread, or timer exists — the feature costs nothing at rest. |
+| **No new resident process** | The capture sampler is an asyncio task inside the already-running hub. When no capture is active, no capture task, thread, or timer exists. The [lane sampler](lane-load.md) is separate and always on. |
 | **OS-agnostic** | Pure `psutil` + stdlib `sqlite3`, plus the existing `nvidia-smi` probe (absent GPU → empty list). The identical capture runs on Windows, macOS, and Linux. |
 | **Minable afterwards** | Everything lands in `data/diagnostics.db`. Every run carries a `machine_id`, so DBs copied off different machines merge cleanly. |
 | **Replicable per machine** | Each machine runs its own full hub install, so each captures itself. No agent to deploy. |
@@ -35,7 +35,8 @@ Reach it from the admin SPA's **Machines** tab → the *this machine* card's
 | `src/diagnostics/storage.py` | The storage section: drives, bounded folder sizes, known growers, Docker state |
 | `src/diagnostics/storage_report.py` | Markdown rendering of the storage section |
 | `src/diagnostics/ingest.py` | Ingest a portable foreign capture as an ordinary run |
-| `src/diagnostics/settings.py` | Retention + scheduled-snapshot settings |
+| `src/diagnostics/lanes/` | The always-on lane sampler and its history ([lane load](lane-load.md)) |
+| `src/diagnostics/settings.py` | Retention, scheduled-snapshot and lane-sampling settings |
 | `scripts/portable_capture.py` | Standalone SSH-delivered sampler for hub-less machines |
 | `app_web/routers/ops/diagnostics.py` | The `/admin/api/diagnostics/*` API |
 | `app_web/static/machines/diagnostics.js` | The drill-in dialog |

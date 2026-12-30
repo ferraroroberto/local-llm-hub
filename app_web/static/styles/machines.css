@@ -223,6 +223,10 @@
 .diag-table td { color: var(--ink); font-variant-numeric: tabular-nums; }
 .diag-table tbody th { font-weight: 600; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 
+/* Load by lane: a gate stage sits indented under its lane. */
+.lane-load { padding-bottom: 18px; }
+.diag-table tbody th.lane-stage { padding-left: 24px; font-weight: 400; color: var(--muted); }
+
 .diag-run-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .diag-run-actions button { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
 
