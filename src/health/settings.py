@@ -48,6 +48,15 @@ DEFAULTS: Dict[str, Any] = {
         "threads": {"watch_value": 2000, "act_value": 5000,
                     "watch_rate_per_hour": 100, "act_rate_per_hour": 500, "rate_min_value": 300},
     },
+    "flags": {
+        # Windows calls a window hung after 5 s, which any busy app reaches; only one that is still hung a
+        # reading later counts. The memory floor keeps small idle helpers, which wait for work all day, out.
+        "stuck": {"not_responding_minutes": 10, "flat_minutes": 60, "flat_cpu_s": 0.1,
+                  "holding_memory_mb": 500, "holding_handles": 5000},
+        # Percent of one core. Memory growth uses process.memory_mb's own watch limits.
+        "runaway": {"cpu_core_percent": 90, "cpu_minutes": 60},
+        "orphaned": {"min_age_minutes": 30},
+    },
     "resource": {
         "enabled": True,
         "interval_s": 60,

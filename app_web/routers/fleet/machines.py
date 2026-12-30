@@ -11,6 +11,10 @@ Machines tab.
     the Machines view and the launcher.
   * ``GET  /admin/api/machines/processes`` — every process on this machine
     with its counters and its owner (fleet, non-fleet or unknown).
+  * ``GET  /admin/api/machines/flags`` — the processes that look stuck,
+    runaway or orphaned, each with its reason and readings.
+  * ``GET  /admin/api/machines/docker-wsl`` — Docker's engine and containers,
+    WSL's distributions and the memory of its virtual machine.
   * ``GET  /admin/api/machines/report`` — RAM, CPU, commit, kernel pools,
     free space per drive and the top offenders, each with its own state.
   * ``GET  /admin/api/machines/self`` — this machine's own detailed snapshot
@@ -59,8 +63,8 @@ from src.concurrency.pools import ACTION, run_on
 from src.fleet import actions_runner, machine_console, remote_bootstrap, ssh_terminal
 from src.fleet.wake_on_lan import WakeOnLanError, send_wake
 from src.health import watch as health_watch
-from src.health.probes import tailscale_keys
-from src.health.processes import machine_report, process_list
+from src.health.probes import docker_wsl, tailscale_keys
+from src.health.processes import machine_report, process_flags, process_list
 from src.health.resources import resource_watch
 from src.host_profile import all_hosts, get_host, resolve
 from src.safe_files.safe_redact import redact
@@ -105,6 +109,22 @@ async def machines_processes() -> Dict[str, Any]:
     asked, at most every few seconds; a field that could not be read is null
     and named in the row's ``unread``."""
     body, age_s = await process_list.SNAPSHOT.get()
+    return {"host_id": resolve().id, **body, "age_s": round(age_s, 1)}
+
+
+@router.get("/api/machines/flags")
+async def machines_flags() -> Dict[str, Any]:
+    """The processes on this machine that look stuck, runaway or orphaned.
+    Detection only. A check that could not be made says ``unknown`` with its
+    reason, so an empty list is only good news where the check is ``ok``."""
+    return {"host_id": resolve().id, **await process_flags.current()}
+
+
+@router.get("/api/machines/docker-wsl")
+async def machines_docker_wsl() -> Dict[str, Any]:
+    """Docker's and WSL's own health on this machine. Reading never starts
+    either; a stopped engine says so, one that cannot be read is ``unknown``."""
+    body, age_s = await docker_wsl.SNAPSHOT.get()
     return {"host_id": resolve().id, **body, "age_s": round(age_s, 1)}
 
 

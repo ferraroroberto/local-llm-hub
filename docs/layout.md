@@ -228,6 +228,8 @@ local-llm-hub/
 │   │   ├── processes/
 │   │   │   ├── process_table.py      #   one reading of every process: counters, parent, path, command line
 │   │   │   ├── process_list.py       #   the on-demand list: counters, CPU between two readings, owner; no path or argument
+│   │   │   ├── process_history.py    #   every process's CPU, memory and window state over the last hours, fed by the health tick
+│   │   │   ├── process_flags.py      #   stuck / runaway / orphaned rules, each flag with its reason and readings
 │   │   │   └── machine_report.py     #   RAM, CPU, commit, pools, drives and offenders from what the watches hold
 │   │   ├── resources/
 │   │   │   ├── resource_alert.py     #   Telegram delivery via the fleet notify_send.py, else the vendored src/notify sender, + one-per-6h debounce
@@ -238,8 +240,10 @@ local-llm-hub/
 │   │   ├── probes/
 │   │   │   ├── disk_counters.py      #   per-disk latency, busy % and queue from the Windows performance counters (one open PDH query)
 │   │   │   ├── docker_disk.py        #   daily Docker data disk read: VHDX file size against its virtual size or cap
+│   │   │   ├── docker_wsl.py         #   Docker engine + containers, WSL distributions + VM memory; never starts either
 │   │   │   ├── live_stats.py         #   demand-paced cadence + newest GPU snapshot for the Hub tab's resource sampler
 │   │   │   ├── win_probe.py          #   native Windows reads (one-call process table, perf info)
+│   │   │   ├── win_context.py        #   which processes are services, and whose windows still respond
 │   │   │   ├── tailscale_keys.py     #   every tailnet node's key expiry from `tailscale status --json`, alerted once per key and state
 │   │   │   └── loop_watch.py         #   watchdog thread: logs the stack of whatever blocks the event loop
 │   │   └── core/
