@@ -7,7 +7,7 @@ REM copy the public/secret keys into the project root .env so the hub's
 REM /admin Telemetry tab can talk back to Langfuse.
 
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0.."
 docker compose -f assets\deploy\docker\langfuse\docker-compose.yml up -d
 if errorlevel 1 (
   echo.

@@ -48,9 +48,13 @@ def test_find_docker_desktop_returns_none_off_windows(monkeypatch):
 
 def test_langfuse_start_script_path_per_platform(monkeypatch):
     monkeypatch.setattr(sys, "platform", "win32")
-    assert svc.langfuse_start_script().name == "start_langfuse.bat"
+    script = svc.langfuse_start_script()
+    assert script == svc.PROJECT_ROOT / "launchers" / "start_langfuse.bat"
+    assert script.is_file()
     monkeypatch.setattr(sys, "platform", "linux")
-    assert svc.langfuse_start_script().name == "start_langfuse.sh"
+    script = svc.langfuse_start_script()
+    assert script == svc.PROJECT_ROOT / "launchers" / "start_langfuse.sh"
+    assert script.is_file()
 
 
 def test_docker_status_missing_binary(monkeypatch):
@@ -330,9 +334,13 @@ def test_services_launch_runs_langfuse_script_when_docker_up(monkeypatch):
 
 def test_langfuse_stop_script_path_per_platform(monkeypatch):
     monkeypatch.setattr(sys, "platform", "win32")
-    assert svc.langfuse_stop_script().name == "stop_langfuse.bat"
+    script = svc.langfuse_stop_script()
+    assert script == svc.PROJECT_ROOT / "launchers" / "stop_langfuse.bat"
+    assert script.is_file()
     monkeypatch.setattr(sys, "platform", "linux")
-    assert svc.langfuse_stop_script().name == "stop_langfuse.sh"
+    script = svc.langfuse_stop_script()
+    assert script == svc.PROJECT_ROOT / "launchers" / "stop_langfuse.sh"
+    assert script.is_file()
 
 
 def test_docker_start_endpoint_skips_when_already_up(monkeypatch):

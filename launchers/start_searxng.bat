@@ -7,7 +7,7 @@ REM without touching that secret key - a restart is only needed the run it
 REM actually changes the file.
 
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0.."
 docker compose -f assets\deploy\docker\searxng\docker-compose.yml up -d
 if errorlevel 1 (
   echo.

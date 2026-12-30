@@ -10,9 +10,9 @@
     {"key": "src/health/settings.py", "counts": {"port-literal": 1}},
     {"key": "src/observability.py", "counts": {"port-literal": 1}},
     {"key": "src/usage/agentsview_usage.py", "counts": {"port-literal": 1}},
-    {"key": "start_langfuse.bat", "counts": {"port-literal": 1}},
-    {"key": "start_langfuse.sh", "counts": {"port-literal": 1}},
-    {"key": "start_searxng.bat", "counts": {"port-literal": 1}},
+    {"key": "launchers/start_langfuse.bat", "counts": {"port-literal": 1}},
+    {"key": "launchers/start_langfuse.sh", "counts": {"port-literal": 1}},
+    {"key": "launchers/start_searxng.bat", "counts": {"port-literal": 1}},
     {"key": "tray.bat", "counts": {"port-literal": 1, "hub-literal": 1}}
   ]
 }

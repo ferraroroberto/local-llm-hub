@@ -159,7 +159,7 @@ re-tested, update its **Status** line instead of deleting history.
   matched) and beat it on `polish_summarise`.
 
 - **Record:** [the Nemotron evaluation issue](https://github.com/ferraroroberto/local-llm-hub/issues/486).
-  Harness committed as `scripts/bench/bench_agentic.py` + `scripts/bench_agentic_prompts.json`
+  Harness committed as `scripts/bench/bench_agentic.py` + `config/bench_agentic_prompts.json`
   (reusable for any future `agentic_*` swap; targets any hub by `--base-url`).
   Candidate rows were removed after the run per the latest-only policy; restore
   them from the evaluation PR's diff to re-test.

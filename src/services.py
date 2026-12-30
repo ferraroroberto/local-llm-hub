@@ -57,7 +57,7 @@ LANGFUSE_LOOPBACK_CONNECT_TIMEOUT_S = 0.15
 # to start succeeding after we spawn Docker Desktop. The engine usually
 # comes up in 10-30 s on Windows; allow some slack.
 DOCKER_READY_TIMEOUT_S = 90.0
-# Same idea for Langfuse after `start_langfuse.bat` returns — image pulls
+# Same idea for Langfuse after `launchers/start_langfuse.bat` returns — image pulls
 # already happened on first run, so steady-state is ~30 s.
 LANGFUSE_READY_TIMEOUT_S = 90.0
 
@@ -91,15 +91,15 @@ def find_docker_desktop() -> Optional[Path]:
 def langfuse_start_script() -> Path:
     """Return the platform-appropriate start_langfuse script path."""
     if sys.platform == "win32":
-        return PROJECT_ROOT / "start_langfuse.bat"
-    return PROJECT_ROOT / "start_langfuse.sh"
+        return PROJECT_ROOT / "launchers" / "start_langfuse.bat"
+    return PROJECT_ROOT / "launchers" / "start_langfuse.sh"
 
 
 def langfuse_stop_script() -> Path:
     """Return the platform-appropriate stop_langfuse script path."""
     if sys.platform == "win32":
-        return PROJECT_ROOT / "stop_langfuse.bat"
-    return PROJECT_ROOT / "stop_langfuse.sh"
+        return PROJECT_ROOT / "launchers" / "stop_langfuse.bat"
+    return PROJECT_ROOT / "launchers" / "stop_langfuse.sh"
 
 
 # ---------------------------------------------------------------- docker
@@ -320,7 +320,7 @@ def _run_langfuse_start_script_sync() -> Dict[str, Any]:
 
 
 async def _run_langfuse_start_script() -> Dict[str, Any]:
-    """Run ``start_langfuse.{bat,sh}`` and capture the result.
+    """Run ``launchers/start_langfuse.{bat,sh}`` and capture the result.
 
     Returns ``{ok, returncode, stdout, stderr}``. The script itself is
     idempotent (``docker compose up -d``) so calling it again on an

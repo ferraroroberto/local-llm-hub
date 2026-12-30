@@ -3,7 +3,7 @@ REM Stop the local SearXNG service (used by the home app). Idempotent; safe to r
 REM Container stops but config\settings.yml (and its secret key) is kept.
 
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0.."
 docker compose -f assets\deploy\docker\searxng\docker-compose.yml down
 if errorlevel 1 (
   echo.

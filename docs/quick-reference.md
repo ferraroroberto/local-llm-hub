@@ -13,7 +13,7 @@ The hub is one HTTP server that takes Anthropic-shaped and OpenAI-shaped request
 | `whisper-server`, Parakeet server | same | Speech-to-text |
 | TTS server (`src.tts_server`) | same | Text-to-speech |
 | ComfyUI | same | Local image generation |
-| Langfuse, SearXNG | `start_langfuse.bat`, `start_searxng.bat` (Docker); the hub can start Langfuse | Telemetry store, web search |
+| Langfuse, SearXNG | `launchers/start_langfuse.bat`, `launchers/start_searxng.bat` (Docker); the hub can start Langfuse | Telemetry store, web search |
 | AgentsView | the hub, when enabled | Optional source for the Code tab |
 
 A model row marked `startup: eager` comes up with the hub; `on_demand` loads on its first request and can unload when idle ([model-lifecycle.md](models/model-lifecycle.md)). Quitting the tray stops the hub and its model servers. A restart leaves the model servers running, and the new hub inherits them ([running.md](operations/running.md#tray-launcher-windows)).

@@ -7,7 +7,7 @@ Surfaces the host-side ``src.services`` (Docker/Langfuse) and
     the Hub tab's services card; polls every few seconds while the Hub
     tab is active.
   * ``POST /admin/api/services/launch`` — start Docker Desktop (if
-    down) then run ``start_langfuse.bat`` / ``.sh``. Returns a final
+    down) then run ``launchers/start_langfuse.bat`` / ``.sh``. Returns a final
     step log when the chain settles — the request can take ~30-90 s on
     a cold start. Idempotent: a no-op when both services are already up.
   * ``POST /admin/api/services/{docker,langfuse,agentsview}/start`` and

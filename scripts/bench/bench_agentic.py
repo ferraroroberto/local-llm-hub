@@ -52,7 +52,7 @@ records VRAM before/after; ``--vram-guard`` fails the run loudly when used
 memory jumps beyond the threshold rather than silently reporting spoiled
 numbers.
 
-Prompts live in ``scripts/bench_agentic_prompts.json`` (committed, so a run is
+Prompts live in ``config/bench_agentic_prompts.json`` (committed, so a run is
 reproducible) and are weighted to match ``/frontier-refresh``'s fixed quality
 weights: agentic/tool 0.35, polish 0.25, multilingual 0.25, long context 0.15.
 Long-context items declare ``filler_words`` and the haystack is synthesised
@@ -104,7 +104,7 @@ except Exception:  # noqa: BLE001
 
 from _lib import make_dirs, no_window_flags, save_text  # noqa: E402
 
-DEFAULT_PROMPTS = Path(__file__).resolve().parents[1] / "bench_agentic_prompts.json"
+DEFAULT_PROMPTS = Path(__file__).resolve().parents[2] / "config" / "bench_agentic_prompts.json"
 
 # Deterministic filler for the long-context haystack. A fixed seed keeps the
 # synthesised prompt byte-identical across runs and machines, so a long-context
