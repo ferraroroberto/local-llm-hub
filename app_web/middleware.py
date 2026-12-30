@@ -365,6 +365,7 @@ def _action_caller(request: Request, token: Optional[str]) -> Optional[str]:
         return "this machine"
     server = request.scope.get("server") or ("", None)
     if action_access.is_tailnet_caller(client_host, str(server[0]), request.headers, client_host in LOOPBACK_HOSTS):
+        # security-exempt: a plain helper, not a route; the text goes to the audit log, and the address was parsed as an IP above
         return f"tailnet {request.headers.get('x-forwarded-for') or client_host}"
     return "token" if action_access.holds_token(_presented_credential(request.headers), token) else None
 
