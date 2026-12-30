@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from src.diagnostics import attribution, ownership
 
-ROOT = "e:/automation"
+# The first fleet root the committed rules name, spelled as Windows prints it.
+ROOT = json.loads(attribution.DEFAULT_RULES_PATH.read_text(encoding="utf-8"))["fleet_roots"][0]
+WIN_ROOT = ROOT.replace("/", "\\").upper()
 
 
 @pytest.fixture(autouse=True)
@@ -33,17 +37,17 @@ def _resolve(*rows, cwd=lambda _pid: None):
 
 def test_a_tool_with_no_fleet_path_belongs_to_the_lane_that_started_it():
     shell = _row(40, 30, "bash.exe", "bash -c gate")
-    gate = _row(50, 40, "python.exe", f"{ROOT}/photo-ocr-wt-77/.venv/Scripts/python.exe -m gate")
+    gate = _row(50, 40, "python.exe", f"{ROOT}/sample-app-wt-77/.venv/Scripts/python.exe -m gate")
     tool = _row(60, 50, "semgrep.exe", "C:/tools/semgrep.exe scan")
     owner = _resolve(shell, gate, tool)[60]
     assert owner["class"] == "fleet" and owner["evidence"] == "agent session"
-    assert owner["lane"] == {"session_pid": 30, "repo": "photo-ocr", "issue": 77}
+    assert owner["lane"] == {"session_pid": 30, "repo": "sample-app", "issue": 77}
 
 
 def test_a_session_is_placed_by_its_working_directory_not_by_what_launched_it():
     child = _row(40, 30, "bash.exe", "bash -c ls")
-    placed = _resolve(child, cwd=lambda pid: r"E:\automation\task-os" if pid == 30 else None)
-    assert placed[40]["lane"] == {"session_pid": 30, "repo": "task-os", "issue": None}
+    placed = _resolve(child, cwd=lambda pid: rf"{WIN_ROOT}\sample-tasks" if pid == 30 else None)
+    assert placed[40]["lane"] == {"session_pid": 30, "repo": "sample-tasks", "issue": None}
     unplaced = _resolve(child)[40]
     assert unplaced["class"] == "fleet" and unplaced["lane"]["repo"] is None
 
@@ -105,12 +109,12 @@ def test_an_unread_parent_or_a_loop_ends_as_unknown():
 
 
 def test_only_the_folder_name_is_taken_from_a_command_line():
-    assert attribution.fleet_folder(f'git -C "{ROOT}/task-os" push --token=abc') == "task-os"
-    assert attribution.attribute("git.exe", rf"git -C E:\automation\task-os-wt-5 status --x secret") == "task-os"
+    assert attribution.fleet_folder(f'git -C "{ROOT}/sample-tasks" push --token=abc') == "sample-tasks"
+    assert attribution.attribute("git.exe", rf"git -C {WIN_ROOT}\sample-tasks-wt-5 status --x secret") == "sample-tasks"
     assert attribution.fleet_folder("C:/Windows/notepad.exe") is None
 
 
 @pytest.mark.parametrize("folder,expected", [
-    ("photo-ocr-wt-77", ("photo-ocr", 77)), ("photo-ocr-wt-spike", ("photo-ocr", None)), ("photo-ocr", ("photo-ocr", None))])
+    ("sample-app-wt-77", ("sample-app", 77)), ("sample-app-wt-spike", ("sample-app", None)), ("sample-app", ("sample-app", None))])
 def test_worktree_folder_names(folder, expected):
     assert ownership.split_worktree(folder) == expected

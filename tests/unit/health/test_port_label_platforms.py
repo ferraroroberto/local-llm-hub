@@ -43,3 +43,13 @@ def test_a_name_that_only_resembles_an_interpreter_is_never_opened(platform, nam
         raise AssertionError(f"a {platform} process must not be opened for {name}")
 
     assert port_label.process_label(7, name, opened) is None
+
+
+@pytest.mark.parametrize("platform,name,args,expected", [
+    ("win32", "pythonw.exe", ["C:/sample/job.py", "--token=x"], "job.py"),
+    ("darwin", "Python", ["-m", "src.server"], "-m src.server"),
+    ("linux", "python3.14", ["-c", "secret()"], "-c"),
+    ("linux", "llama-server", ["--port", "8088"], None),
+])
+def test_entry_point_names_what_an_interpreter_runs_and_nothing_else(platform, name, args, expected):
+    assert port_label.entry_point(name, args) == expected
