@@ -338,8 +338,6 @@ _DEMO_REQUESTS = (
 def seed_demo_activity() -> None:
     """Fill the request and error rings with invented records, so a walk of
     the synthetic instance sees populated lists without any live traffic."""
-    import time
-
     from src.hub_observability import OBS, RequestRecord
 
     now = time.time()
