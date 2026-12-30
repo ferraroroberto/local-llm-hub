@@ -183,7 +183,7 @@
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   background: var(--tile-bg);
   border: 1px solid var(--line);
   color: var(--tile-muted);

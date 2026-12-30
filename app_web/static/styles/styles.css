@@ -20,7 +20,7 @@
   --tile-bg: var(--card-off);   /* a tile / chip / chart well inside a card */
   --tile-muted: var(--muted);   /* secondary text on --tile-bg */
   --panel-bg: var(--card-off);  /* an inline editor panel under a card row */
-  --card-2: #f6f8fa;        /* the vendored row-menu's raised surface (canvas-subtle) */
+  --card-2: var(--card-off);        /* the vendored row-menu's raised surface (canvas-subtle) */
   --ink: #1f2328;            /* primary text */
   --muted: #656d76;         /* fg-muted (secondary text) */
   --line: #d1d9e0;          /* border (default hairline) */
@@ -39,7 +39,7 @@
      against `card` (WCAG 1.4.11); `--line` hairlines stay for card borders. */
   --control-border: #818b98;
   /* derived surface roles (mapped onto the neutral tokens above) */
-  --toggle-knob: #ffffff;       /* vendored switch: thumb */
+  --toggle-knob: var(--accent-fg);       /* vendored switch: thumb */
   --input-bg: var(--card-off);
   --code-bg: var(--card-off);  /* the Machines terminal mount */
   --code-line: transparent;    /* its hairline: only dark needs one */
@@ -48,17 +48,17 @@
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --accent-border-soft: color-mix(in srgb, var(--accent) 24%, transparent);
   --accent-border-strong: color-mix(in srgb, var(--accent) 28%, transparent);
-  --danger-soft: color-mix(in srgb, var(--danger) 12%, transparent);
-  --danger-strong: color-mix(in srgb, var(--danger) 18%, transparent);
-  --danger-border: color-mix(in srgb, var(--danger) 45%, transparent);
-  --success-border: color-mix(in srgb, var(--on) 45%, transparent);
-  --attention-border: color-mix(in srgb, var(--attention) 45%, transparent);
+  --danger-soft: color-mix(in srgb, var(--danger) 16%, transparent);
+  --danger-strong: var(--danger-soft);
+  --danger-border: color-mix(in srgb, var(--danger) 28%, transparent);
+  --success-border: color-mix(in srgb, var(--on) 28%, transparent);
+  --attention-border: color-mix(in srgb, var(--attention) 28%, transparent);
   /* --deficit is the vendored button.css tint recipe's own generic name for
      the "danger" role — alias it onto this app's danger
      tokens rather than duplicating the color-mix composites. */
   --deficit: var(--danger);
   --deficit-soft: var(--danger-soft);
-  --deficit-border-soft: color-mix(in srgb, var(--danger) 30%, transparent);
+  --deficit-border-soft: color-mix(in srgb, var(--danger) 28%, transparent);
   /* The vendored action-row's names for two roles this file already carries:
      `success` is --on (the avatar's alive badge, its only use), and the chip
      fill is neutral-soft (design.md `chip`). */
@@ -69,6 +69,7 @@
   --radius-md: 12px;        /* buttons / inputs */
   --radius: 16px;           /* rounded.lg — cards */
   --radius-pill: 9999px;
+  --radius-code: 6px;       /* rounded.code: inline code and key hints */
   --radius-nav: 30px;       /* the floating bottom-tab bar */
   /* spacing scale */
   --space-xs: 4px;
@@ -133,7 +134,7 @@
   --bg: #0d1117;            /* canvas (GitHub dark canvas) */
   --card: #161b22;          /* elevated card surface */
   --card-off: #010409;      /* canvas-subtle (true black inset, for off-card wells only) */
-  --card-2: #21262d;        /* the vendored row-menu's raised surface (border-muted) */
+  --card-2: var(--line-muted);        /* the vendored row-menu's raised surface (border-muted) */
   --tile-bg: var(--card-2); /* raised, not the black hole canvas-subtle is inside a card */
   --tile-muted: var(--ink); /* --muted is 4.08:1 on border-muted, under 4.5 */
   --panel-bg: var(--card);  /* a panel keeps the card fill so the control fills inside it stay raised */
@@ -161,7 +162,7 @@
   --tabbar-bg: rgba(42, 45, 52, 0.55);
   --tabbar-border: rgba(255, 255, 255, 0.14);
   --tabbar-pill: rgba(255, 255, 255, 0.14);
-  --tabbar-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.6);
+  --tabbar-shadow: 0 10px 30px -6px rgba(1, 4, 9, 0.6);
 }
 
 /* P3 wide-gamut twins — on a wide-gamut display the saturated tokens render
