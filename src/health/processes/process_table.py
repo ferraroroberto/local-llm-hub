@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 _MB = 1024 ** 2
 _FILETIME_EPOCH_S = 11_644_473_600  # seconds from 1601, where a FILETIME starts, to 1970
-_SAME_START_S = 0.01  # the kernel table and psutil round one start time differently
+SAME_START_S = 0.01  # the kernel table and psutil round one start time differently
 _PSUTIL_COUNTERS = ["pid", "ppid", "name", "create_time", "num_fds", "num_threads", "memory_info", "cpu_times"]
 _PSUTIL_COMMANDS = ["exe", "cmdline"]
 
@@ -94,7 +94,7 @@ def identify(pid: int, started_at: float) -> Tuple[Optional[str], Optional[List[
     if exe is None and args is None:
         return None, None
     try:
-        same = abs(psutil.Process(pid).create_time() - started_at) < _SAME_START_S
+        same = abs(psutil.Process(pid).create_time() - started_at) < SAME_START_S
     except (psutil.Error, OSError):
         same = False
     return (exe, args) if same else (None, None)

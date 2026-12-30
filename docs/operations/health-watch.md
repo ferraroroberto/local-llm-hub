@@ -2,7 +2,7 @@
 
 A machine that runs for weeks without a reboot fails slowly: one process leaks handles or memory for days until the whole box is short of a resource. The health watch is the hub's early warning for that. Every hub samples its own machine on a slow cadence, keeps a rolling history, and answers one question: **is anything leaking or under pressure, and is restarting one process enough, or does the machine need a reboot?**
 
-It is read-only. It never kills, restarts or closes a process and never reboots a machine on its own; the fix it names is advice, and the one action it leads to (Reboot in the Machines row menu) is the owner's tap behind a confirm.
+It is read-only. It never kills, restarts or closes a process and never reboots a machine on its own; the fix it names is advice, and the one action it leads to (Reboot in the Machines row menu) is the owner's tap behind a confirm. Stopping a flagged process or recovering WSL or Docker is a separate, guarded step: [machine-actions.md](machine-actions.md).
 
 ## Where it shows
 
@@ -218,7 +218,7 @@ These, and the two reads below, are open to the callers the admin API already ad
 
 ## Process flags: stuck, runaway, orphaned
 
-**`GET /admin/api/machines/flags`** names the processes that hurt a machine that stays up for weeks. It is detection only: nothing is stopped or signalled. Every limit is in the `flags` section of `config/health_watch.json`.
+**`GET /admin/api/machines/flags`** names the processes that hurt a machine that stays up for weeks. It is detection only: nothing is stopped or signalled here ([machine-actions.md](machine-actions.md) can stop one of them). Every limit is in the `flags` section of `config/health_watch.json`.
 
 | `kind` | `check` | Raised when | Not raised for |
 | --- | --- | --- | --- |

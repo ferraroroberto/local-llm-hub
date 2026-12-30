@@ -251,6 +251,15 @@ local-llm-hub/
 │   │   │   ├── win_context.py        #   which processes are services, and whose windows still respond
 │   │   │   ├── tailscale_keys.py     #   every tailnet node's key expiry from `tailscale status --json`, alerted once per key and state
 │   │   │   └── loop_watch.py         #   watchdog thread: logs the stack of whatever blocks the event loop
+│   │   ├── actions/              #   guarded machine actions (docs/operations/machine-actions.md)
+│   │   │   ├── protection.py         #     what may never be stopped, and why
+│   │   │   ├── process_stop.py       #     stop one flagged process
+│   │   │   ├── docker_wsl_actions.py #     recover WSL or Docker
+│   │   │   ├── runner.py             #     dry run, confirm, audit entry, action, re-read
+│   │   │   ├── plan.py               #     the shapes of a plan and an outcome
+│   │   │   ├── confirms.py           #     single-use, target-bound confirms
+│   │   │   ├── audit.py              #     SQLite audit log and the daily restart cap
+│   │   │   └── errors.py             #     the refusal every step raises
 │   │   └── core/
 │   │       ├── periodic.py           #   the shared tick-forever loop skeleton every watcher (and the usage digest) runs on
 │   │       ├── sample_store.py       #   shared JSON-row sample history in SQLite (resource + port stores build on it)
@@ -399,6 +408,7 @@ local-llm-hub/
     │   ├── limitations.md                    # intentional limits of the hub
     │   ├── diagnostics.md                    # on-demand machine diagnostics
     │   ├── health-watch.md                   # resident leak/pressure watch + restart-or-reboot verdict
+    │   ├── machine-actions.md                # stop a flagged process, recover WSL or Docker: protection list, access, audit
     │   ├── lane-load.md                      # what each lane and gate stage uses of the machine over time
     │   ├── machines.md                       # fleet machine inventory + Tailscale identities
     │   ├── telemetry-langfuse.md             # Langfuse OTel stack setup

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from .attribution import UNATTRIBUTED, attribute, fleet_folder
 
@@ -54,6 +54,15 @@ class _Own:
     readable: bool  # its command line was read, or its app is known without it
 
 
+class Lineage(NamedTuple):
+    """One process's chain up to, but not including, an operating-system process."""
+
+    pids: List[int]
+    end: str  # ``top`` (read all the way up), ``gone`` (a parent has exited) or ``unknown``
+    readable: bool  # every process on the chain says what it is
+    session: Optional[int]  # the outermost agent session on it
+
+
 def _text(row: Dict[str, Any]) -> str:
     return " ".join(part for part in (row.get("exe"), row.get("cmdline")) if part)
 
@@ -76,6 +85,11 @@ def _own(row: Dict[str, Any]) -> _Own:
 def is_os_process(name: str) -> bool:
     """Whether ``name`` is an operating-system process, whose parent is often gone by design."""
     return str(name).lower() in _OS_ROOTS
+
+
+def is_session(row: Dict[str, Any]) -> bool:
+    """Whether ``row`` is itself an agent session's process."""
+    return _own(row).session
 
 
 def split_worktree(folder: str) -> Tuple[str, Optional[int]]:
@@ -108,22 +122,34 @@ def _parent(row: Dict[str, Any], by_pid: Dict[int, Dict[str, Any]]) -> Tuple[str
 
 
 def _chain(row: Dict[str, Any], by_pid: Dict[int, Dict[str, Any]],
-           own: Dict[int, _Own]) -> Tuple[List[int], bool]:
+           own: Dict[int, _Own]) -> Tuple[List[int], str]:
     """The pids from ``row`` up to, but not including, an operating-system process,
-    and whether the chain got that far."""
+    and how the chain ended (:class:`Lineage`)."""
     pids = [row["pid"]]
     while True:
         if own[row["pid"]].os_root:
-            return pids, True
+            return pids, "top"
         state, parent = _parent(row, by_pid)
         if parent is None:
-            return pids, state == "none"
+            return pids, "top" if state == "none" else state
         if parent["pid"] in pids:
-            return pids, False
+            return pids, "unknown"
         if own[parent["pid"]].os_root:
-            return pids, True
+            return pids, "top"
         pids.append(parent["pid"])
         row = parent
+
+
+def lineages(rows: Sequence[Dict[str, Any]]) -> Dict[int, Lineage]:
+    """``{pid: Lineage}`` for the rows :func:`resolve` takes."""
+    by_pid = {row["pid"]: row for row in rows}
+    own = {pid: _own(row) for pid, row in by_pid.items()}
+    out = {}
+    for pid, row in by_pid.items():
+        pids, end = _chain(row, by_pid, own)
+        sessions = [p for p in pids if own[p].session]
+        out[pid] = Lineage(pids, end, all(own[p].readable for p in pids), sessions[-1] if sessions else None)
+    return out
 
 
 def resolve(rows: Sequence[Dict[str, Any]], cwd_of: CwdOf) -> Dict[int, Dict[str, Any]]:
@@ -138,7 +164,7 @@ def resolve(rows: Sequence[Dict[str, Any]], cwd_of: CwdOf) -> Dict[int, Dict[str
     session_folder: Dict[int, Optional[str]] = {}
     out: Dict[int, Dict[str, Any]] = {}
     for pid, row in by_pid.items():
-        pids, complete = _chain(row, by_pid, own)
+        pids, end = _chain(row, by_pid, own)
         sessions = [p for p in pids if own[p].session]
         session = sessions[-1] if sessions else None
         # Above the session sits whatever launched it, which is not what the lane works on.
@@ -152,7 +178,7 @@ def resolve(rows: Sequence[Dict[str, Any]], cwd_of: CwdOf) -> Dict[int, Dict[str
         if session is not None or folder:
             owner_class = FLEET
             evidence = "own path" if own[pid].folder else "agent session" if session is not None else "parent chain"
-        elif complete and all(own[p].readable for p in pids):
+        elif end == "top" and all(own[p].readable for p in pids):
             owner_class, evidence = NON_FLEET, "parent chain"
         else:
             owner_class, evidence = UNKNOWN, None

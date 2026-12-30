@@ -53,17 +53,18 @@ class Reply(NamedTuple):
 Run = Callable[[List[str]], Reply]
 
 
-def _run(argv: List[str]) -> Reply:
+def run_command(argv: List[str], timeout_s: float = _TIMEOUT_S) -> Reply:
+    """Run one Docker or WSL command, without a window and with a time limit. Blocking."""
     label = " ".join(argv[:2])
     exe = shutil.which(argv[0])
     if exe is None:
         return Reply(problem=f"{argv[0]} is not on PATH", missing=True)
     try:
         done = subprocess.run([exe, *argv[1:]], stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                              encoding="utf-8", errors="replace", timeout=_TIMEOUT_S,
+                              encoding="utf-8", errors="replace", timeout=timeout_s,
                               env={**os.environ, "WSL_UTF8": "1"}, creationflags=NO_WINDOW)
     except subprocess.TimeoutExpired:
-        return Reply(problem=f"{label} did not answer in {_TIMEOUT_S} s")
+        return Reply(problem=f"{label} did not answer in {timeout_s:g} s")
     except OSError as exc:
         return Reply(problem=f"{label} did not start: {type(exc).__name__}")
     if done.returncode != 0:
@@ -137,7 +138,7 @@ def read_wsl(run: Run, vm_memory_mb: Callable[[], Optional[float]]) -> Dict[str,
     return {"state": state, "reason": reason, "distros": distros, "vm": vm}
 
 
-def _rows(reply: Reply) -> Optional[List[Dict[str, Any]]]:
+def json_rows(reply: Reply) -> Optional[List[Dict[str, Any]]]:
     """One JSON object per line, ``None`` when there is no answer or a line is not one."""
     if reply.problem is not None:
         return None
@@ -199,7 +200,7 @@ def read_docker(run: Run, wsl: Dict[str, Any]) -> Dict[str, Any]:
         listed = pool.submit(run, ["docker", "ps", "--all", "--format", "{{json .}}"])
         measured = pool.submit(run, ["docker", "stats", "--no-stream", "--format", "{{json .}}"])
         ps, stats = listed.result(), measured.result()
-    rows, usage = _rows(ps), _rows(stats)
+    rows, usage = json_rows(ps), json_rows(stats)
     unreadable = "answered in a form that could not be read"
     if rows is None:
         return _docker(UNKNOWN, ps.problem or f"docker ps {unreadable}")
@@ -207,7 +208,7 @@ def read_docker(run: Run, wsl: Dict[str, Any]) -> Dict[str, Any]:
     return _docker(RUNNING, reason, [_container(row, {str(r.get("ID")): r for r in usage or []}) for row in rows])
 
 
-def read(run: Run = _run, vm_memory_mb: Callable[[], Optional[float]] = _vm_memory_mb) -> Dict[str, Any]:
+def read(run: Run = run_command, vm_memory_mb: Callable[[], Optional[float]] = _vm_memory_mb) -> Dict[str, Any]:
     """Both readings, once. Blocking: run it in a worker thread."""
     started = time.perf_counter()
     if sys.platform == "win32":
