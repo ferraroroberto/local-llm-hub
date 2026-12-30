@@ -159,6 +159,9 @@ async def wire_observatory_loop() -> None:
     # and arm the scheduled snapshot if it's enabled. No task is created when
     # it's off — the feature costs nothing until asked for.
     _BACKGROUND_TASKS.append(loop.create_task(_init_diagnostics(time.time())))
+    # Lane sampler: what each lane and gate stage uses, every 5 s, from one
+    # process-table read (docs/operations/lane-load.md).
+    _BACKGROUND_TASKS.append(loop.create_task(_lane_sampler_loop()))
     # Machine health watch: one cheap sample every 10 min (handles, commit,
     # pools, ports) so a slow leak is flagged before it forces a reboot.
     _BACKGROUND_TASKS.append(loop.create_task(_health_watch_loop()))
@@ -258,6 +261,18 @@ async def _init_diagnostics(boot_ts: float) -> None:
             )
     except Exception as exc:  # noqa: BLE001
         logger.warning("diagnostics init failed: %s", exc)
+
+
+async def _lane_sampler_loop() -> None:
+    """Run the lane sampler; a failure to start it must never keep the hub down."""
+    try:
+        from src.diagnostics.lanes import sampler as lane_sampler
+
+        await lane_sampler.run_loop()
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("lane sampler stopped: %s", exc)
 
 
 async def _health_watch_loop() -> None:

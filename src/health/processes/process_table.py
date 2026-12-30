@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 
 _MB = 1024 ** 2
 _FILETIME_EPOCH_S = 11_644_473_600  # seconds from 1601, where a FILETIME starts, to 1970
+_SAME_START_S = 0.01  # the kernel table and psutil round one start time differently
 _PSUTIL_COUNTERS = ["pid", "ppid", "name", "create_time", "num_fds", "num_threads", "memory_info", "cpu_times"]
 _PSUTIL_COMMANDS = ["exe", "cmdline"]
 
@@ -30,6 +31,7 @@ def _windows_counters() -> List[Dict[str, Any]]:
         "started_at": int(r["create_time"]) / 1e7 - _FILETIME_EPOCH_S if r["create_time"] else 0.0,
         "memory_mb": round(int(r["private_bytes"]) / _MB, 1),
         "handles": r["handles"], "threads": r["threads"], "cpu_time_s": r["cpu_time_s"],
+        "read_bytes": r["read_bytes"], "write_bytes": r["write_bytes"],
     } for r in win_probe.process_table()]
 
 
@@ -58,6 +60,7 @@ def _posix_rows(commands: bool) -> List[Dict[str, Any]]:
             "memory_mb": round(mem.rss / _MB, 1) if mem else None,
             "handles": info["num_fds"], "threads": info["num_threads"],
             "cpu_time_s": cpu.user + cpu.system if cpu else None,
+            "read_bytes": None, "write_bytes": None,
             "exe": info.get("exe") or None, "args": info.get("cmdline") or None,
         })
     return out
@@ -82,6 +85,19 @@ def read_rows(commands: bool = True) -> List[Dict[str, Any]]:
         same = (row["pid"], row["started_at"]) in still
         row["exe"], row["args"] = (exe, args) if same else (None, None)
     return rows
+
+
+def identify(pid: int, started_at: float) -> Tuple[Optional[str], Optional[List[str]]]:
+    """``(exe, args)`` of the process that started at ``started_at``, each ``None`` when unreadable
+    or when the pid has passed to another process."""
+    exe, args = _path_and_command(pid)
+    if exe is None and args is None:
+        return None, None
+    try:
+        same = abs(psutil.Process(pid).create_time() - started_at) < _SAME_START_S
+    except (psutil.Error, OSError):
+        same = False
+    return (exe, args) if same else (None, None)
 
 
 def cwd_of(pid: int) -> Optional[str]:

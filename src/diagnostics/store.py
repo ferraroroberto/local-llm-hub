@@ -45,7 +45,7 @@ DEFAULT_DB_PATH = runtime_db_path(
     "local-llm-hub", "diagnostics.db", env_var="LLM_HUB_DIAGNOSTICS_DB_PATH"
 )
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 # Overridable for tests (same mutable-module-global pattern as
 # startup_profile.DEFAULT_PROFILE_PATH).
@@ -146,6 +146,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         # The storage-bloat section (drives, big folders, Docker); '{}' marks a
         # run that never collected one, so readers can say "not collected".
         _add_column(conn, "runs", "storage_json")
+    if current < 4:
+        conn.executescript(_SCHEMA_V4)   # CREATE TABLE IF NOT EXISTS — idempotent
     # security-exempt: PRAGMA takes no bound parameters; SCHEMA_VERSION is a module int constant
     conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
     logger.info("🗃️ diagnostics schema migrated %d → %d", current, SCHEMA_VERSION)
@@ -251,6 +253,54 @@ CREATE TABLE IF NOT EXISTS verdicts (
     computed_at   REAL NOT NULL,
     level         TEXT NOT NULL,
     findings_json TEXT NOT NULL DEFAULT '[]'
+);
+"""
+
+# The lane history (lanes/history.py). Keyed by group first, so one lane's
+# timeline is one contiguous range.
+_SCHEMA_V4 = """
+CREATE TABLE IF NOT EXISTS lane_groups (
+    id     INTEGER PRIMARY KEY,
+    kind   TEXT NOT NULL,
+    key    TEXT NOT NULL,
+    repo   TEXT,
+    issue  INTEGER,
+    stage  TEXT NOT NULL DEFAULT '',
+    UNIQUE (kind, key, stage)
+);
+
+CREATE TABLE IF NOT EXISTS lane_samples (
+    group_id    INTEGER NOT NULL REFERENCES lane_groups(id),
+    ts          REAL NOT NULL,
+    seconds     REAL NOT NULL,
+    cpu_s       REAL NOT NULL,
+    memory_mb   REAL NOT NULL,
+    read_bytes  INTEGER NOT NULL,
+    write_bytes INTEGER NOT NULL,
+    processes   INTEGER NOT NULL,
+    PRIMARY KEY (group_id, ts)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS lane_minutes (
+    group_id       INTEGER NOT NULL REFERENCES lane_groups(id),
+    ts             INTEGER NOT NULL,
+    samples        INTEGER NOT NULL,
+    seconds        REAL NOT NULL,
+    cpu_s          REAL NOT NULL,
+    cores_peak     REAL NOT NULL,
+    memory_mb_sum  REAL NOT NULL,
+    memory_mb_peak REAL NOT NULL,
+    read_bytes     INTEGER NOT NULL,
+    write_bytes    INTEGER NOT NULL,
+    processes_peak INTEGER NOT NULL,
+    PRIMARY KEY (group_id, ts)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS lane_machine_minutes (
+    ts      INTEGER PRIMARY KEY,
+    seconds REAL NOT NULL,
+    cores   INTEGER NOT NULL,
+    busy_s  REAL NOT NULL
 );
 """
 

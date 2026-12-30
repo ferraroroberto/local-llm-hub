@@ -44,6 +44,8 @@ _OFF_PID = 80
 _OFF_PARENT_PID = 88
 _OFF_HANDLES = 96
 _OFF_PRIVATE = 200
+_OFF_READ_BYTES = 232
+_OFF_WRITE_BYTES = 240
 
 
 class _PerformanceInformation(ctypes.Structure):
@@ -71,7 +73,8 @@ def available() -> bool:
 
 
 def process_table() -> List[Dict[str, object]]:
-    """Every process as ``{pid, ppid, name, create_time, cpu_time_s, threads, handles, private_bytes}``.
+    """Every process as ``{pid, ppid, name, create_time, cpu_time_s, threads, handles, private_bytes,
+    read_bytes, write_bytes}``.
 
     ``create_time`` is the raw FILETIME, enough to tell a restarted process
     from the one that held its PID before."""
@@ -107,6 +110,8 @@ def process_table() -> List[Dict[str, object]]:
             "threads": int(threads),
             "handles": struct.unpack_from("<I", raw, off + _OFF_HANDLES)[0],
             "private_bytes": struct.unpack_from("<Q", raw, off + _OFF_PRIVATE)[0],
+            "read_bytes": struct.unpack_from("<Q", raw, off + _OFF_READ_BYTES)[0],
+            "write_bytes": struct.unpack_from("<Q", raw, off + _OFF_WRITE_BYTES)[0],
         })
         if not next_off:
             return rows

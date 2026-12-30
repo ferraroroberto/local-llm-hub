@@ -37,6 +37,7 @@ NON_SPA_CALLERS = {
     "/api/fleet-maintenance/{host_id}": "fleet-maintenance CLI and peer hubs (docs/operations/fleet-maintenance.md)",
     "/api/fleet-placement/reconcile": "operator/CLI-triggered reconcile (docs/operations/multi-host.md)",
     "/api/diagnostics/ingest": "external diagnostics reporters (docs/operations/diagnostics.md)",
+    "/api/diagnostics/lanes/history": "operators and agents reading one lane's timeline (docs/operations/lane-load.md)",
     "/api/aliases": "journal skill and voice transcriber reading the shared alias file (docs/audio/whisper-asr.md)",
 }
 

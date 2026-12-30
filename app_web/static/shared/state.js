@@ -421,6 +421,9 @@ export const els = {
   diagDialog: document.getElementById('diagDialog'),
   diagCloseBtn: document.getElementById('diagCloseBtn'),
   diagBody: document.getElementById('diagBody'),
+  laneNow: document.getElementById('laneNow'),
+  laneTotals: document.getElementById('laneTotals'),
+  laneWindow: document.getElementById('laneWindow'),
 
   // Misc
   buildReadout: document.getElementById('buildReadout'),

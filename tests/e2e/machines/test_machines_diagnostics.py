@@ -149,6 +149,41 @@ def _a_poll_tick_keeps_unsaved_form_choices(page, admin_url):
     assert choices() == expected
 
 
+def _lane_row(**over):
+    return {"kind": "lane", "key": "sample-app#77", "repo": "sample-app", "issue": 77, "cpu_percent": 25.0,
+            "cores_used": 4.0, "cores": 16, "memory_mb": 2048, "read_mb_s": 1.0, "write_mb_s": 0.5, "processes": 9,
+            "peak_cpu_percent": 60.0, "peak_memory_mb": 4096, "read_mb": 10, "write_mb": 5, "active_s": 600, **over}
+
+
+def _the_lane_tables_show_each_lane_its_stage_and_the_cores_behind_the_percent(page, admin_url):
+    reading = {"cpu_percent": 50.0, "cores_used": 8.0, "cores": 16}
+    body = {"state": "ok", "reason": None, "cores": 16, "measured_s": 3600, "machine": reading, "unseen": reading,
+            "lanes": [_lane_row(stages=[_lane_row(stage="unit tests", cpu_percent=20.0)])],
+            "others": [_lane_row(kind="unknown", key="unknown", repo=None, issue=None)]}
+    asked = []
+
+    def handler(route):
+        asked.append(route.request.url)
+        route.fulfill(json=body)
+
+    now = {**body, "lanes": [{k: v for k, v in lane.items() if not k.startswith("peak_")} for lane in body["lanes"]]}
+    page.route("**/admin/api/diagnostics/lanes", lambda route: route.fulfill(json=now))
+    page.route("**/admin/api/diagnostics/lanes/totals**", handler)
+    _open_machines(page, admin_url)
+    _open_dialog(page)
+    for table, cores in (("#laneNow", "4 of 16 cores"), ("#laneTotals", "4 of 16 cores, peak 60.0%")):
+        page.wait_for_selector(f"{table} .diag-table", timeout=15000)
+        heads = page.locator(f"{table} tbody th").all_inner_texts()
+        assert heads == ["sample-app #77", "Gate: unit tests", "Unknown owner"]
+        assert page.locator(f"{table} tbody td").first.get_attribute("title") == cores
+        assert page.locator(f"{table} .diag-table-wrap").evaluate("el => el.scrollWidth <= el.clientWidth"), (
+            f"{table} hides a column past the edge of a phone")
+    page.click("#laneWindow [data-value='720']")
+    page.wait_for_selector("#laneTotals .diag-table", timeout=15000)
+    assert any(url.endswith("hours=720") for url in asked)
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
 def test_machines_diagnostics_dialog(browser, admin_url):
     with fresh_page(browser, viewport=PHONE, has_touch=True) as page:
         _the_entry_is_one_row_for_this_machine(page, admin_url)
@@ -156,3 +191,5 @@ def test_machines_diagnostics_dialog(browser, admin_url):
         _the_dialog_has_a_body_the_vendored_scroller_owns(page, lambda name: surface(page, name))
     with fresh_page(browser, viewport=PHONE, has_touch=True) as page:
         _a_poll_tick_keeps_unsaved_form_choices(page, admin_url)
+    with fresh_page(browser, viewport=PHONE, has_touch=True) as page:
+        _the_lane_tables_show_each_lane_its_stage_and_the_cores_behind_the_percent(page, admin_url)

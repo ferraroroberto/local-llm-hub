@@ -13,7 +13,10 @@ diagnostics modal.
   * ``GET  /admin/api/diagnostics/runs/{id}/export``  — raw JSON for mining
   * ``POST /admin/api/diagnostics/runs/{id}/baseline`` — mark as baseline
   * ``DELETE /admin/api/diagnostics/runs/{id}``  — drop a run and its rows
-  * ``PUT  /admin/api/diagnostics/settings``     — retention + scheduled snapshot
+  * ``PUT  /admin/api/diagnostics/settings``     — retention, scheduled snapshot, lane sampling
+  * ``GET  /admin/api/diagnostics/lanes``        — what each lane uses right now, from memory
+  * ``GET  /admin/api/diagnostics/lanes/totals`` — per lane, gate stage and app over a window
+  * ``GET  /admin/api/diagnostics/lanes/history`` — one lane's timeline
 
 Reads ride the loopback-bypass middleware like the other admin reads. Start /
 stop / delete change real state, so they ride the normal auth — the same
@@ -22,6 +25,7 @@ stance ``machines.py`` takes for its power actions.
 
 from __future__ import annotations
 
+import functools
 import logging
 from typing import Any, Dict
 
@@ -32,6 +36,8 @@ from app_web.routers._helpers import maybe_json
 from src.concurrency.pools import ACTION, HEAVY_READ, run_on
 from src.diagnostics import ingest, report, rules, sampler, store
 from src.diagnostics import settings as diag_settings
+from src.diagnostics.lanes import history as lane_history
+from src.diagnostics.lanes.sampler import SAMPLER as LANE_SAMPLER
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -240,3 +246,32 @@ async def diagnostics_save_settings(request: Request) -> Dict[str, Any]:
     else:
         await sampler.stop_scheduled_snapshots()
     return {"ok": True, "settings": _settings_payload()}
+
+
+@router.get("/api/diagnostics/lanes")
+async def diagnostics_lanes() -> Dict[str, Any]:
+    """The last sample: every lane, then every app and what has no known owner.
+    In memory only, so it is cheap to poll."""
+    return LANE_SAMPLER.current()
+
+
+def _window(hours: float) -> float:
+    longest = diag_settings.load_settings().lane_history_days * 24.0
+    if not 0 < hours <= longest:
+        raise HTTPException(status_code=400, detail=f"hours must be above 0 and at most {longest:g}")
+    return hours
+
+
+@router.get("/api/diagnostics/lanes/totals")
+async def diagnostics_lane_totals(hours: float = 24.0) -> Dict[str, Any]:
+    return await run_on(HEAVY_READ, lane_history.totals, _window(hours))
+
+
+@router.get("/api/diagnostics/lanes/history")
+async def diagnostics_lane_history(key: str, hours: float = 24.0, stage: str = "", raw: bool = False) -> Dict[str, Any]:
+    """One lane's (or app's) timeline by its ``key``: a point per minute, or per sample with ``raw``."""
+    window = _window(hours)
+    if raw and window > lane_history.MAX_RAW_HOURS:
+        raise HTTPException(status_code=400, detail=f"raw samples are served for at most {lane_history.MAX_RAW_HOURS:g} hours")
+    points = await run_on(HEAVY_READ, functools.partial(lane_history.series, stage=stage, raw=raw), key, window)
+    return {"key": key, "stage": stage, "hours": window, "resolution": "sample" if raw else "minute", "points": points}

@@ -199,7 +199,7 @@ local-llm-hub/
 │   ├── services.py           # host-side service helpers: Docker engine + Langfuse stack
 │   ├── fsio/                 # guarded file writers
 │   │   └── runtime_files.py      #   mkdir/open/copy/move/log handler/SQLite opener that raise on a path under a code folder; the one place a caller-named runtime path is written
-│   ├── diagnostics/          # on-demand machine diagnostics — no resident process
+│   ├── diagnostics/          # on-demand machine diagnostics, plus the resident lane sampler
 │   │   ├── sampler.py            #   in-hub asyncio capture loop + opt-in scheduled snapshot
 │   │   ├── store.py              #   SQLite store (data/diagnostics.db), migrations, retention
 │   │   ├── run_state.py          #   a run's declared status lifecycle and its legal transitions (docs/operations/diagnostics-run-state.md)
@@ -211,7 +211,12 @@ local-llm-hub/
 │   │   ├── storage.py            #   storage section: drives, bounded folder sizes, known growers, Docker state
 │   │   ├── storage_report.py     #   markdown rendering of the storage section
 │   │   ├── ingest.py             #   ingest a portable foreign capture as a run
-│   │   └── settings.py           #   retention + scheduled-snapshot settings
+│   │   ├── lanes/                #   what each lane uses of the machine over time (docs/operations/lane-load.md)
+│   │   │   ├── sampler.py            #     the 5 s tick: process-table deltas summed per lane, app and gate stage
+│   │   │   ├── book.py               #     each process's owner and parent chain, resolved once at first sight
+│   │   │   ├── markers.py            #     reads the fleet's active-issue and running-gate marker files
+│   │   │   └── history.py            #     samples, one-minute sums, totals and one lane's timeline in the diagnostics database
+│   │   └── settings.py           #   retention, scheduled-snapshot and lane-sampling settings
 │   ├── health/               # machine health watch — slow resident sampler, leak/pressure verdict
 │   │   ├── sampler.py            #   one sample: system counters + top processes per metric
 │   │   ├── classifier.py         #   pure ok/watch/act/unknown verdict + suggested fix
@@ -394,6 +399,7 @@ local-llm-hub/
     │   ├── limitations.md                    # intentional limits of the hub
     │   ├── diagnostics.md                    # on-demand machine diagnostics
     │   ├── health-watch.md                   # resident leak/pressure watch + restart-or-reboot verdict
+    │   ├── lane-load.md                      # what each lane and gate stage uses of the machine over time
     │   ├── machines.md                       # fleet machine inventory + Tailscale identities
     │   ├── telemetry-langfuse.md             # Langfuse OTel stack setup
     │   └── fleet-maintenance.md              # reconcile drain markers
