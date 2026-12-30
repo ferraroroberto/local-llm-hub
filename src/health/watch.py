@@ -19,6 +19,7 @@ from src.health import classifier, sampler, settings
 from src.health.core import periodic
 from src.health.ports import port_label, port_watch
 from src.health.probes import docker_disk
+from src.health.processes import process_history
 from src.health.resources import resource_watch
 
 logger = logging.getLogger(__name__)
@@ -144,6 +145,7 @@ WATCH = HealthWatch()
 def sample_once(cfg: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Take one sample and record it. Blocking: run it in a thread."""
     cfg = cfg or settings.load()
+    process_history.HISTORY.record(cfg)
     sample = sampler.take_sample(top_n=int(cfg["top_n"]), ignore=list(cfg["ignore_processes"]))
     return WATCH.record(sample, cfg)
 

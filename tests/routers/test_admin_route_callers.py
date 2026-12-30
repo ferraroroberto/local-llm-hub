@@ -30,6 +30,8 @@ NON_SPA_CALLERS = {
     "/api/machines/health": "app-launcher's machine-health display (docs/operations/health-watch.md)",
     "/api/machines/resources": "fleet health check's RAM, disk and stall read (docs/operations/health-watch.md)",
     "/api/machines/processes": "operators reading what runs and who owns it (docs/operations/health-watch.md)",
+    "/api/machines/flags": "operators reading which processes look stuck, runaway or orphaned (docs/operations/health-watch.md)",
+    "/api/machines/docker-wsl": "operators reading Docker's and WSL's health (docs/operations/health-watch.md)",
     "/api/machines/report": "operators reading the machine's resources in one answer (docs/operations/health-watch.md)",
     "/api/fleet-maintenance": "fleet-maintenance CLI and peer hubs (docs/operations/fleet-maintenance.md)",
     "/api/fleet-maintenance/{host_id}": "fleet-maintenance CLI and peer hubs (docs/operations/fleet-maintenance.md)",

@@ -1,4 +1,4 @@
-"""``/api/machines/processes`` and ``/api/machines/report``: shape and access."""
+"""The on-demand ``/api/machines`` reads (processes, report, flags, docker-wsl): shape and access."""
 
 from __future__ import annotations
 
@@ -7,18 +7,25 @@ from fastapi.testclient import TestClient
 
 from app_web import server as admin_server
 from src.concurrency.hot_snapshot import HotSnapshot
-from src.health.processes import process_list
+from src.health.probes import docker_wsl
+from src.health.processes import process_flags, process_list
 from src.webapp_config import WebappConfig
 
-PATHS = ("/api/machines/processes", "/api/machines/report")
+PATHS = ("/api/machines/processes", "/api/machines/report", "/api/machines/flags", "/api/machines/docker-wsl")
 
 
 @pytest.fixture
 def app(monkeypatch):
     async def build():
-        return {"state": "ok", "processes": []}
+        return {"state": "ok", "reason": None, "sampled_at": 1.0, "processes": []}
+
+    async def build_docker_wsl():
+        return {"docker": {"state": "stopped"}, "wsl": {"state": "stopped"}}  # state-literal-exempt: a canned endpoint body, no lifecycle
 
     monkeypatch.setattr(process_list, "SNAPSHOT", HotSnapshot("fake", build, refresh_after_s=5.0, max_age_s=30.0))
+    monkeypatch.setattr(docker_wsl, "SNAPSHOT",
+                        HotSnapshot("fake", build_docker_wsl, refresh_after_s=5.0, max_age_s=30.0))
+    monkeypatch.setattr(process_flags, "read_context", lambda: process_flags.Context(windows=False))
     app = admin_server.create_app()
     app.state.webapp_config = WebappConfig(auth_token="secret123")
     return app
@@ -34,8 +41,11 @@ def test_a_remote_call_needs_the_token(app, path):
     assert proxied.status_code == 401
 
 
-def test_a_local_call_gets_both_answers_with_the_machine_id(app):
+def test_a_local_call_gets_every_answer_with_the_machine_id(app):
     local = TestClient(app)
-    processes, report = (local.get(path).json() for path in PATHS)
+    processes, report, flags, docker_wsl_body = (local.get(path).json() for path in PATHS)
     assert processes["host_id"] and processes["age_s"] >= 0
+    assert flags["host_id"] == docker_wsl_body["host_id"] == processes["host_id"]
+    assert flags["flagged"] == [] and flags["checks"]["orphaned"]["state"] == "unsupported"
+    assert docker_wsl_body["docker"]["state"] == "stopped" and docker_wsl_body["age_s"] >= 0
     assert report["host_id"] == processes["host_id"] and report["ram"]["state"] in ("ok", "unknown")

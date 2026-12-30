@@ -73,6 +73,11 @@ def _own(row: Dict[str, Any]) -> _Own:
     )
 
 
+def is_os_process(name: str) -> bool:
+    """Whether ``name`` is an operating-system process, whose parent is often gone by design."""
+    return str(name).lower() in _OS_ROOTS
+
+
 def split_worktree(folder: str) -> Tuple[str, Optional[int]]:
     """``(repo, issue)`` of a checkout folder; ``issue`` only for a ``<repo>-wt-<N>`` worktree."""
     match = _WORKTREE.match(folder)

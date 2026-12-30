@@ -195,7 +195,7 @@ The `ports` section of `config/health_watch.json`, re-read every tick. Every thr
 
 ## Process list and resource report
 
-Two read-only endpoints show what runs on the machine and what it uses. Neither has a loop of its own.
+Read-only endpoints show what runs on the machine and what it uses. None has a loop of its own.
 
 **`GET /admin/api/machines/processes`** reads every process when asked, at most once every five seconds however many readers poll. An answer older than five seconds is served once more while a fresh one is built, and never past 30 seconds (`age_s` says how old it is). A first read takes about 1.5 s, of which 1 s is the window CPU is measured over. Per process:
 
@@ -214,7 +214,38 @@ The totals per class and per unread field are in `owners` and `unread`. When the
 
 **`GET /admin/api/machines/report`** answers from memory with RAM, CPU, commit, kernel pools, free space per drive and the top offenders. Each section has its own `state`; one that was not read, or whose sample is stale, is `unknown` and carries no value.
 
-Both are open to the callers the admin API already admits: this machine, an allowlisted address, or the token.
+These, and the two reads below, are open to the callers the admin API already admits: this machine, an allowlisted address, or the token.
+
+## Process flags: stuck, runaway, orphaned
+
+**`GET /admin/api/machines/flags`** names the processes that hurt a machine that stays up for weeks. It is detection only: nothing is stopped or signalled. Every limit is in the `flags` section of `config/health_watch.json`.
+
+| `kind` | `check` | Raised when | Not raised for |
+| --- | --- | --- | --- |
+| `stuck` | `not_responding` | Windows has called its window hung at every reading for 10 minutes, and still does | A window that hung once, or that answers again; a suspended Store app |
+| `stuck` | `no_progress` | It used at most 0.1 s of CPU in 60 minutes while holding 500 MB or 5,000 handles, and has nothing to wait for | An idle but healthy process: one with a listening port, a window, a running child, a service, or an operating-system process |
+| `runaway` | `runaway_cpu` | It used at least 90 % of one core between every two readings for 60 minutes | Work that pauses once in the hour |
+| `runaway` | `runaway_memory` | Its memory grows steadily past the leak rule's own `process.memory_mb` watch limits, checked on every process, not only the largest | One step up, such as a model load |
+| `orphaned` | `orphaned` | The process that started it is gone, and it is older than 30 minutes | A Windows service, an operating-system process, an app with a window that answers |
+
+Each entry in `flagged` has the process (`pid`, `started_at`, `name`, `entry`, `memory_mb`, `owner`) and its `flags`, each with a `reason` and the `readings` behind it. `report_only` is true for a fleet process: it is shown, and closing it is the app's own business. A tray that its launcher left running is orphaned by this definition, so every fleet tray appears that way.
+
+A worker that waits on a pipe holding more than 500 MB looks the same as a stuck one, so `no_progress` is a reason to look, not proof.
+
+`checks` says for each check whether it was made: `ok`, `unknown` with the `reason` (the history is too short or stale, or the services, windows or ports could not be read) or `unsupported` (off Windows only the two runaway checks answer). `not_judged` counts the processes a check passed over because their reading was refused. An empty `flagged` list is good news only for the checks that are `ok`, and the whole answer is `unknown` while any check is.
+
+The history behind the windows is one more read of the process table on the health watch's own tick (about 15 ms), kept in memory for six hours. A hub restart starts it again, so `no_progress` and `runaway_cpu` are `unknown` for the first hour. The flags never change the machine's `verdict`: leftovers are common and would hold it at `watch`, hiding the next real problem.
+
+## Docker and WSL
+
+**`GET /admin/api/machines/docker-wsl`** reads both when asked, at most once every 15 seconds, and never serves an answer older than a minute.
+
+- `docker`: the engine's `state`, and per container its `state`, `health` (when the image declares a check) and `resources` (CPU as a percent of one core, memory and its limit).
+- `wsl`: the overall `state`, each distribution's `state`, `version` and whether it is the default, and `vm`, the memory of the WSL virtual machine as the host sees it.
+
+States are `running`, `stopped`, `not_installed`, `unsupported` (off Windows) and `unknown`. A read that fails or gets no answer in 10 seconds is `unknown` with its `reason`, never `stopped`. Container resources that could not be read are `unknown` on their own, and the containers keep their state.
+
+**Reading never starts either one.** `wsl.exe -l -v` only lists. Docker's command line is used only while WSL reports the `docker-desktop` distribution running; when it is stopped the answer is `stopped` without asking Docker, and when that cannot be read the answer is `unknown`.
 
 ## Resource watch: RAM, CPU, free space and disk latency
 
@@ -311,6 +342,10 @@ The block never changes the machine's own `verdict`: another machine's key is no
 | `src/diagnostics/ownership.py` | Who owns a process: its path, then its parent chain (pure) |
 | `src/health/processes/process_table.py` | One reading of every process with parent, CPU time, path and command line |
 | `src/health/processes/process_list.py` | The process list endpoint's answer |
+| `src/health/processes/process_history.py` | Every process's CPU time, memory and window state over the last six hours, in memory |
+| `src/health/processes/process_flags.py` | The stuck, runaway and orphaned rules (pure) and the flags endpoint's answer |
+| `src/health/probes/win_context.py` | Which processes are Windows services, and whose windows still respond |
+| `src/health/probes/docker_wsl.py` | Docker's and WSL's health, read without starting either |
 | `src/health/processes/machine_report.py` | The resource report endpoint's answer (pure) |
 | `src/health/resources/resource_probe.py` | One resource sample: RAM, CPU, free space per drive, latency from counter deltas |
 | `src/health/resources/resource_rules.py` | Sustained-breach conditions (RAM, CPU, free space, latency, disk load), stall episodes, the weekly summary (pure) |
