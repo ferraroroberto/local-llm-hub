@@ -247,6 +247,16 @@ States are `running`, `stopped`, `not_installed`, `unsupported` (off Windows) an
 
 **Reading never starts either one.** `wsl.exe -l -v` only lists. Docker's command line is used only while WSL reports the `docker-desktop` distribution running; when it is stopped the answer is `stopped` without asking Docker, and when that cannot be read the answer is `unknown`.
 
+## Log and temp cleanup report
+
+**`GET /admin/api/machines/hygiene`** says what a cleanup of logs and temp folders would remove. **It deletes, moves and truncates nothing**, and no code here can: a task that should delete needs its own owner decision first.
+
+The tasks are declared in `config/hygiene.json`, read again when the report is built. Each has an `id`, a `folder` written as `<repo>/<folder>` under this machine's fleet root, and a bound: `max_age_days` (files last written before that), `max_total_mb` (the newest files up to the cap are kept, the rest are past), or both.
+
+A task is `rejected`, and never read, when its declaration is incomplete, or its folder is absolute, holds `..`, names a whole repo, or leads outside the fleet folders through a symlink or junction. Links inside a folder are not followed.
+
+Each task has one row with `files`, `bytes` and a `line` such as `hub-logs: 3 files, 12.4 MB past 30 days`. A folder that is missing or could not be read in full (access refused, more than 200,000 entries, over 30 s) is `unknown` with `files` and `bytes` null, never zero. The whole answer is `unknown` unless every task is `ok`. It is built when asked, at most once a minute, and never served older than 10 minutes.
+
 ## Resource watch: RAM, CPU, free space and disk latency
 
 A second, faster watch answers a plainer question: **is this machine out of RAM or disk space, or is a disk stalling?** It samples every minute, keeps 14 days of history, sends a Telegram line when a condition is sustained, and counts stall episodes per drive for a weekly summary. The slow disk is the reason it exists: the hub PC's `E:` is an SMR hard disk holding the whole fleet, and a stall of about 1.7 s per read with a deep queue hangs jobs while the NVMe sits idle. The weekly count of those stalls is the measurement behind the decision to move the fleet's working tree onto the NVMe.
@@ -346,6 +356,7 @@ The block never changes the machine's own `verdict`: another machine's key is no
 | `src/health/processes/process_flags.py` | The stuck, runaway and orphaned rules (pure) and the flags endpoint's answer |
 | `src/health/probes/win_context.py` | Which processes are Windows services, and whose windows still respond |
 | `src/health/probes/docker_wsl.py` | Docker's and WSL's health, read without starting either |
+| `src/health/hygiene.py` | The cleanup report: declared tasks, the fleet-folder check and the read-only walk |
 | `src/health/processes/machine_report.py` | The resource report endpoint's answer (pure) |
 | `src/health/resources/resource_probe.py` | One resource sample: RAM, CPU, free space per drive, latency from counter deltas |
 | `src/health/resources/resource_rules.py` | Sustained-breach conditions (RAM, CPU, free space, latency, disk load), stall episodes, the weekly summary (pure) |

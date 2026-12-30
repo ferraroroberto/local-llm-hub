@@ -141,6 +141,7 @@
     "tests/unit/health/test_health_classifier.py": 0,
     "tests/unit/health/test_health_sampler_platforms.py": 0,
     "tests/unit/health/test_health_watch.py": 1,
+    "tests/unit/health/test_hygiene.py": 0,
     "tests/unit/health/test_live_stats.py": 0,
     "tests/unit/health/test_loop_watch.py": 0,
     "tests/unit/health/test_machine_report.py": 0,

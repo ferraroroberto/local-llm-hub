@@ -1,0 +1,10 @@
+{
+  "_comment": [
+    "Log and temp cleanup tasks of GET /admin/api/machines/hygiene (docs/operations/health-watch.md). Report only: nothing is deleted.",
+    "folder is <repo>/<folder> under this machine's fleet root. A task that leads outside the fleet folders, links included, is rejected.",
+    "Each task sets max_age_days, max_total_mb (the newest files up to the cap are kept), or both. A task that should delete needs its own owner decision."
+  ],
+  "tasks": [
+    {"id": "hub-logs", "folder": "local-llm-hub/data/logs", "max_age_days": 30}
+  ]
+}
