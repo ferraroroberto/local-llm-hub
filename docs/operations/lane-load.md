@@ -33,6 +33,7 @@ Both markers are read from the hooks-state folder (`~/.claude/hooks/state`, or `
 ## Reading the numbers
 
 - **CPU is a share of the whole machine.** 100% is every logical core busy: on 16 cores, a lane using 4 fully reads 25%. Each reading carries `cores_used` and `cores`.
+- **Peak CPU** over a window is on the CPU figure's hover, and `peak_cpu_percent` in the endpoint.
 - **Memory** is private memory, as in the process list.
 - **Disk** is the read and write byte count Windows keeps per process. It includes reads served from the file cache and pipe traffic, so it can be higher than what reached the drive.
 - **`unseen`** is what the machine used beyond the processes that were read, mostly processes that started and ended between two samples. It is given to no lane.

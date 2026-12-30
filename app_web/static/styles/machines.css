@@ -225,6 +225,12 @@
 
 /* Load by lane: a gate stage sits indented under its lane. */
 .lane-load { padding-bottom: 18px; }
+/* Every column fits a phone: the lane's name wraps, the numbers do not. */
+.lane-table th[scope="row"] { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .lane-table th, .lane-table td { padding: 8px 5px; }
+  .diag-table.lane-table tbody th.lane-stage { padding-left: 14px; }
+}
 .diag-table tbody th.lane-stage { padding-left: 24px; font-weight: 400; color: var(--muted); }
 
 .diag-run-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }

@@ -166,15 +166,18 @@ def _the_lane_tables_show_each_lane_its_stage_and_the_cores_behind_the_percent(p
         asked.append(route.request.url)
         route.fulfill(json=body)
 
-    page.route("**/admin/api/diagnostics/lanes**", handler)
+    now = {**body, "lanes": [{k: v for k, v in lane.items() if not k.startswith("peak_")} for lane in body["lanes"]]}
+    page.route("**/admin/api/diagnostics/lanes", lambda route: route.fulfill(json=now))
     page.route("**/admin/api/diagnostics/lanes/totals**", handler)
     _open_machines(page, admin_url)
     _open_dialog(page)
-    for table in ("#laneNow", "#laneTotals"):
+    for table, cores in (("#laneNow", "4 of 16 cores"), ("#laneTotals", "4 of 16 cores, peak 60.0%")):
         page.wait_for_selector(f"{table} .diag-table", timeout=15000)
         heads = page.locator(f"{table} tbody th").all_inner_texts()
         assert heads == ["sample-app #77", "Gate: unit tests", "Unknown owner"]
-        assert page.locator(f"{table} tbody td").first.get_attribute("title") == "4 of 16 cores"
+        assert page.locator(f"{table} tbody td").first.get_attribute("title") == cores
+        assert page.locator(f"{table} .diag-table-wrap").evaluate("el => el.scrollWidth <= el.clientWidth"), (
+            f"{table} hides a column past the edge of a phone")
     page.click("#laneWindow [data-value='720']")
     page.wait_for_selector("#laneTotals .diag-table", timeout=15000)
     assert any(url.endswith("hours=720") for url in asked)

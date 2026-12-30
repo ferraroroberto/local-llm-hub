@@ -35,12 +35,13 @@ function name(row) {
 }
 
 function cpuCell(row) {
-  return '<td title="' + escapeHtml(row.cores_used + ' of ' + row.cores + ' cores') + '">'
+  const peak = Number.isFinite(row.peak_cpu_percent) ? ', peak ' + row.peak_cpu_percent.toFixed(1) + '%' : '';
+  return '<td title="' + escapeHtml(row.cores_used + ' of ' + row.cores + ' cores' + peak) + '">'
     + escapeHtml(row.cpu_percent.toFixed(1)) + '%</td>';
 }
 
 function table(heads, rows) {
-  return '<div class="diag-table-wrap"><table class="diag-table"><thead><tr>'
+  return '<div class="diag-table-wrap"><table class="diag-table lane-table"><thead><tr>'
     + heads.map(function (h) {
       return '<th scope="col"' + (h[1] ? ' title="' + h[1] + '"' : '') + '>' + h[0] + '</th>';
     }).join('')
@@ -63,7 +64,6 @@ function nowRow(label, row, isStage) {
 
 function totalsRow(label, row, isStage) {
   return rowHead(label, isStage) + cpuCell(row)
-    + '<td>' + escapeHtml(row.peak_cpu_percent.toFixed(1)) + '%</td>'
     + '<td>' + escapeHtml(fmtSize(row.peak_memory_mb)) + '</td>'
     + '<td>' + escapeHtml(fmtSize(row.read_mb + row.write_mb)) + '</td>'
     + '<td>' + escapeHtml(fmtDuration(row.active_s)) + '</td></tr>';
@@ -97,7 +97,7 @@ function renderNow(body) {
 function renderTotals(body) {
   if (body.state !== 'ok') return note('Not known: ' + body.reason + '.');
   return note('Measured for ' + fmtDuration(body.measured_s) + ' of this window. CPU is the average while running.')
-    + table([['Lane or app'], CPU_HEAD, ['Peak'], ['Memory', 'The most it held'], ['Disk', DISK_TITLE], ['Ran']],
+    + table([['Lane or app'], CPU_HEAD, ['Memory', 'The most it held'], ['Disk', DISK_TITLE], ['Ran']],
       rowsOf(body, totalsRow));
 }
 
