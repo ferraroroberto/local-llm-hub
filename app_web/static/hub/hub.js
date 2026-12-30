@@ -507,9 +507,9 @@ function renderServices() {
       els.servicesHint.hidden = false;
     } else if (anyDown && !body.launchable) {
       const hint = body.platform === 'darwin'
-        ? 'Start Docker manually: `open -a Docker`, then `./start_langfuse.sh`.'
+        ? 'Start Docker manually: run "open -a Docker", then "./launchers/start_langfuse.sh".'
         : body.platform === 'linux'
-          ? 'Start Docker manually: `sudo systemctl start docker`, then `./start_langfuse.sh`.'
+          ? 'Start Docker manually: run "sudo systemctl start docker", then "./launchers/start_langfuse.sh".'
           : 'Docker Desktop install not found — install from docker.com.';
       els.servicesHint.textContent = hint;
       els.servicesHint.hidden = false;

@@ -80,7 +80,7 @@ not unattended.
 2. `wsl --shutdown`, then wait until `wsl --list --running` reports no running
    distributions (Microsoft's 8-second rule).
 3. Start Docker Desktop again. The containers come back through their restart
-   policies; re-running `start_langfuse.bat` is idempotent and safe.
+   policies; re-running `launchers/start_langfuse.bat` is idempotent and safe.
 4. Check health:
 
    ```powershell
@@ -116,7 +116,7 @@ not touched by this.
 
 ## Retention
 
-Langfuse data ages out after `LANGFUSE_RETENTION_DAYS` days, 30 by default. To change it, set the value in `assets/deploy/docker/langfuse/.env`, the file compose reads its variables from (see `.env.example` there), then run `start_langfuse.bat` again. The value reaches three places, all declared in `assets/deploy/docker/langfuse/docker-compose.yml`. Each is re-applied on every `up`, so it survives `compose down/up` and an image upgrade:
+Langfuse data ages out after `LANGFUSE_RETENTION_DAYS` days, 30 by default. To change it, set the value in `assets/deploy/docker/langfuse/.env`, the file compose reads its variables from (see `.env.example` there), then run `launchers/start_langfuse.bat` again. The value reaches three places, all declared in `assets/deploy/docker/langfuse/docker-compose.yml`. Each is re-applied on every `up`, so it survives `compose down/up` and an image upgrade:
 
 | What | How it ages out |
 |---|---|
@@ -201,7 +201,7 @@ Run this once, after retention has removed the old data: start the stack with re
    exit
    ```
 
-5. Start Docker Desktop. The containers come back through their restart policies, and running `start_langfuse.bat` again is safe. Then run the health checks under [Apply](#apply).
+5. Start Docker Desktop. The containers come back through their restart policies, and running `launchers/start_langfuse.bat` again is safe. Then run the health checks under [Apply](#apply).
 6. Compare the file's size before and after: `(Get-Item $disk).Length / 1GB`.
 
 If the file barely shrinks, see [Resetting Langfuse](#resetting-langfuse).
@@ -246,8 +246,8 @@ Run these in PowerShell from the repo root.
 4. Start both stacks. The first run downloads the images again. MinIO's is [`cgr.dev/chainguard/minio`](#minio-image), from Chainguard's registry rather than Docker Hub.
 
    ```powershell
-   .\start_langfuse.bat
-   .\start_searxng.bat
+   .\launchers\start_langfuse.bat
+   .\launchers\start_searxng.bat
    ```
 
    Then wait until Langfuse answers with status `OK` (the first start runs its database migrations):
@@ -294,11 +294,11 @@ The retention services set the TTLs again on this first start; confirm with the 
 This removes only the three trace and log volumes, so the login, project, API keys, prompts, images and other projects' data stay. The space it frees stays inside the disk file until [compaction](#compacting-the-docker-data-disk), so it does not help where compaction fails, as on the reference machine.
 
 ```powershell
-.\stop_langfuse.bat
+.\launchers\stop_langfuse.bat
 docker volume rm langfuse_langfuse_clickhouse_data langfuse_langfuse_clickhouse_logs langfuse_langfuse_minio
 ```
 
-Compact the disk, then run `.\start_langfuse.bat`, which creates the volumes empty and applies retention again. The keys do not change, so the hub needs no restart; check with step 9 above. Do not use `docker compose down -v`: it drops the Postgres volume too.
+Compact the disk, then run `.\launchers\start_langfuse.bat`, which creates the volumes empty and applies retention again. The keys do not change, so the hub needs no restart; check with step 9 above. Do not use `docker compose down -v`: it drops the Postgres volume too.
 
 ## MinIO image
 
@@ -310,7 +310,7 @@ The image defaults to a non-root user, and the compose file runs the server as r
 
 ```bat
 :: 1. Start the stack (Docker Desktop must be running; pulls ~3 GB the first time)
-start_langfuse.bat
+launchers/start_langfuse.bat
 
 :: 2. Open http://localhost:3000, create a user + project, copy the
 ::    public + secret keys.
@@ -706,7 +706,7 @@ Sessions that hit neither path show "—" in the panel's Project column.
 | Path | Role |
 |---|---|
 | `assets/deploy/docker/langfuse/docker-compose.yml` | Local Langfuse v3 stack |
-| `start_langfuse.bat` / `.sh` | Idempotent stack-start shortcut |
+| `launchers/start_langfuse.bat` / `.sh` | Idempotent stack-start shortcut |
 | `assets/deploy/docker/langfuse/retention/` | One-shot retention services: ClickHouse TTLs, MinIO event expiry |
 | `assets/deploy/docker/langfuse/clickhouse/system-log-ttl.xml` | TTL for ClickHouse's own diagnostic logs |
 | `src/health/probes/docker_disk.py` | Docker data disk size watch |

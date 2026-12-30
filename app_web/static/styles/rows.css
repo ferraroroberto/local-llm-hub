@@ -64,6 +64,13 @@
   text-align: right;
 }
 .sheet-row-value[data-tone] { color: var(--tone-text); font-weight: 600; }
+/* The Langfuse row's label is long: the health value sits under it, so both
+ * stay on one line each on a phone. */
+.langfuse-link-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 0; align-content: center; }
+.langfuse-link-row > .icon, .langfuse-link-row > .button-tint { grid-row: 1 / span 2; }
+.langfuse-link-row > .icon { grid-column: 1; }
+.langfuse-link-row > .sheet-row-label, .langfuse-link-row > .sheet-row-value { grid-column: 2; text-align: left; }
+.langfuse-link-row > .button-tint { grid-column: 3; }
 /* Sentence-length body text in a sheet row (a peer hub's sync reason): wraps
  * inside the sheet instead of running off its edge like a one-line label. */
 .sheet-row-text {

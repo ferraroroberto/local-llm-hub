@@ -51,7 +51,7 @@ The rest is optional until you want the feature:
 
 1. Remove the tray's shortcut from the Startup folder (`shell:startup`).
 2. Quit the tray from its menu. Quit stops the hub and its model servers.
-3. Remove what the hub started outside its folder, if you used it: the Langfuse and SearXNG containers (`stop_langfuse.bat`, `stop_searxng.bat`, which keep their volumes) and the Cloudflare tunnel's credentials in `%USERPROFILE%\.cloudflared`.
+3. Remove what the hub started outside its folder, if you used it: the Langfuse and SearXNG containers (`launchers/stop_langfuse.bat`, `launchers/stop_searxng.bat`, which keep their volumes) and the Cloudflare tunnel's credentials in `%USERPROFILE%\.cloudflared`.
 4. Delete the folder. Keep a copy of the files listed under "Migrate" first if you may want them back. The runtime-data folder `C:\sqlite\local-llm-hub` is outside it: delete it too only if you do not want the usage history.
 
 ## Update

@@ -3,7 +3,7 @@
 # Brings up: langfuse-web (UI + API + OTLP receiver), langfuse-worker,
 # postgres, clickhouse, redis, minio.
 #
-# Start:   start_langfuse.bat   (or `docker compose -f assets/deploy/docker/langfuse/docker-compose.yml up -d`)
+# Start:   launchers/start_langfuse.bat   (or `docker compose -f assets/deploy/docker/langfuse/docker-compose.yml up -d`)
 # Stop:    docker compose -f assets/deploy/docker/langfuse/docker-compose.yml down
 # Reset:   docker compose -f assets/deploy/docker/langfuse/docker-compose.yml down -v   (drops volumes)
 #
@@ -29,7 +29,7 @@
 # All services use `restart: always`, not `unless-stopped` — the latter
 # treats a graceful stop as permanent (Docker's "manually stopped" flag),
 # which silently disabled the sister searxng stack for 8 days.
-# The stop path (stop_langfuse.bat / `compose down`) removes the containers
+# The stop path (launchers/stop_langfuse.bat / `compose down`) removes the containers
 # rather than leaving them parked, so a deliberate stop is unaffected.
 #
 # Retention: traces, observations, scores, raw event uploads and ClickHouse's

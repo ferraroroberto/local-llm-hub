@@ -12,7 +12,7 @@ The structure ratchet (`fleet_ratchets.structure_ratchet`, configured in `.fleet
 | `tests/` | Unit and integration tests, grouped by domain into subfolders (`chat/`, `audio/`, `backends/`, `routers/`, `usage/`, `diagnostics/`, `health/`, `concurrency/`, `ratchets/`, `install/` (what `setup.bat` creates), `host/` (host profile resolution and overlay, plus the vendored synthetic host fixture), `e2e_harness/`), with `tests/e2e/` for the Playwright suite (`tests/e2e/budget/` holds the vendored request-budget probe that `test_request_budget.py` runs on the admin main page; `tests/e2e/_geometry.py` is the vendored rendered-geometry helper that `test_layout.py` runs on every tab). A new test goes in the subfolder of its domain. |
 | `scripts/` | Gate, ratchets, installers, benchmarks and one-off tools. |
 | `config/` | Committed config, samples and pricing tables. |
-| `launchers/` | Per-model backend launchers (`.bat` and `.sh`). |
+| `launchers/` | Per-model backend launchers and the Langfuse and SearXNG start/stop scripts (`.bat` and `.sh`). |
 | `assets/` | Files the service ships: generated brand assets (`stream-deck/`) and the per-platform deploy trees under `deploy/` (`docker/` compose stacks for Langfuse and SearXNG, `linux/` systemd unit and SSH forced-command dispatcher, `mac/` LaunchAgent, dispatchers and the Swift Parakeet ASR worker). |
 | `docs/` | Durable reference. |
 
@@ -40,20 +40,21 @@ local-llm-hub/
 ├── setup.bat                 # clone-and-setup: runs src/installer.py (docs/install.md)
 ├── tray.bat                  # Windows-only system-tray launcher (silent)
 ├── run_hub.bat / .sh         # start the FastAPI hub on :8000
-├── start_langfuse.bat / .sh   # idempotent Langfuse stack start (assets/deploy/docker/langfuse)
-├── stop_langfuse.bat / .sh    # idempotent Langfuse stack stop (keeps named volumes)
-├── start_searxng.bat          # idempotent SearXNG start (assets/deploy/docker/searxng)
-├── stop_searxng.bat           # idempotent SearXNG stop (keeps settings.yml)
-├── launchers/                # per-model backends (.bat + .sh)
+├── launchers/                # per-model backends and the service start/stop scripts
 │   ├── run_model.* <id>          # parameterized launcher — title/port/banner
 │   │                              #   pulled live from config/models.yaml; covers every
 │   │                              #   id below (qwen, glm, qwen35_4b, gemma4_e4b,
 │   │                              #   gemma4_26b, whisper, whisper_translate, piper,
 │   │                              #   orpheus, kokoro, chatterbox)
-│   └── run_all.*                # start everything enabled on this host
+│   ├── run_all.*                # start everything enabled on this host
+│   ├── start_langfuse.bat / .sh   # idempotent Langfuse stack start (assets/deploy/docker/langfuse)
+│   ├── stop_langfuse.bat / .sh    # idempotent Langfuse stack stop (keeps named volumes)
+│   ├── start_searxng.bat          # idempotent SearXNG start (assets/deploy/docker/searxng)
+│   └── stop_searxng.bat           # idempotent SearXNG stop (keeps settings.yml)
 ├── config/
 │   ├── models.yaml                   # hosts + models + roles — placement truth (hosts chains + startup policy)
 │   ├── machines.local.example.yaml   # template for the gitignored machines.local.yaml — private per-host addressing (#525)
+│   ├── bench_agentic_prompts.json    # prompt set for scripts/bench/bench_agentic.py (committed)
 │   ├── diagnostics_apps.json         # process -> fleet-app attribution rules (committed)
 │   ├── diagnostics_rules.json        # health-verdict thresholds (committed)
 │   ├── diagnostics_settings.json     # retention + scheduled snapshot (gitignored)
