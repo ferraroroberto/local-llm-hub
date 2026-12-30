@@ -89,8 +89,8 @@ function renderNow(body) {
     return note(body.state === 'unsupported' ? 'Lanes are not sampled on this machine: ' + body.reason + '.'
       : 'Not known yet: ' + body.reason + '.');
   }
-  return note('Machine ' + body.machine.cpu_percent.toFixed(1) + '% of ' + body.cores + ' cores, '
-      + body.unseen.cpu_percent.toFixed(1) + '% of it by processes too short to see')
+  return note('Machine ' + body.machine.cpu_percent.toFixed(1) + '% of ' + body.cores + ' cores. '
+      + body.unseen.cpu_percent.toFixed(1) + '% went to processes too short to see.')
     + table([['Lane or app'], CPU_HEAD, ['Memory'], ['Disk', DISK_TITLE], ['Procs']], rowsOf(body, nowRow));
 }
 
