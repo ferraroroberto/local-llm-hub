@@ -12,6 +12,7 @@ import sys
 import time
 from collections import namedtuple
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -549,3 +550,14 @@ def test_a_young_history_says_how_long_it_has_watched():
     hours = _series([2] * 180)
     out = rules.drive_summary("E:", hours, cfg, now=hours[-1]["ts"], interval_s=STEP, window_days=7)
     assert "h watched so far" in out["line"]
+
+
+def test_read_only_images_are_not_watched_for_free_space(monkeypatch):
+    """A mounted simulator runtime is sealed and always nearly full; macOS's own ``/`` is read-only but shares the data volume's free space."""
+    image = "/private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v1"
+    parts = [SimpleNamespace(device=device, mountpoint=mount, fstype="apfs", opts=opts) for device, mount, opts in (
+        ("/dev/disk3s1s1", "/", "ro,local,rootfs"), ("/dev/disk5s1", image, "ro,local,dontbrowse"),
+        ("/dev/disk9s1", "/Volumes/Backup", "rw,local"))]
+    monkeypatch.setattr(resource_probe, "sys", SimpleNamespace(platform="darwin"))
+    monkeypatch.setattr(resource_probe.psutil, "disk_partitions", lambda all=False: parts)
+    assert resource_probe.fixed_mounts() == ["/", "/Volumes/Backup"]
