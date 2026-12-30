@@ -64,6 +64,10 @@
   text-align: right;
 }
 .sheet-row-value[data-tone] { color: var(--tone-text); font-weight: 600; }
+/* The Langfuse row's label is long: on a phone it wraps, so the health value
+ * beside it stays readable. */
+.langfuse-link-row .sheet-row-label { flex: 0 1 auto; min-width: 0; }
+.langfuse-link-row .sheet-row-value { flex: 1 0 auto; }
 /* Sentence-length body text in a sheet row (a peer hub's sync reason): wraps
  * inside the sheet instead of running off its edge like a one-line label. */
 .sheet-row-text {
