@@ -9,6 +9,7 @@ import { els, state, PLAYGROUND_MODE_KEY } from '../shared/state.js';
 import { api, jsonApi, toast } from '../shared/api.js';
 import { setSwitch } from '../_vendored/controls/switch/switch.js';
 import { setHeadLine } from '../shared/rows.js';
+import { bindNumberRow, readNumberRow, showNumberRow } from '../_vendored/controls/row-control/number-row.js';
 
 const PLAY_MODES = ['chat', 'image', 'speech', 'decide'];
 const MODE_LABEL = { chat: 'Chat', image: 'Image', speech: 'Speech', decide: 'Decide' };
@@ -302,10 +303,12 @@ export function wirePlayground() {
       els.playgroundMaxTokensSeg.querySelectorAll('.segmented-item').forEach(function (b) {
         b.setAttribute('aria-pressed', String(b === btn));
       });
-      if (els.playgroundMaxTokens) els.playgroundMaxTokens.value = String(val);
+      if (els.playgroundMaxTokens) showNumberRow(els.playgroundMaxTokens, val);
     });
   }
   if (els.playgroundMaxTokens) {
+    // Nothing to store: Send reads the row. Binding adds the check on leaving it.
+    bindNumberRow(els.playgroundMaxTokens, function () {});
     els.playgroundMaxTokens.addEventListener('input', function () {
       // User typed into the override — clear preset highlights so it's
       // visually clear the value comes from the input, not a preset.
@@ -707,6 +710,11 @@ async function sendPrompt() {
     return;
   }
   els.playgroundSendBtn.disabled = true;
+  const maxTokens = readNumberRow(els.playgroundMaxTokens);
+  if (maxTokens === undefined) {
+    els.playgroundMaxTokens.closest('details').open = true;
+    return;
+  }
   els.playgroundReply.textContent = '…';
   els.playgroundUsage.innerHTML = '';
   els.playgroundLatency.textContent = 'sending…';
@@ -714,7 +722,7 @@ async function sendPrompt() {
   const fd = new FormData();
   fd.append('model', modelSel.value);
   fd.append('prompt', prompt);
-  fd.append('max_tokens', String(parseInt(els.playgroundMaxTokens.value, 10) || 512));
+  fd.append('max_tokens', String(maxTokens));
   const system = (els.playgroundSystem.value || '').trim();
   if (system) fd.append('system', system);
   if (els.playgroundAttachment && els.playgroundAttachment.files && els.playgroundAttachment.files[0]) {

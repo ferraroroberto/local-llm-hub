@@ -195,30 +195,10 @@
 .pe-cpu-label:has(.pe-cpu) { cursor: pointer; }
 /* Up / down / remove sit side by side: real 44px geometry, not an expansion. */
 .pe-host-row { --icon-btn-box: var(--hit-min); }
-.pe-add-row { display: flex; gap: 8px; align-items: stretch; }
-.pe-add-row select { flex: 1 1 0; min-width: 0; }
-.pe-add-row .button-ghost { flex-shrink: 0; }
-.pe-policy { display: flex; gap: 10px; flex-wrap: wrap; }
-.pe-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: var(--font-caption);
-  color: var(--muted);
-}
-.pe-field input {
-  background: var(--input-bg);
-  color: var(--ink);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-sm);
-  padding: 7px 9px;
-  font: inherit;
-  font-size: var(--font-label);
-  text-transform: none;
-  letter-spacing: normal;
-}
-.pe-field input[type="number"] { width: 110px; }
-.pe-field input[disabled] { opacity: 0.5; }
+.pe-add-row { display: flex; flex-direction: column; gap: 8px; }
+.pe-add-row .button-ghost { align-self: flex-start; }
+/* The idle window applies to on-demand rows only. */
+.pe-field-off { opacity: 0.5; }
 /* Inline rejection detail — state color (danger), matching the login
  * error's tone: the validation arithmetic is the message, keep it legible. */
 .pe-error {
@@ -253,24 +233,8 @@
 .glossary-section .opt-group-title { margin: 0; }
 .glossary-section p { margin: 0; }
 .glossary-repl-list { display: flex; flex-direction: column; gap: 6px; }
-.glossary-repl-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.glossary-repl-row input {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 7px 9px;
-  background: var(--input-bg);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-sm);
-  color: var(--ink);
-  font-size: var(--font-label);
-}
-.glossary-arrow { color: var(--muted); flex-shrink: 0; }
-/* Up / down / delete sit side by side in a REPL row: real 44px geometry. */
-.glossary-repl-row { --icon-btn-box: var(--hit-min); }
+/* Up / down / delete sit side by side under a rule: real 44px geometry. */
+.glossary-repl-row { --icon-btn-box: var(--hit-min); flex-shrink: 0; }
 .glossary-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .glossary-chip {
   display: inline-flex;
@@ -292,19 +256,8 @@
   color: var(--accent);
 }
 .glossary-chip-suggest:hover { background: var(--accent-soft); }
-.glossary-add-row { display: flex; gap: 6px; }
 .glossary-budget.warn { display: flex; align-items: flex-start; gap: 6px; color: var(--attention-text); }
 .glossary-budget .icon { width: 16px; height: 16px; flex-shrink: 0; color: var(--attention); }
-.glossary-add-row input {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 7px 9px;
-  background: var(--input-bg);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-sm);
-  color: var(--ink);
-  font-size: var(--font-label);
-}
 .glossary-suggest {
   display: flex;
   flex-direction: column;
@@ -328,7 +281,6 @@
   font-size: var(--font-caption);
   color: var(--muted);
 }
-.opt-stack > select { width: 100%; }
 .opt-stack > textarea,
 .opt-stack > input {
   background: var(--input-bg);
@@ -381,26 +333,11 @@ summary.opt-group-title {
   margin: 14px 0 6px;
   font-weight: 500;
 }
-.maxtokens-row {
-  display: flex;
-  gap: 8px;
-  /* Centre, never stretch: the vendored track keeps its own height and the
-     number input is sized to match it. */
-  align-items: center;
-}
-.maxtokens-row .segmented { flex: 1; }
-.maxtokens-row input[type="number"] {
-  width: 90px;
-  background: var(--input-bg);
-  color: var(--ink);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-md);
-  padding: 8px 10px;
-  font: inherit;
-  font-size: var(--font-label);
-  height: var(--control-h);
-  box-sizing: border-box;
-}
+/* Max tokens: the number row over its presets. */
+.maxtokens-stack { gap: var(--space-sm); }
+/* A field group standing straight in a composer keeps the stack's rhythm. */
+.play-composer > .row-control-group,
+.play-composer > details > .row-control-group { margin: 10px 0; }
 .playground-send-row {
   display: flex;
   gap: 8px;
@@ -568,21 +505,9 @@ details.services-detail[open] > summary .icon { transform: rotate(180deg); }
 .startup-row-label .badge { flex-shrink: 0; }
 /* Settings › Machines: the machine's name over its one-line meaning. */
 .dormant-row-label { flex-direction: column; align-items: flex-start; gap: 2px; }
-/* Settings › Worker pools: the pool's name over what it runs, a size field beside it. */
-.pool-row-label { flex-direction: column; align-items: flex-start; gap: 2px; }
-.pool-input {
-  flex-shrink: 0;
-  width: 72px;
-  background: var(--input-bg);
-  color: var(--ink);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-md);
-  padding: 8px 10px;
-  font: inherit;
-  font-size: var(--font-label);
-  height: var(--control-h);
-  box-sizing: border-box;
-}
+/* Settings › Worker pools: the pool's name over what it runs, its size beside it. */
+/* Its rows are two lines, so they keep the vertical padding the edit surface drops. */
+#poolsList .pool-row { padding-block: var(--space-xs); }
 .pool-pending { color: var(--attention-text); }
 /* Section labels reuse .opt-group-title (playground's existing group-label
  * pattern) rather than a new one-off class. */

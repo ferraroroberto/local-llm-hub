@@ -299,7 +299,7 @@ local-llm-hub/
 │   │                         #   telemetry / code_usage / glossary / hosts / machines /
 │   │                         #   diagnostics / worker_pools / data_structure
 │   └── static/               #   index.html (+ sheets.html and settings_sheets.html, spliced in at serve time) + main.js + state.js + tabs.js + api.js +
-│                             #   hub.js + models.js + model_ping.js (the Ping action) + serving_state.js + startup.js + fleet_placement.js +
+│                             #   hub.js + models.js + model_ping.js (the Ping action) + serving_state.js + placement_editor.js + startup.js + fleet_placement.js +
 │                             #   playground.js + playground_jev.js + code_usage.js/.css + code_usage_reading.js (follows a held summary until it is current) + code_usage_chart.js (the trend bars) + session_trends.js (Sessions card) +
 │                             #   confirm_dialog.js + data_structure.js + diagnostics.js + glossary.js + machines.js/.css + pools.js +
 │                             #   machines_terminal.js + rows.js/.css + settings.js +

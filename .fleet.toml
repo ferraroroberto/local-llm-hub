@@ -326,14 +326,15 @@ disclosure    = { src = "app/webapp/static/_vendored/surfaces/disclosure", sha =
 empty-state   = { src = "app/webapp/static/_vendored/surfaces/empty-state", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/surfaces/empty-state" }
 home-head     = { src = "app/webapp/static/_vendored/shell/home-head", sha = "1d30f1d68b80920362182823b108a59ee73fe12e", dest = "app_web/static/_vendored/shell/home-head" }
 icons         = { src = "app/webapp/static/_vendored/shell/icons", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/shell/icons" }
-page-foot = { src = "app/webapp/static/_vendored/shell/page-foot", sha = "787b06d2f76f03fad7849815cba83bfaf839a75b", dest = "app_web/static/_vendored/shell/page-foot" }
-security-settings = { src = "app/webapp/static/_vendored/access/security-settings", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/access/security-settings" }
-modal         = { src = "app/webapp/static/_vendored/surfaces/modal", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/surfaces/modal" }
+page-foot = { src = "app/webapp/static/_vendored/shell/page-foot", sha = "a62dd98398640913326b17ecaf95624cf537a243", dest = "app_web/static/_vendored/shell/page-foot" }
+security-settings = { src = "app/webapp/static/_vendored/access/security-settings", sha = "a62dd98398640913326b17ecaf95624cf537a243", dest = "app_web/static/_vendored/access/security-settings" }
+modal         = { src = "app/webapp/static/_vendored/surfaces/modal", sha = "a62dd98398640913326b17ecaf95624cf537a243", dest = "app_web/static/_vendored/surfaces/modal" }
 sign-in       = { src = "app/webapp/static/_vendored/access/sign-in", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/access/sign-in" }
 nav           = { src = "app/webapp/static/_vendored/shell/nav", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/shell/nav" }
 row-menu      = { src = "app/webapp/static/_vendored/controls/row-menu", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/controls/row-menu" }
+row-control   = { src = "app/webapp/static/_vendored/controls/row-control", sha = "a62dd98398640913326b17ecaf95624cf537a243", dest = "app_web/static/_vendored/controls/row-control" }
 select-native = { src = "app/webapp/static/_vendored/controls/select-native", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/controls/select-native" }
-settings-group = { src = "app/webapp/static/_vendored/surfaces/settings-group", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/surfaces/settings-group" }
+settings-group = { src = "app/webapp/static/_vendored/surfaces/settings-group", sha = "a62dd98398640913326b17ecaf95624cf537a243", dest = "app_web/static/_vendored/surfaces/settings-group" }
 switch        = { src = "app/webapp/static/_vendored/controls/switch", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/controls/switch" }
 text-size     = { src = "app/webapp/static/_vendored/shell/text-size", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/shell/text-size" }
 icon-button = { src = "app/webapp/static/_vendored/controls/icon-button", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/controls/icon-button" }
@@ -1030,3 +1031,11 @@ enabled    = true
 baseline   = ".ratchets/clean-tree.json"
 smoke      = ["{python}", "-m", "tests.e2e._isolated_hub", "--port", "{port}", "--state-dir", "{data_dir}"]
 ready_path = "/health"
+
+# The vendored row CSS re-declares dark --muted for a filled row, and the lint reads the first
+# dark declaration (_vendored/ sorts first) as the app token. The app token is on spec.
+[[design.accepted]]
+check  = "token-values"
+detail = "1 design token(s) off the spec (design.md Colors): --muted (dark) is var(--row-muted-hover), colors.fg-muted is #7d8590"
+reason = "a shared component state override, not the app's --muted"
+record = "https://github.com/ferraroroberto/local-llm-hub/issues/1522#issuecomment-8262324837"

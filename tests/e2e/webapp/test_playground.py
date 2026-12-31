@@ -59,10 +59,8 @@ _TTS_MODELS = {
     ]
 }
 
-_FIELDS = [
-    "#playgroundModel", "#playgroundSystem", "#playgroundPrompt", "#playgroundMaxTokens",
-    "#imageModel", "#imagePrompt", "#imageSize", "#ttsModel",
-]
+_BOXED_FIELDS = ["#playgroundSystem", "#playgroundPrompt", "#imagePrompt"]
+_ROW_FIELDS = ["#playgroundModel", "#playgroundMaxTokens", "#imageModel", "#imageSize", "#ttsModel"]
 
 _REPLY = '{"text": "An invented reply.", "usage": {}}'
 
@@ -145,7 +143,8 @@ def _speech_selectors_follow_the_model_capabilities(page, admin_url):
     assert page.locator("#ttsCfgWeightGroup").is_hidden()
     assert page.locator("#ttsFormat").is_visible()
     assert "stopped" in page.locator("#ttsModel option[value='orpheus']").text_content()
-    assert page.locator("#ttsModel option[value='orpheus']").is_disabled()
+    # Read the property: inside a row's <label>, is_disabled() answers for the select.
+    assert page.locator("#ttsModel option[value='orpheus']").evaluate("o => o.disabled")
     assert page.locator("#ttsCompareBtn").count() == 0
 
     page.locator("#ttsInput").fill("Keep my edited text.")
@@ -217,10 +216,11 @@ def _phone_tab_shows_its_empty_card_and_privacy_line(page, admin_url, browser_na
 
 
 def _fields_and_presets_keep_the_design_geometry(page, admin_url):
-    """Form fields draw their boundary in the control-border token (the hairline
-    ``--line`` is 1.4:1 against a card, under the 3:1 floor for a component
-    boundary), and the Max tokens track is the item plus the 3px inset on both
-    sides, with the number input sized to the track and never the reverse."""
+    """A multi-line field draws its boundary in the control-border token (the
+    hairline ``--line`` is 1.4:1 against a card, under the 3:1 floor for a
+    component boundary), a field in a row draws no box and the row is a 44px
+    target that fills on keyboard focus, and the Max tokens track is the item
+    plus the 3px inset on both sides."""
     page.goto(admin_url, wait_until="load")
     page.click("#tabPlayground")
     page.wait_for_selector("#panePlayground .home-head", state="visible", timeout=5000)
@@ -238,9 +238,7 @@ def _fields_and_presets_keep_the_design_geometry(page, admin_url):
                 return c;
             }"""
         )
-        for sel in _FIELDS:
-            # The vendored select draws its boundary as an inset ring inside a
-            # transparent 44px hit band, so the token is a border colour or a ring.
+        for sel in _BOXED_FIELDS:
             color, ring = page.evaluate(
                 "sel => { const s = getComputedStyle(document.querySelector(sel));"
                 " return [s.borderTopColor, s.boxShadow]; }", sel)
@@ -248,15 +246,32 @@ def _fields_and_presets_keep_the_design_geometry(page, admin_url):
                 f"{sel}: border {color}, ring {ring}, expected control-border {token} ({theme})")
 
     page.evaluate("document.getElementById('playgroundMore').open = true")
+    for sel in _ROW_FIELDS:
+        drawn = page.evaluate(
+            "sel => { const f = document.querySelector(sel); const s = getComputedStyle(f);"
+            " return [s.borderTopWidth, s.boxShadow, s.backgroundColor,"
+            " f.closest('.row-control').getBoundingClientRect().height,"
+            " f.closest('.row-control').offsetParent !== null]; }", sel)
+        assert drawn[:3] == ["0px", "none", "rgba(0, 0, 0, 0)"], (sel, drawn)
+        assert not drawn[4] or drawn[3] >= 44, (sel, drawn)
+    row = page.locator("#playgroundMaxTokens").locator("xpath=ancestor::label")
+    rest = row.evaluate("r => getComputedStyle(r).backgroundColor")
+    page.focus("#playgroundMaxTokens")
+    page.keyboard.press("Shift+Tab")
+    page.keyboard.press("Tab")
+    assert row.evaluate("r => getComputedStyle(r).backgroundColor") != rest, "focus fills the row"
+    page.fill("#playgroundMaxTokens", "0")
+    page.locator("#playgroundMaxTokens").blur()
+    assert page.locator("#playgroundMaxTokensError").is_visible(), "a refused number says why"
+    page.click('#playgroundMaxTokensSeg [data-value="512"]')
+    assert page.locator("#playgroundMaxTokensError").is_hidden()
     page.wait_for_selector("#playgroundMaxTokensSeg", state="visible", timeout=3000)
     for viewport in (PHONE, {"width": 1280, "height": 900}):
         page.set_viewport_size(viewport)
         track = page.locator("#playgroundMaxTokensSeg").bounding_box()
         item = page.locator(
             '#playgroundMaxTokensSeg .segmented-item[aria-pressed="true"]').bounding_box()
-        field = page.locator("#playgroundMaxTokens").bounding_box()
         assert abs(track["height"] - (item["height"] + 6)) <= 1, (viewport, track, item)
-        assert abs(field["height"] - track["height"]) <= 1, (viewport, field, track)
 
 
 def test_playground(browser, admin_url, browser_name):

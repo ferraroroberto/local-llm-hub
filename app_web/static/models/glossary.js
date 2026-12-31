@@ -50,15 +50,21 @@ export function mountGlossaryEditor(container) {
   ed.boostChips = document.createElement('div');
   ed.boostChips.className = 'glossary-chips';
   const boostAddRow = document.createElement('div');
-  boostAddRow.className = 'glossary-add-row';
+  boostAddRow.className = 'row-control-group glossary-add-row';
+  boostAddRow.dataset.rowSurface = 'edit';
+  const boostLabel = document.createElement('label');
+  boostLabel.className = 'settings-row row-control row-control-add';
+  boostLabel.innerHTML = icon('plus', 'settings-row-icon');
   const boostInput = document.createElement('input');
   boostInput.type = 'text';
-  boostInput.placeholder = 'add a term, Enter';
+  boostInput.className = 'row-control-input';
+  boostInput.placeholder = 'Add a boost term';
   boostInput.setAttribute('aria-label', 'Add boost term');
-  boostInput.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Enter') { ev.preventDefault(); addBoost(ed, boostInput.value); boostInput.value = ''; }
-  });
-  boostAddRow.append(boostInput, ghostBtn('+ add', function () { addBoost(ed, boostInput.value); boostInput.value = ''; }, { track: 'glossary-add-boost' }));
+  boostInput.dataset.track = 'glossary-add-boost';
+  // `change` fires on Enter and on leaving the field, so a phone needs no button.
+  boostInput.addEventListener('change', function () { addBoost(ed, boostInput.value); boostInput.value = ''; });
+  boostLabel.appendChild(boostInput);
+  boostAddRow.appendChild(boostLabel);
   ed.boostBudget = document.createElement('p');
   ed.boostBudget.className = 'glossary-budget muted small';
   boostSection.body.append(ed.boostChips, boostAddRow, ed.boostBudget);
@@ -94,23 +100,18 @@ function renderRepl(ed) {
   const rules = ed.model.replacements;
   ed.replList.replaceChildren();
   rules.forEach(function (rule, idx) {
-    const row = document.createElement('div');
-    row.className = 'glossary-repl-row';
+    const group = document.createElement('div');
+    group.className = 'row-control-group glossary-repl-row';
+    group.dataset.rowSurface = 'edit';
 
-    const from = document.createElement('input');
-    from.type = 'text'; from.value = rule.from; from.placeholder = 'heard as…';
-    from.setAttribute('aria-label', 'Replace from');
-    from.addEventListener('input', function () { rule.from = from.value; });
+    const from = textRow('Heard as', 'Replace from', rule.from, function (v) { rule.from = v; });
+    const to = textRow('Correct to', 'Replace to', rule.to, function (v) { rule.to = v; });
 
-    const arrow = document.createElement('span');
-    arrow.className = 'glossary-arrow'; arrow.innerHTML = icon('chevron-right');
-    arrow.setAttribute('aria-label', 'becomes');
-
-    const to = document.createElement('input');
-    to.type = 'text'; to.value = rule.to; to.placeholder = 'correct to…';
-    to.setAttribute('aria-label', 'Replace to');
-    to.addEventListener('input', function () { rule.to = to.value; });
-
+    const actions = document.createElement('div');
+    actions.className = 'settings-row';
+    const name = document.createElement('span');
+    name.className = 'settings-row-label muted small';
+    name.textContent = 'Rule ' + (idx + 1);
     const up = iconBtn(icon('chevron-up'), 'Move up', function () { move(ed, idx, -1); }, { track: 'glossary-rule-up' });
     const down = iconBtn(icon('chevron-down'), 'Move down', function () { move(ed, idx, 1); }, { track: 'glossary-rule-down' });
     up.disabled = idx === 0;
@@ -119,10 +120,29 @@ function renderRepl(ed) {
       rules.splice(idx, 1); renderRepl(ed);
     }, { track: 'glossary-rule-delete' });
     del.classList.add('danger');
+    actions.append(name, up, down, del);
 
-    row.append(from, arrow, to, up, down, del);
-    ed.replList.appendChild(row);
+    group.append(from, to, actions);
+    ed.replList.appendChild(group);
   });
+}
+
+// One borderless text row (controls/row-control) that writes what is typed.
+function textRow(labelText, ariaLabel, value, onInput) {
+  const label = document.createElement('label');
+  label.className = 'settings-row row-control';
+  const name = document.createElement('span');
+  name.className = 'settings-row-label';
+  name.textContent = labelText;
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'row-control-input';
+  input.value = value;
+  input.placeholder = 'None';
+  input.setAttribute('aria-label', ariaLabel);
+  input.addEventListener('input', function () { onInput(input.value); });
+  label.append(name, input);
+  return label;
 }
 
 function move(ed, idx, delta) {

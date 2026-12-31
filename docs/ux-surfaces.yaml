@@ -1620,7 +1620,7 @@ surfaces:
     reach:
       - the gear in any pane's header
     holds:
-      - Display, Startup, Performance, Machines, Health, Data structure, Security and About groups
+      - Display, Startup, Performance, Machines, Health, Data structure, Security, About and Info groups
       - a close button
     does:
       - the gear opens it as the full Settings page; a row with a body opens it as a sheet
@@ -1635,6 +1635,7 @@ surfaces:
       - to: settings.data-structure
       - to: shared.security
       - to: settings.about
+      - to: settings.info
 
   - id: settings.display
     area: settings
@@ -1718,7 +1719,7 @@ surfaces:
       - one number field per pool (hot poll, heavy read, action, fan-out, background, media), each with what it runs and its default
       - Save, the sheet's one primary; the close button leaves without saving
     does:
-      - Save writes every field at once; a size that is not a whole number from 1 to 64 is refused with the server's reason in a toast and nothing is written
+      - Save writes every field at once; a size that is not a whole number from 1 to 64 is refused with the reason under its row and nothing is sent; a refusal from the server shows in a toast
       - a line says a restart is pending while a saved size differs from the one running
     why: the pools are built when the hub starts, so a saved size cannot take effect sooner
 
@@ -1886,12 +1887,22 @@ surfaces:
     reach:
       - the About group of Settings
     holds:
-      - Build, Config version and Process
       - Open Langfuse UI
       - Frontier report
     does:
       - the two link rows open in their own tab; the Frontier report is a separate page at `/admin/frontier`, not part of this map
       - the Frontier report tab opens on a single-use ticket; if none can be minted the tab closes and the row's hint says so
+
+  - id: settings.info
+    area: settings
+    title: Info
+    root: data-surface
+    walk:
+      trigger: "#paneHub .home-settings"
+    reach:
+      - the Info group, last in Settings
+    holds:
+      - Build, Config version and Process, read-only
 
   # ------------------------------------------------------------------------------------------- keys
   - id: keys.nav

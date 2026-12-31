@@ -53,6 +53,8 @@ tmp_server.log
 # Local LLM assets — large binaries, host-specific, downloaded by installer
 vendor/
 models/
+# The admin app's Models tab source is not downloaded weights.
+!app_web/static/models/
 
 # Env
 .env

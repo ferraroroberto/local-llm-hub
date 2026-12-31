@@ -235,13 +235,7 @@ ul.cld-sessions > li > .cld-sess-meta code {
 
 /* Sessions card: which trend, its two filters, then the figures over the chart. */
 .sess-metric .segmented-item { flex: 1; }
-.sess-filters {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-sm);
-  margin: 12px 0;
-}
-.sess-filters select { min-width: 0; width: 100%; }
+.sess-filters { margin: 12px 0; }
 .sess-summary {
   margin: 0 0 10px;
   font-size: var(--font-body-sm);
