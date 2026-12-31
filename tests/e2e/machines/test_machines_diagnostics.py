@@ -158,8 +158,10 @@ def _lane_row(**over):
 def _the_lane_tables_show_each_lane_its_stage_and_the_cores_behind_the_percent(page, admin_url):
     reading = {"cpu_percent": 50.0, "cores_used": 8.0, "cores": 16}
     body = {"state": "ok", "reason": None, "cores": 16, "measured_s": 3600, "machine": reading, "unseen": reading,
+            "jobs": {"state": "unknown", "reason": "the launcher is down", "unconfirmed": 0},
             "lanes": [_lane_row(stages=[_lane_row(stage="unit tests", cpu_percent=20.0)])],
-            "others": [_lane_row(kind="unknown", key="unknown", repo=None, issue=None)]}
+            "others": [_lane_row(kind="job", key="job:nightly", job_id="nightly", repo=None, issue=None),
+                       _lane_row(kind="unknown", key="unknown", repo=None, issue=None)]}
     asked = []
 
     def handler(route):
@@ -174,10 +176,11 @@ def _the_lane_tables_show_each_lane_its_stage_and_the_cores_behind_the_percent(p
     for table, cores in (("#laneNow", "4 of 16 cores"), ("#laneTotals", "4 of 16 cores, peak 60.0%")):
         page.wait_for_selector(f"{table} .diag-table", timeout=15000)
         heads = page.locator(f"{table} tbody th").all_inner_texts()
-        assert heads == ["sample-app #77", "Gate: unit tests", "Unknown owner"]
+        assert heads == ["sample-app #77", "Gate: unit tests", "Job: nightly", "Unknown owner"]
         assert page.locator(f"{table} tbody td").first.get_attribute("title") == cores
         assert page.locator(f"{table} .diag-table-wrap").evaluate("el => el.scrollWidth <= el.clientWidth"), (
             f"{table} hides a column past the edge of a phone")
+    assert "Jobs not fully known: the launcher is down." in page.locator("#laneNow").inner_text()
     page.click("#laneWindow [data-value='720']")
     page.wait_for_selector("#laneTotals .diag-table", timeout=15000)
     assert any(url.endswith("hours=720") for url in asked)

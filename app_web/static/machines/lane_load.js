@@ -27,6 +27,7 @@ function fmtSize(mb) {
 function name(row) {
   if (row.kind === 'unknown') return 'Unknown owner';
   if (row.kind === 'other') return 'Other programs';
+  if (row.kind === 'job') return 'Job: ' + row.job_id;
   if (row.kind === 'app') return row.key;
   if (row.issue !== null) return row.repo + ' #' + row.issue;
   // A session with no issue is told apart by its pid, the number after the @.
@@ -84,20 +85,25 @@ function note(text) {
   return '<p class="muted small" role="status">' + escapeHtml(text) + '</p>';
 }
 
+/* A Job the hub could not place counts as an unknown owner, so the table has to say so. */
+function jobsNote(jobs) {
+  return jobs.state === 'unknown' || jobs.state === 'partial' ? ' Jobs not fully known: ' + jobs.reason + '.' : '';
+}
+
 function renderNow(body) {
   if (body.state !== 'ok') {
     return note(body.state === 'unsupported' ? 'Lanes are not sampled on this machine: ' + body.reason + '.'
       : 'Not known yet: ' + body.reason + '.');
   }
   return note('Machine ' + body.machine.cpu_percent.toFixed(1) + '% of ' + body.cores + ' cores. '
-      + body.unseen.cpu_percent.toFixed(1) + '% went to processes too short to see.')
-    + table([['Lane or app'], CPU_HEAD, ['Memory'], ['Disk', DISK_TITLE], ['Procs']], rowsOf(body, nowRow));
+      + body.unseen.cpu_percent.toFixed(1) + '% went to processes too short to see.' + jobsNote(body.jobs))
+    + table([['Lane, Job or app'], CPU_HEAD, ['Memory'], ['Disk', DISK_TITLE], ['Procs']], rowsOf(body, nowRow));
 }
 
 function renderTotals(body) {
   if (body.state !== 'ok') return note('Not known: ' + body.reason + '.');
   return note('Measured for ' + fmtDuration(body.measured_s) + ' of this window. CPU is the average while running.')
-    + table([['Lane or app'], CPU_HEAD, ['Memory', 'The most it held'], ['Disk', DISK_TITLE], ['Ran']],
+    + table([['Lane, Job or app'], CPU_HEAD, ['Memory', 'The most it held'], ['Disk', DISK_TITLE], ['Ran']],
       rowsOf(body, totalsRow));
 }
 

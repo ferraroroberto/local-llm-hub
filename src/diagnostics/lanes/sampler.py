@@ -2,8 +2,8 @@
 
 One read of the kernel's process table per tick gives every process's CPU time,
 memory and I/O counters; the difference from the previous tick is summed per
-lane (``book`` and ``markers`` say whose each process is). Read-only: nothing is
-stopped, signalled or opened for writing.
+lane, Job or app (``book``, ``markers`` and ``jobs`` say whose each process is).
+Read-only: nothing is stopped, signalled or opened for writing.
 
 CPU is always a share of the whole machine: 100% is every logical core busy.
 A process that starts and ends between two ticks is never seen, so its CPU is
@@ -26,12 +26,13 @@ from typing import Any, Callable, Deque, Dict, List, NamedTuple, Optional, Tuple
 import psutil
 
 from src.diagnostics import ownership, settings
-from src.diagnostics.lanes import history, markers
+from src.diagnostics.lanes import history, jobs, markers
 from src.diagnostics.lanes.book import Key, Known, ProcessBook
 from src.diagnostics.lanes.history import Group, Tick, Usage, cpu_reading
 from src.health.core import periodic
 from src.health.probes import win_probe
 from src.health.processes import process_table
+from src.health.processes.process_table import SAME_START_S
 
 logger = logging.getLogger(__name__)
 
@@ -66,12 +67,14 @@ class LaneSampler:
 
     def __init__(self, *, read_rows: Callable[[bool], List[Dict[str, Any]]] = process_table.read_rows,
                  book: Optional[ProcessBook] = None, read_markers: Optional[Callable[[], markers.Markers]] = None,
+                 read_jobs: Optional[Callable[[], jobs.RunningJobs]] = None,
                  write: Callable[[List[Tick], float], None] = history.write, busy_s: Callable[[], float] = _busy_s,
                  cores: Optional[int] = None, wall: Callable[[], float] = time.time,
                  steady: Callable[[], float] = time.monotonic) -> None:
         self._read_rows, self._write, self._busy = read_rows, write, busy_s
         self._book = book or ProcessBook(process_table.identify, process_table.cwd_of)
         self._markers = read_markers or markers.MarkerReader().read
+        self._jobs = read_jobs or jobs.JobsReader().read
         self._cores = cores or os.cpu_count() or 1
         self._wall, self._steady = wall, steady
         self._before: Dict[Key, _Counters] = {}
@@ -110,17 +113,18 @@ class LaneSampler:
         if before_at is None or not 0 < now - before_at[0] <= _MAX_WINDOW_S:
             return None
         window = now - before_at[0]
-        usage = self._sum(rows, before, after, before_at[1])
+        running = self._jobs()
+        usage = self._sum(rows, before, after, before_at[1], running)
         capacity = window * self._cores
         # Both clocks are read a moment before the table, so a full machine can read slightly over.
         total = sum(u.cpu_s for group, u in usage.items() if not group.stage)
         if total > capacity:
             usage = {g: u._replace(cpu_s=u.cpu_s * capacity / total) for g, u in usage.items()}
         return Tick(ts=wall, window_s=window, cores=self._cores,
-                    busy_s=min(capacity, max(0.0, busy - before_at[2])), usage=usage)
+                    busy_s=min(capacity, max(0.0, busy - before_at[2])), usage=usage, jobs=running)
 
     def _sum(self, rows: List[Dict[str, Any]], before: Dict[Key, _Counters], after: Dict[Key, _Counters],
-             before_wall: float) -> Dict[Group, Usage]:
+             before_wall: float, running: jobs.RunningJobs) -> Dict[Group, Usage]:
         marks = self._markers()
         self._gate_lane = {k: v for k, v in self._gate_lane.items() if k in after}
         gates = {key: gate for key in after if (gate := marks.gates.get(key[0])) and markers.names(gate.since, key[1])}
@@ -138,7 +142,7 @@ class LaneSampler:
             known = self._book.known[key]
             used = Usage(max(0.0, now.cpu_s - then.cpu_s), row["memory_mb"],
                          max(0, now.read_bytes - then.read_bytes), max(0, now.write_bytes - then.write_bytes), 1)
-            group = self._group(known, marks)
+            group = self._group(known, marks, running)
             out[group] = out[group].plus(used) if group in out else used
             gate = next((gates[k] for k in known.chain if k in gates), None) if gates else None
             if gate is not None and group.kind == history.LANE:
@@ -146,8 +150,14 @@ class LaneSampler:
                 out[stage] = out[stage].plus(used) if stage in out else used
         return out
 
-    def _group(self, known: Known, marks: markers.Markers) -> Group:
+    def _group(self, known: Known, marks: markers.Markers, running: jobs.RunningJobs) -> Group:
         owner = known.owner
+        for pid, started in known.chain:  # a Job's agent session is the Job's, not a lane
+            root = running.roots.get(pid)
+            if root is not None and abs(root[0] - started) <= SAME_START_S:
+                return history.job_group(root[1])
+        if known.by_executor and not running.complete:
+            return Group(history.UNKNOWN, history.UNKNOWN, None, None, "")
         if known.session is not None:
             repo, issue = self._lane_of(known, marks)
             pid, started = known.session
@@ -199,7 +209,8 @@ class LaneSampler:
         with self._lock:
             tick, interval, store_state, cost = self._latest, self._interval_s, self._store_state, list(self._cost)
         base = {"interval_s": interval, "store": store_state, "cores": self._cores, "sampler": self._cost_view(cost)}
-        empty = {"sampled_at": None, "machine": None, "unseen": None, "lanes": None, "others": None}
+        empty = {"sampled_at": None, "machine": None, "unseen": None, "owners": None, "jobs": None,
+                 "lanes": None, "others": None}
         if not supported():
             return {**base, **empty, "state": "unsupported", "reason": "lanes are sampled on 64-bit Windows only"}
         if tick is None:
@@ -215,6 +226,7 @@ class LaneSampler:
         return {**base, "state": "ok", "reason": None, "sampled_at": tick.ts,
                 "machine": cpu_reading(tick.busy_s, tick.window_s, tick.cores),
                 "unseen": cpu_reading(tick.busy_s - sum(u.cpu_s for _, u in whole), tick.window_s, tick.cores),
+                "owners": _owners(tick), "jobs": tick.jobs.view(),
                 "lanes": [{**r, "stages": stages.get(r["key"], [])} for r in rows if r["kind"] == history.LANE],
                 "others": [r for r in rows if r["kind"] != history.LANE]}
 
@@ -225,6 +237,18 @@ class LaneSampler:
             return {"cpu_percent": None, "one_core_percent": None, "samples": 0}
         used = 100.0 * sum(cpu for cpu, _ in cost) / seconds
         return {"cpu_percent": round(used / self._cores, 3), "one_core_percent": round(used, 2), "samples": len(cost)}
+
+
+def _owners(tick: Tick) -> Dict[str, Dict[str, Any]]:
+    """The whole machine split by owner type: together the entries are every core for the whole window."""
+    spent = dict.fromkeys((history.LANE, history.JOB, history.APP, history.OTHER, history.UNKNOWN), 0.0)
+    for group, usage in tick.usage.items():
+        if not group.stage:
+            spent[group.kind] += usage.cpu_s
+    seen = sum(spent.values())
+    spent["unseen"] = max(0.0, tick.busy_s - seen)
+    spent["idle"] = tick.window_s * tick.cores - max(tick.busy_s, seen)
+    return {owner: cpu_reading(cpu_s, tick.window_s, tick.cores) for owner, cpu_s in spent.items()}
 
 
 def _now_view(usage: Usage, tick: Tick) -> Dict[str, Any]:

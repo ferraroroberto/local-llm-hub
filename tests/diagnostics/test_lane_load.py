@@ -6,10 +6,11 @@ import json
 import time
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from src.diagnostics import attribution, settings, store
-from src.diagnostics.lanes import history, markers, sampler
+from src.diagnostics.lanes import history, jobs, markers, sampler
 from src.diagnostics.lanes.book import ProcessBook
 
 ROOT = json.loads(attribution.DEFAULT_RULES_PATH.read_text(encoding="utf-8"))["fleet_roots"][0]
@@ -37,10 +38,11 @@ class World:
         self.procs, self.args, self.busy = {}, {}, 0.0
         self.cwd = {}
         self.marks = markers.Markers()
+        self.jobs = jobs.RunningJobs(jobs.OK, None)
         self.sampler = sampler.LaneSampler(
             read_rows=lambda _commands: [dict(r) for r in self.procs.values()],
             book=ProcessBook(lambda pid, _started: (None, self.args.get(pid)), self.cwd.get),
-            read_markers=lambda: self.marks, busy_s=lambda: self.busy, cores=16,
+            read_markers=lambda: self.marks, read_jobs=lambda: self.jobs, busy_s=lambda: self.busy, cores=16,
             wall=lambda: self.now, steady=lambda: self.now, **kwargs)
         self.start(10, 5, "explorer.exe", "explorer.exe", age=900)
         self.start(SESSION_PID, 10, "claude.exe", "claude", age=800)
@@ -102,6 +104,76 @@ def test_a_process_with_no_lane_is_its_app_or_unknown_and_never_a_lane():
     assert {(r["kind"], r["key"]) for r in out["others"]} >= {
         ("app", "chrome"), ("unknown", "unknown"), ("other", "other"), ("app", "sample-app")}
     assert [r["processes"] for r in out["lanes"]] == [1]
+
+
+def _job_world():
+    """A Job (root 71) that runs an agent session, under the launcher's executor, beside a lane and an app."""
+    world = World()
+    world.start(70, 10, "pythonw.exe", f"{ROOT}/app-launcher/.venv/Scripts/pythonw.exe scripts/launcher.py run-job nightly")
+    world.start(71, 70, "python.exe", f"{ROOT}/sample-app/.venv/Scripts/python.exe -m nightly")
+    world.start(72, 71, "claude.exe", "claude -p x")
+    world.start(44, 10, "python.exe", f"{ROOT}/sample-app/.venv/Scripts/python.exe -m app")
+    world.jobs = jobs.RunningJobs(jobs.OK, None, {71: (world.procs[71]["started_at"], "nightly")})
+    return world
+
+
+def _owned(out):
+    return {owner: reading["cpu_percent"] for owner, reading in out["owners"].items()}
+
+
+def test_a_jobs_whole_tree_is_the_jobs_and_the_owners_add_up_to_the_machine():
+    world = _job_world()
+    world.tick()
+    world.busy += 8.0
+    out = world.tick(p71=8.0, p72=8.0, p30=16.0, p44=4.0, p70=4.0)
+    job, = [r for r in out["others"] if r["kind"] == "job"]
+    assert (job["job_id"], job["cpu_percent"], job["processes"]) == ("nightly", 20.0, 2)
+    assert [r["processes"] for r in out["lanes"]] == [1], "the Job's agent session is no lane"
+    assert _owned(out) == {"lane": 20.0, "job": 20.0, "app": 10.0, "other": 0.0, "unknown": 0.0, "unseen": 10.0, "idle": 40.0}
+    assert out["jobs"] == {"state": "ok", "reason": None, "unconfirmed": 0}
+
+
+def test_a_job_the_list_does_not_name_is_unknown_and_never_an_app_while_the_list_is_incomplete():
+    world = _job_world()
+    listed = world.jobs.roots
+    world.jobs = jobs.RunningJobs()
+    world.tick()
+    out = world.tick(p71=8.0, p44=8.0)
+    assert (out["jobs"]["state"], _owned(out)["unknown"], _owned(out)["app"]) == ("unknown", 10.0, 10.0)
+    world.jobs = jobs.RunningJobs(jobs.PARTIAL, "x", {}, 1)
+    assert _owned(world.tick(p71=8.0))["unknown"] == 10.0
+    # Once listed, it stays the Job's through a failed read; a reused pid is not it.
+    world.jobs = jobs.RunningJobs(jobs.UNKNOWN, "down", listed)
+    assert _owned(world.tick(p71=8.0))["job"] == 10.0
+    world.jobs = jobs.RunningJobs(jobs.OK, None, {71: (listed[71][0] - 50, "older")})
+    assert _owned(world.tick(p71=8.0))["job"] == 0.0
+
+
+def test_the_launchers_list_is_read_and_a_failed_read_is_unknown_with_the_last_roots():
+    now, answer, asked = [0.0], [httpx.Response(200, json={
+        "jobs": [{"job_id": "nightly", "run_id": "r", "pid": 71, "pid_create_time": 5.5}], "unconfirmed": 0})], []
+
+    def handler(request):
+        asked.append(str(request.url))
+        if answer[0] is None:
+            raise httpx.ConnectError("refused")
+        return answer[0]
+
+    reader = jobs.JobsReader("https://127.0.0.1:1/", transport=httpx.MockTransport(handler), steady=lambda: now[0])
+    good = reader.read()
+    assert (good.state, good.roots, asked) == ("ok", {71: (5.5, "nightly")}, ["https://127.0.0.1:1/api/jobs/running"])
+    for bad in (None, httpx.Response(401), httpx.Response(200, json=[]), httpx.Response(200, text="<html>")):
+        answer[0] = bad
+        now[0] += 60
+        failed = reader.read()
+        assert (failed.state, failed.roots) == ("unknown", good.roots) and failed.reason
+    calls = len(asked)
+    reader.read()
+    assert len(asked) == calls, "a launcher that is down is not asked again at once"
+    answer[0] = httpx.Response(200, json={"jobs": [], "unconfirmed": 2})
+    now[0] += 60
+    assert (reader.read().state, reader.read().unconfirmed) == ("partial", 2)
+    assert jobs.JobsReader("").read().state == "off"
 
 
 def test_a_tool_keeps_its_lane_after_the_shell_that_started_it_has_exited():

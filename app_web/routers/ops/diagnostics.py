@@ -15,7 +15,7 @@ diagnostics modal.
   * ``DELETE /admin/api/diagnostics/runs/{id}``  — drop a run and its rows
   * ``PUT  /admin/api/diagnostics/settings``     — retention, scheduled snapshot, lane sampling
   * ``GET  /admin/api/diagnostics/lanes``        — what each lane uses right now, from memory
-  * ``GET  /admin/api/diagnostics/lanes/totals`` — per lane, gate stage and app over a window
+  * ``GET  /admin/api/diagnostics/lanes/totals`` — per lane, gate stage, Job and app over a window
   * ``GET  /admin/api/diagnostics/lanes/history`` — one lane's timeline
 
 Reads ride the loopback-bypass middleware like the other admin reads. Start /
@@ -250,7 +250,7 @@ async def diagnostics_save_settings(request: Request) -> Dict[str, Any]:
 
 @router.get("/api/diagnostics/lanes")
 async def diagnostics_lanes() -> Dict[str, Any]:
-    """The last sample: every lane, then every app and what has no known owner.
+    """The last sample: every lane, then every Job, app and what has no known owner, and the CPU by owner type.
     In memory only, so it is cheap to poll."""
     return LANE_SAMPLER.current()
 
@@ -269,7 +269,7 @@ async def diagnostics_lane_totals(hours: float = 24.0) -> Dict[str, Any]:
 
 @router.get("/api/diagnostics/lanes/history")
 async def diagnostics_lane_history(key: str, hours: float = 24.0, stage: str = "", raw: bool = False) -> Dict[str, Any]:
-    """One lane's (or app's) timeline by its ``key``: a point per minute, or per sample with ``raw``."""
+    """One lane's (or Job's or app's) timeline by its ``key``: a point per minute, or per sample with ``raw``."""
     window = _window(hours)
     if raw and window > lane_history.MAX_RAW_HOURS:
         raise HTTPException(status_code=400, detail=f"raw samples are served for at most {lane_history.MAX_RAW_HOURS:g} hours")

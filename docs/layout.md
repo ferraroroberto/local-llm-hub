@@ -214,7 +214,8 @@ local-llm-hub/
 │   │   ├── storage_report.py     #   markdown rendering of the storage section
 │   │   ├── ingest.py             #   ingest a portable foreign capture as a run
 │   │   ├── lanes/                #   what each lane uses of the machine over time (docs/operations/lane-load.md)
-│   │   │   ├── sampler.py            #     the 5 s tick: process-table deltas summed per lane, app and gate stage
+│   │   │   ├── sampler.py            #     the 5 s tick: process-table deltas summed per lane, Job, app and gate stage
+│   │   │   ├── jobs.py               #     reads the launcher's running Jobs and their root processes
 │   │   │   ├── book.py               #     each process's owner and parent chain, resolved once at first sight
 │   │   │   ├── markers.py            #     reads the fleet's active-issue and running-gate marker files
 │   │   │   └── history.py            #     samples, one-minute sums, totals and one lane's timeline in the diagnostics database
