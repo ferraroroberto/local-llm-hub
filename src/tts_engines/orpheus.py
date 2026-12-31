@@ -254,6 +254,7 @@ class OrpheusEngine(TTSEngine):
         body = req.text if text is None else text
         # Orpheus-FastAPI prompt convention for the llama.cpp route: the
         # end marker is the model's <|eot_id|> special token (not <|eot|>).
+        # security-exempt: TTS completion format with no system field; the reply is audio codes only, never run
         return f"<|audio|>{voice}: {body}<|eot_id|>"
 
     @staticmethod

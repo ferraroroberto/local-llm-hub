@@ -248,6 +248,7 @@ async function onMine(ed) {
     toast('Mining failed: ' + String(exc.message || exc), 'error');
   } finally {
     ed.mineBtn.disabled = false;
+    // security-exempt: restores the button's own markup, saved before the request
     ed.mineBtn.innerHTML = orig;
   }
 }
@@ -340,6 +341,7 @@ function iconBtn(glyph, label, onClick, opts) {
   b.type = 'button';
   if (opts && opts.track) b.dataset.track = opts.track;
   b.className = 'icon-button';
+  // security-exempt: every caller passes an icon() SVG string
   b.innerHTML = glyph;  // glyph is an icon() SVG string (no user input)
   b.title = label;
   b.setAttribute('aria-label', label);

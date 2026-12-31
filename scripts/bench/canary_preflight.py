@@ -163,6 +163,7 @@ def _timed(fn) -> Dict[str, object]:
         return {"ok": True, "text": fn(), "elapsed_s": round(time.perf_counter() - start, 3)}
     except Exception as exc:  # one clip failing must not hide the others
         log.warning("❌ %s: %s", type(exc).__name__, exc)
+        # security-exempt: local CLI bench; the text goes to the operator's own results file, never to a client
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}", "elapsed_s": None}
 
 

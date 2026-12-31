@@ -721,10 +721,11 @@ async def peer_health(
             "address": base,
         }
     except Exception as exc:  # noqa: BLE001 — network / connection / DNS
+        logger.debug("peer health of %s failed: %s: %s", host_id, type(exc).__name__, exc)
         return {
             "reachable": False,
             "status_code": 0,
-            "error": f"{type(exc).__name__}: {exc}",
+            "error": type(exc).__name__,
             "address": base,
         }
 

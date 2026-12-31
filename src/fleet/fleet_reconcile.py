@@ -111,7 +111,8 @@ async def _remote_model_action(host_id: str, base: str, model_id: str, action: s
             timeout=_PEER_TIMEOUT_S,
         )
     except httpx.HTTPError as exc:
-        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        logger.warning("⚠️ fleet reconcile: %s %s on %s failed: %s: %s", action, model_id, host_id, type(exc).__name__, exc)
+        return {"ok": False, "error": type(exc).__name__}
     try:
         body = r.json()
     except ValueError:

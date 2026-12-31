@@ -72,6 +72,7 @@ SWEEP: List[Tuple[str, List[str], bool]] = [
 
 def _orpheus_prompt(text: str, voice: str) -> str:
     """The llama.cpp-route prompt convention used by OrpheusEngine._prompt_for."""
+    # security-exempt: TTS completion format with no system field; the reply is audio codes only, never run
     return f"<|audio|>{voice}: {text}<|eot_id|>"
 
 
