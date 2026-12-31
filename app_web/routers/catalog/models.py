@@ -662,11 +662,12 @@ async def _timed_probe(
     try:
         r = await client.post(url, timeout=timeout, **post_kwargs)
     except httpx.HTTPError as exc:
+        logger.warning("⚠️ model ping of %s failed: %s: %s", url, type(exc).__name__, exc)
         return {
             "ok": False,
             "status": 0,
             "latency_ms": (time.monotonic_ns() - t0) / 1e6,
-            "error": str(exc),
+            "error": type(exc).__name__,
         }
     return shape(r, (time.monotonic_ns() - t0) / 1e6)
 

@@ -185,7 +185,7 @@ def test_ping_transport_error_is_a_status_zero_envelope(monkeypatch):
     body = resp.json()
     assert body["ok"] is False
     assert body["status"] == 0
-    assert body["error"] == "hub unreachable"
+    assert body["error"] == "ConnectError"
     assert body["latency_ms"] >= 0
 
 

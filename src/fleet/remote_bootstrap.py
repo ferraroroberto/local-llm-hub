@@ -131,7 +131,8 @@ async def _poll_health(host_id: str) -> Dict[str, Any]:
             if r.status_code < 500:
                 return {"reachable": True, "address": base}
         except Exception as exc:  # noqa: BLE001
-            last_error = f"{type(exc).__name__}: {exc}"
+            logger.debug("health poll of %s failed: %s: %s", host_id, type(exc).__name__, exc)
+            last_error = type(exc).__name__
         await asyncio.sleep(_HEALTH_POLL_INTERVAL_S)
     return {"reachable": False, "address": base, "error": last_error or "timed out"}
 

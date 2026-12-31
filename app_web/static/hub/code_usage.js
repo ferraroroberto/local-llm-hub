@@ -302,6 +302,7 @@ function setLoadError(reason) {
     // restoring them needs the original HTML, not a text snapshot.
     if (_pristineEmptyMsg[key] === undefined) _pristineEmptyMsg[key] = msg.innerHTML;
     if (failed) msg.textContent = 'Could not load — see the error above.';
+    // security-exempt: restores this element's own markup, captured above before any change
     else msg.innerHTML = _pristineEmptyMsg[key];
   });
   if (!failed) { applyView(); return; }
