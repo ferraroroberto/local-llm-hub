@@ -34,7 +34,7 @@ import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Set, Tuple
 
 from ..fsio.runtime_files import copy_file, make_dirs, save_bytes, save_text
 from ..host_profile import get_host
@@ -86,6 +86,8 @@ _REGULAR = "Regular File"
 AUDIT_CLEAN = "clean"
 AUDIT_MISS = "miss"
 AUDIT_UNKNOWN = "unknown"
+# The workflow skipped the audit step. Unmeasured, unless the night shows there was no e2e leg to audit.
+AUDIT_NOT_RUN = "not-run"
 # READY has no audit line at all: written before the audit existed, so it can never be measured.
 AUDIT_LEGACY = "legacy"
 
@@ -101,6 +103,7 @@ AUDIT_NOT_MEASURED = "audit_unknown"  # the audit was not measured, or the filin
 # A red night writes no routing audit; its failure is already reported (ci_reported), so the
 # missing audit is a consequence of it and not a separate unknown.
 AUDIT_FAILED_NIGHT = "audit_failed_night"
+AUDIT_NOT_APPLICABLE = "audit_not_applicable"  # green night of a repo with no e2e leg
 WOULD_FILE = "would_file"  # --dry-run only
 LEGACY = "legacy"  # a folder that predates the audit or the READY marker; can never become measurable
 # A night whose READY records no measured audit and was already unknown on earlier pulls. It is
@@ -213,7 +216,7 @@ def _audit_word(fields: List[str]) -> str:
     dispatcher, which says nothing about the folder, so it stays unmeasured."""
     if not fields:
         return AUDIT_UNKNOWN
-    if fields[0] in (AUDIT_CLEAN, AUDIT_MISS):
+    if fields[0] in (AUDIT_CLEAN, AUDIT_MISS, AUDIT_NOT_RUN):
         return fields[0]
     return AUDIT_LEGACY if fields[0] == "-" else AUDIT_UNKNOWN
 
@@ -548,7 +551,7 @@ def run_pass(ssh: Ssh, send: Sender, conn, staging_root: Path, *, window_days: i
             continue
         need_images = not store.run_delivered(conn, entry.repo, entry.run_id)
         need_audit = entry.audit == AUDIT_MISS and not store.audit_filed(conn, entry.repo, entry.run_id)
-        if entry.audit == AUDIT_UNKNOWN:
+        if entry.audit in (AUDIT_UNKNOWN, AUDIT_NOT_RUN):
             # Never folded into clean: the night was not measured. Not recorded, so every pass says so.
             report.outcomes.append(RunOutcome(entry.repo, entry.run_id, AUDIT_NOT_MEASURED, "READY records no measured routing audit", unresolvable=True))
         elif entry.audit == AUDIT_LEGACY:
@@ -574,19 +577,30 @@ def run_pass(ssh: Ssh, send: Sender, conn, staging_root: Path, *, window_days: i
         nights = [(e.repo, e.run_id, e.age_s) for e in runs if e.ready and e.age_s <= window_s and e.audit != AUDIT_LEGACY]
         report.ci_outcomes = nightly_ci.run_ci_stage(
             nights, ssh, gh, send, conn, staging_root, now=time.time() if now is None else now, dry_run=dry_run)
-        _explain_unmeasured_red_nights(report, conn)
+        no_e2e = {(e.repo, e.run_id) for e in runs if e.audit == AUDIT_NOT_RUN and e.e2e == AUDIT_NOT_RUN}
+        _explain_unmeasured_nights(report, conn, no_e2e)
     _settle_unknown_nights(report, conn, time.time() if now is None else now, dry_run)
     return report
 
 
-def _explain_unmeasured_red_nights(report: PassReport, conn) -> None:
-    """Re-label an unmeasured audit whose night was reported red as :data:`AUDIT_FAILED_NIGHT`.
-    The line is still printed; it just stops being a second red signal for a failure already
-    reported. A night with no known result (or none reported) keeps ``audit_unknown``."""
+def _explain_unmeasured_nights(report: PassReport, conn, no_e2e: Set[Tuple[str, str]]) -> None:
+    """Re-label an unmeasured audit that the night's reported result accounts for. The line is
+    still printed; it just stops turning the verdict red.
+
+    Red is :data:`AUDIT_FAILED_NIGHT`: a second signal for a failure already reported. Green
+    with neither an e2e leg nor an audit run (``no_e2e``) is :data:`AUDIT_NOT_APPLICABLE`: a
+    declared leg that never ran makes the night red, so this repo declares none. A night with
+    no known result (or none reported) keeps ``audit_unknown``."""
     for i, o in enumerate(report.outcomes):
-        if o.state == AUDIT_NOT_MEASURED and store.ci_result(conn, o.repo, o.run_id) == "red":
+        if o.state != AUDIT_NOT_MEASURED:
+            continue
+        result = store.ci_result(conn, o.repo, o.run_id)
+        if result == "red":
             report.outcomes[i] = RunOutcome(
                 o.repo, o.run_id, AUDIT_FAILED_NIGHT, "the night failed (reported as ci_reported), so no routing audit was measured")
+        elif result == "green" and (o.repo, o.run_id) in no_e2e:
+            report.outcomes[i] = RunOutcome(
+                o.repo, o.run_id, AUDIT_NOT_APPLICABLE, "the night was green with no e2e leg, so there is no routing audit to measure")
 
 
 def _settle_unknown_nights(report: PassReport, conn, now: float, dry_run: bool) -> None:
@@ -659,7 +673,7 @@ def _print_report(report: PassReport) -> None:
     if not report.outcomes:
         print("ℹ️ nothing new to deliver")
     icons = {DELIVERED: "✅", EMPTY: "ℹ️", PENDING: "ℹ️", WOULD_DELIVER: "ℹ️", REFUSED: "❌", NOT_CONFIRMED: "⚠️",
-             AUDIT_FILED: "✅", AUDIT_NOT_MEASURED: "⚠️", AUDIT_FAILED_NIGHT: "ℹ️", WOULD_FILE: "ℹ️", LEGACY: "ℹ️", AUDIT_FINAL_UNKNOWN: "⚠️"}
+             AUDIT_FILED: "✅", AUDIT_NOT_MEASURED: "⚠️", AUDIT_FAILED_NIGHT: "ℹ️", AUDIT_NOT_APPLICABLE: "ℹ️", WOULD_FILE: "ℹ️", LEGACY: "ℹ️", AUDIT_FINAL_UNKNOWN: "⚠️"}
     for o in report.outcomes:
         print(f"{icons[o.state]} {o.repo} run {o.run_id}: {o.state} - {o.detail}")
     ci_icons = {nightly_ci.REPORTED: "✅", nightly_ci.WOULD_REPORT: "ℹ️", nightly_ci.DIGEST_SENT: "✅",
