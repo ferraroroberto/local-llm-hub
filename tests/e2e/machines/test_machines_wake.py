@@ -375,6 +375,7 @@ def _an_unbroken_path_wraps_inside_the_phone_sheet(page, admin_url):
     assert lines.evaluate_all("els => els.every(e => e.scrollWidth <= e.clientWidth)"), "a line overflows its box"
     for box in (sheet, page.locator("#machineSheet")):
         assert box.evaluate("el => el.scrollWidth <= el.clientWidth"), "the sheet scrolls sideways"
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "the page scrolls sideways"
 
 
 def _dormant_machines_raise_no_alert_and_sort_last(page, admin_url, mark):
