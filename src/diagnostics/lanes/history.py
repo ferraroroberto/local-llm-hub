@@ -13,10 +13,12 @@ import time
 from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 from src.diagnostics import store
+from src.diagnostics.lanes.jobs import RunningJobs
 
 logger = logging.getLogger(__name__)
 
-LANE, APP, OTHER, UNKNOWN = "lane", "app", "other", "unknown"
+LANE, JOB, APP, OTHER, UNKNOWN = "lane", "job", "app", "other", "unknown"
+_JOB_KEY = "job:"  # a timeline is asked by key alone, and a Job may share its name with an app
 RAW_KEEP_S = 86400.0
 _MB = 1024 ** 2
 # Raw rows for longer than this are too many for one answer; the minutes serve it.
@@ -30,7 +32,7 @@ def cpu_reading(cpu_s: float, seconds: float, cores: int) -> Dict[str, Any]:
 
 
 class Group(NamedTuple):
-    """Whose usage a row is. ``kind`` is one of the four above."""
+    """Whose usage a row is. ``kind`` is one of the five above."""
 
     kind: str
     key: str
@@ -39,7 +41,12 @@ class Group(NamedTuple):
     stage: str
 
     def view(self) -> Dict[str, Any]:
-        return {"kind": self.kind, "key": self.key, "repo": self.repo, "issue": self.issue}
+        return {"kind": self.kind, "key": self.key, "repo": self.repo, "issue": self.issue,
+                "job_id": self.key.removeprefix(_JOB_KEY) if self.kind == JOB else None}
+
+
+def job_group(job_id: str) -> Group:
+    return Group(JOB, _JOB_KEY + job_id, None, None, "")
 
 
 class Usage(NamedTuple):
@@ -59,6 +66,7 @@ class Tick(NamedTuple):
     cores: int
     busy_s: float
     usage: Dict[Group, Usage]
+    jobs: RunningJobs = RunningJobs()
 
 
 def write(ticks: List[Tick], keep_days: float) -> None:
@@ -116,7 +124,7 @@ def _totals_view(row: Any, cores: int) -> Dict[str, Any]:
 
 
 def totals(hours: float) -> Dict[str, Any]:
-    """Per lane, per gate stage and per app over the last ``hours``, busiest first. Blocking."""
+    """Per lane, gate stage, Job and app over the last ``hours``, busiest first. Blocking."""
     now = time.time()
     since = now - hours * 3600.0
     with store.connect() as conn:
@@ -149,7 +157,7 @@ def totals(hours: float) -> Dict[str, Any]:
 
 
 def series(key: str, hours: float, *, stage: str = "", raw: bool = False) -> List[Dict[str, Any]]:
-    """One lane's or app's history, oldest first: a point per minute, or per sample with ``raw``. Blocking."""
+    """One lane's, Job's or app's history, oldest first: a point per minute, or per sample with ``raw``. Blocking."""
     since = time.time() - hours * 3600.0
     with store.connect() as conn:
         cores = conn.execute("SELECT MAX(cores) FROM lane_machine_minutes").fetchone()[0]

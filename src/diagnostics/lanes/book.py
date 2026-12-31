@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from src.diagnostics import ownership
+from src.diagnostics.lanes import jobs
 
 Key = Tuple[int, float]  # pid and start time: Windows reuses pids
 Identify = Callable[[int, float], Tuple[Optional[str], Optional[List[str]]]]
@@ -28,6 +29,7 @@ class Known:
     owner: Dict[str, Any]
     chain: Tuple[Key, ...]
     session: Optional[Key]
+    by_executor: bool  # it is, or runs under, the launcher's process that runs one Job
 
 
 class ProcessBook:
@@ -82,7 +84,8 @@ class ProcessBook:
 
         owner = ownership.resolve([self._rows[k] for k in chain], cwd_of)[key[0]]
         lane = owner["lane"]
-        return Known(owner=owner, chain=chain, session=by_pid[lane["session_pid"]] if lane else None)
+        return Known(owner=owner, chain=chain, session=by_pid[lane["session_pid"]] if lane else None,
+                     by_executor=any(jobs.is_executor(self._rows[k]) for k in chain))
 
     def _forget(self, now: float) -> None:
         gone = [key for key, seen in self._last_seen.items() if now - seen > _EXITED_KEEP_S]

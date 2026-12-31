@@ -1556,7 +1556,7 @@ surfaces:
     reach:
       - the Diagnostics row
     holds:
-      - Load by lane now, one row per lane with its gate stage under it, then the busiest apps and what has no known owner; the cores behind each CPU percent show on hover
+      - Load by lane now, one row per lane with its gate stage under it, then the busiest Jobs and apps and what has no known owner; the cores behind each CPU percent show on hover
       - Load by lane over time, the same rows summed over 1 h, 24 h, 7 d or 30 d (segmented control)
       - Capture, with a window and a sample interval (segmented controls) and Start capture and One-shot snapshot, or the running capture with its progress and Stop capture, or Taking a snapshot… while a one-shot or scheduled snapshot measures
       - Runs, each with its verdict, trigger and sample count
@@ -1570,6 +1570,7 @@ surfaces:
     states:
       - Reading diagnostics status… and Could not read diagnostics status, with Retry
       - Not known yet, or not sampled on this machine, in place of the lane tables
+      - Jobs not fully known, with the reason, in the note above the lanes now
       - No captures recorded yet
       - Live data unavailable, showing the last known state
     why: a capture runs inside this hub's own process, so a peer's diagnostics are opened on that peer

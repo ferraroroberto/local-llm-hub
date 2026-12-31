@@ -356,7 +356,7 @@ def seed_demo_activity() -> None:
 
 def seed_demo_lanes() -> None:
     """Invented lanes for the Diagnostics dialog: this hub runs no sampler, so the tables would say "not known"."""
-    from src.diagnostics.lanes import history, sampler
+    from src.diagnostics.lanes import history, jobs, sampler
 
     def group(kind: str, key: str, repo: Optional[str] = None, issue: Optional[int] = None, stage: str = "") -> Any:
         return history.Group(kind, key, repo, issue, stage)
@@ -367,6 +367,7 @@ def seed_demo_lanes() -> None:
         group("lane", "sample-app#77", "sample-app", 77, "unit tests"): history.Usage(21.5, 2400, 31 * mb, 9 * mb, 19),
         group("lane", "sample-tasks#12", "sample-tasks", 12): history.Usage(3.2, 640, 6 * mb, mb, 9),
         group("lane", "sample-notes@4321-1", "sample-notes"): history.Usage(0.4, 410, 0, 0, 4),
+        history.job_group("sample-nightly"): history.Usage(4.0, 900, 5 * mb, 2 * mb, 7),
         group("app", "chrome"): history.Usage(2.1, 1800, mb, mb, 24),
         group("other", "other"): history.Usage(0.9, 860, 0, 0, 28),
         group("unknown", "unknown"): history.Usage(0.3, 220, 0, 0, 6),
@@ -374,7 +375,7 @@ def seed_demo_lanes() -> None:
     now = time.time()
     history.write([history.Tick(now - 5 * i, 5.0, 16, 36.0, usage) for i in range(240, 0, -1)], 30)
     # Dated ahead, so the one sample never goes stale while a page is being looked at.
-    sampler.SAMPLER._latest = history.Tick(now + 86400, 5.0, 16, 36.0, usage)
+    sampler.SAMPLER._latest = history.Tick(now + 86400, 5.0, 16, 36.0, usage, jobs.RunningJobs(jobs.OK, None))
 
 
 def main(argv: Optional[List[str]] = None) -> None:

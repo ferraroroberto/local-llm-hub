@@ -1,6 +1,6 @@
 # Lane load
 
-What each lane, and each gate stage inside it, uses of this machine: CPU, memory, disk and process count, now and over time. It answers "what is pinning the machine" with a lane and a stage instead of a wall of `python.exe`.
+What each lane, each gate stage inside it, and each scheduled Job uses of this machine: CPU, memory, disk and process count, now and over time. It answers "what is pinning the machine" with a lane and a stage instead of a wall of `python.exe`.
 
 Reach it from the admin app's **Machines** tab, in the **Diagnostics** dialog: **Load by lane now** and **Load by lane over time**.
 
@@ -12,7 +12,8 @@ Reach it from the admin app's **Machines** tab, in the **Diagnostics** dialog: *
 | --- | --- |
 | Lane with an issue | Every process of an agent session working on that issue, and any process running from that issue's worktree |
 | Lane without an issue | An agent session with no known issue, one row per session |
-| App | A process outside any lane whose app is known |
+| Job (`job`) | Every process under the root of a Job the launcher is running, an agent session it started included. `job_id` names the Job |
+| App | A process outside any lane or Job whose app is known |
 | Other programs (`other`) | The whole parent chain was read, nothing fleet is on it, and the program has no name in the attribution rules |
 | Unknown owner (`unknown`) | The owner could not be established. It is never folded into a lane |
 
@@ -23,6 +24,23 @@ A session's issue comes from the first of these that answers:
 3. the folder the session started in.
 
 A tool that only names another checkout on its command line does not move the lane.
+
+## Jobs
+
+app-launcher owns the scheduled Jobs. Every sample reads its `GET /api/jobs/running`, which lists each running Job's root process by pid and start time, and gives that Job everything under the root. The launcher's own `run-job` process above the root stays app-launcher's.
+
+`jobs` in the answer says how good that reading is:
+
+| `jobs.state` | Meaning |
+| --- | --- |
+| `ok` | The list was read and is complete |
+| `partial` | The launcher has running Jobs whose process it could not confirm; `unconfirmed` counts them |
+| `unknown` | The list could not be read, with the `reason`. It is asked again 15 seconds later |
+| `off` | `APP_LAUNCHER_BASE_URL` is empty: this machine has no launcher |
+
+While the list is `partial` or `unknown`, a Job that was already listed stays attributed for as long as its root runs, and anything else under a `run-job` process counts as an unknown owner, never as an app.
+
+The launcher is reached at `https://127.0.0.1:8445`. Set `APP_LAUNCHER_BASE_URL` in `.env` when it listens elsewhere, or over plain HTTP because it has no password.
 
 ## Gate stages
 
@@ -37,14 +55,15 @@ Both markers are read from the hooks-state folder (`~/.claude/hooks/state`, or `
 - **Memory** is private memory, as in the process list.
 - **Disk** is the read and write byte count Windows keeps per process. It includes reads served from the file cache and pipe traffic, so it can be higher than what reached the drive.
 - **`unseen`** is what the machine used beyond the processes that were read, mostly processes that started and ended between two samples. It is given to no lane.
+- **`owners`** splits the whole machine by owner type: `lane`, `job`, `app`, `other`, `unknown`, `unseen` and `idle`. Together they are 100%, within rounding.
 - Over a window, CPU is the average **while the lane was running**; `cpu_seconds` is the total and `measured_s` says how much of the window was sampled.
 
 ## Endpoints
 
 | Endpoint | Answers |
 | --- | --- |
-| `GET /admin/api/diagnostics/lanes` | The last sample: `lanes` (each with its `stages`), `others`, `machine`, `unseen`, and `sampler`, the sampler's own CPU cost. From memory |
-| `GET /admin/api/diagnostics/lanes/totals?hours=24` | Sums, averages and peaks per lane, stage and app over the window |
+| `GET /admin/api/diagnostics/lanes` | The last sample: `lanes` (each with its `stages`), `others` (Jobs, apps and the rest), `machine`, `unseen`, `owners`, `jobs`, and `sampler`, the sampler's own CPU cost. From memory |
+| `GET /admin/api/diagnostics/lanes/totals?hours=24` | Sums, averages and peaks per lane, stage, Job and app over the window |
 | `GET /admin/api/diagnostics/lanes/history?key=<key>&hours=24` | One row's timeline, a point per minute. `stage=<name>` narrows it to one stage; `raw=true` gives every sample, for at most 6 hours |
 
 `state` is `ok`, `unknown` with a `reason` (no sample yet, a stale one, no history in the window) or `unsupported`.
