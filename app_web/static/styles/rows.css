@@ -37,6 +37,8 @@
 .sheet-meta { margin: 0; color: var(--muted); font-size: var(--font-body-sm); overflow-wrap: anywhere; }
 .sheet-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .sheet-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
+/* A button alone in the grid fills the row instead of leaving an empty half. */
+.sheet-buttons > :only-child { grid-column: 1 / -1; }
 .sheet-buttons .button-tint {
   display: inline-flex;
   align-items: center;

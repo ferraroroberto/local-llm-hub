@@ -1494,7 +1494,7 @@ surfaces:
       - a machine row on a wide window
     holds:
       - the machine's name and a Terminal button in its head
-      - the same body as the machine sheet, with the gauges in two columns
+      - the same body as the machine sheet, with the gauges in two columns and Remote across its whole row
     states:
       - Select a machine. until one is chosen
     desktop: beside the list; on a phone the sheet is used instead
