@@ -97,13 +97,13 @@ function renderNow(body) {
   }
   return note('Machine ' + body.machine.cpu_percent.toFixed(1) + '% of ' + body.cores + ' cores. '
       + body.unseen.cpu_percent.toFixed(1) + '% went to processes too short to see.' + jobsNote(body.jobs))
-    + table([['Lane, Job or app'], CPU_HEAD, ['Memory'], ['Disk', DISK_TITLE], ['Procs']], rowsOf(body, nowRow));
+    + table([['Owner'], CPU_HEAD, ['Memory'], ['Disk', DISK_TITLE], ['Procs']], rowsOf(body, nowRow));
 }
 
 function renderTotals(body) {
   if (body.state !== 'ok') return note('Not known: ' + body.reason + '.');
   return note('Measured for ' + fmtDuration(body.measured_s) + ' of this window. CPU is the average while running.')
-    + table([['Lane, Job or app'], CPU_HEAD, ['Memory', 'The most it held'], ['Disk', DISK_TITLE], ['Ran']],
+    + table([['Owner'], CPU_HEAD, ['Memory', 'The most it held'], ['Disk', DISK_TITLE], ['Ran']],
       rowsOf(body, totalsRow));
 }
 
