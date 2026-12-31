@@ -159,6 +159,12 @@ hosts:
     # on the fleet summary, never a warning input.
     ram_mb: 16384
 
+  acer:
+    platform: linux
+    display_name: Acer
+    role: "Linux Mint desktop · SSH · remote support only"
+    icon: monitor
+
 # --- Dynamic model fallback ---
 # A models: row may replace its single `host:` with an ordered preference
 # chain `hosts: [a, b, c]` — entries are bare host ids or `{id: <host>,
