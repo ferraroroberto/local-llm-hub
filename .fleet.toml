@@ -12,9 +12,6 @@ chips       = ["claude -p", "agy gemini", "qwen35-4b :8088", "gemma-26b :8087", 
 # trees live under assets/deploy/, so no extra root is declared.
 shape       = "service"
 extra_roots = []
-# setup.bat is the clone-and-setup entry point a new PC runs by name from the clone root (docs/install.md);
-# the service shape's root-file set has no installer launcher.
-extra_root_files = ["setup.bat"]
 # Contracts with the rest of the fleet (schema: fleet-config architecture/README.md).
 # whisper :8090 is voice-transcriber's server, shared as a lock with the automation repo.
 interfaces = [
