@@ -287,6 +287,10 @@ def _a_wide_window_fills_the_detail_pane(page, admin_url):
     assert detail.is_visible()
     assert page.locator("#machineSheet[open]").count() == 0
     assert detail.locator('[data-machine-action="terminal"]').count() == 1
+    # Terminal is in the header here, so Remote is alone in its row and fills it.
+    remote = detail.locator('.sheet-buttons [data-machine-action="rdp"]')
+    row_width = remote.locator("xpath=..").bounding_box()["width"]
+    assert abs(remote.bounding_box()["width"] - row_width) < 1, "Remote leaves part of its row empty"
     assert detail.locator('[data-machine-action="shutdown"]').count() == 1
     assert "is-selected" in _row(page, "desktop").get_attribute("class")
 
