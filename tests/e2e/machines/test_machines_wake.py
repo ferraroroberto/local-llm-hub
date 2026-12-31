@@ -20,7 +20,8 @@ its own page.
   fix and offers Reboot behind the confirm, disabled with its reason on the
   hub's own machine.
 * Sync is offered only when it can help and reports the outcome; a long reason
-  wraps inside the phone sheet.
+  wraps inside the phone sheet, as does an unbroken path in a health or resource
+  line.
 * A dormant machine is left out until "Show dormant machines" is on, with a
   hidden-count line; shown, it is a neutral row sorted after the live ones,
   raises no alert and is not counted in "N offline".
@@ -357,6 +358,25 @@ def _sync_is_offered_only_when_it_can_help(page, admin_url, mark):
     mark("machines.peer-out-of-sync-phone")
 
 
+def _an_unbroken_path_wraps_inside_the_phone_sheet(page, admin_url):
+    """A finding, fix or resource line naming a long path with no spaces wraps
+    instead of setting the sheet's width."""
+    path = "/" + "x" * 119  # 120 characters, no break opportunity
+    body = copy.deepcopy(FAKE_STATUS)
+    host = body["machines"][0]
+    host["health"] = {"enabled": True, "verdict": "watch", "sampled_at": 0,
+                      "reason": path, "fix": path, "findings": []}
+    host["resources"] = {"enabled": True, "state": "watch", "sampled_at": 0, "reason": path,
+                         "stalls": {"state": "ok", "line": path, "drives": []}}
+    _open_machines(page, admin_url, body)
+    sheet = _open_sheet(page, HUB_HOST)
+    lines = sheet.locator(".machine-health .sheet-meta, .machine-resources .sheet-meta")
+    assert lines.count() == 4
+    assert lines.evaluate_all("els => els.every(e => e.scrollWidth <= e.clientWidth)"), "a line overflows its box"
+    for box in (sheet, page.locator("#machineSheet")):
+        assert box.evaluate("el => el.scrollWidth <= el.clientWidth"), "the sheet scrolls sideways"
+
+
 def _dormant_machines_raise_no_alert_and_sort_last(page, admin_url, mark):
     _open_machines(page, admin_url, DORMANT_STATUS)
 
@@ -460,6 +480,8 @@ def test_machine_rows_and_sheet(browser, admin_url):
         _a_wide_window_fills_the_detail_pane(page, admin_url)
     with fresh_page(browser, viewport=PHONE, has_touch=True) as page:
         _sync_is_offered_only_when_it_can_help(page, admin_url, lambda name: surface(page, name))
+    with fresh_page(browser, viewport=PHONE, has_touch=True) as page:
+        _an_unbroken_path_wraps_inside_the_phone_sheet(page, admin_url)
     with fresh_page(browser, viewport=PHONE, has_touch=True) as page:
         _dormant_machines_raise_no_alert_and_sort_last(page, admin_url, lambda name: surface(page, name))
     with fresh_page(browser, viewport=PHONE, has_touch=True, page_errors=True) as page:

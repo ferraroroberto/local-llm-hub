@@ -1470,6 +1470,7 @@ surfaces:
       - Reboot and Shut down ask for confirmation, and are disabled against stale data
     states:
       - a dormant machine that answers again says so and where to switch Dormant off
+      - a long path in a health or resource line wraps, so the sheet never scrolls sideways
     phone: a full-screen sheet
     why: the sheet and the wide detail pane render one body
     links:
