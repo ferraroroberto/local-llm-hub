@@ -27,6 +27,7 @@ import { icon } from '../_vendored/shell/icons/icons.js';
 import { createRowMenu } from '../_vendored/controls/row-menu/row-menu.js';
 import { confirmDialog } from '../shared/confirm_dialog.js';
 import { pingModel } from './model_ping.js';
+import { parseNumber, readNumberRow, showNumberRow } from '../_vendored/controls/row-control/number-row.js';
 import { row, chip, setHeadLine, defineInfo, isWide, onWideChange, iconVerb } from '../shared/rows.js';
 import { fetchFleetPlacement, renderMemory, hostBodyEl, hostLabel, overCapacityHosts, onFleetPlacement } from '../machines/fleet_placement.js';
 
@@ -628,8 +629,18 @@ function movePlacementHost(ed, i, delta) {
   renderPlacementEditor(ed);
 }
 
+// The idle window's limits; an empty field means the model is never unloaded.
+const IDLE_MINUTES = { min: 1, max: 100000, decimal: false };
+
 async function savePlacement(ed) {
   const draft = ed.draft;
+  // A typed idle window the row refuses must not be saved as "never".
+  if (draft.startup === 'on_demand' && draft.idle
+      && parseNumber(String(draft.idle), IDLE_MINUTES) === null) {
+    ed.errorMsg = 'Idle unload: enter a whole number of minutes, or leave it empty';
+    renderPlacementEditor(ed);
+    return;
+  }
   ed.errorMsg = '';
   ed.saving = true;
   renderPlacementEditor(ed);
@@ -769,9 +780,8 @@ function placementAddRow(ed) {
   const addRow = document.createElement('div');
   addRow.className = 'pe-add-row';
   const sel = document.createElement('select');
-  sel.className = 'select-native pe-add-select';
+  sel.className = 'settings-row-select pe-add-select';
   sel.dataset.track = 'placement-add-host-select';
-  sel.setAttribute('aria-label', 'Host to add to the chain');
   addable.forEach(function (h) {
     const opt = document.createElement('option');
     opt.value = h.id;
@@ -788,25 +798,46 @@ function placementAddRow(ed) {
     ed.draft.chain.push({ id: sel.value, cpu: false });
     renderPlacementEditor(ed);
   });
-  addRow.appendChild(sel);
+  addRow.appendChild(rowGroup(pickerRow('Host to add', sel)));
   addRow.appendChild(addBtn);
   return addRow;
 }
 
+// The hairline box around a run of borderless field rows (controls/row-control).
+function rowGroup(...rows) {
+  const group = document.createElement('div');
+  group.className = 'row-control-group';
+  group.dataset.rowSurface = 'edit';
+  group.append(...rows);
+  return group;
+}
+
+function fieldRow(labelText) {
+  const label = document.createElement('label');
+  label.className = 'settings-row row-control';
+  const name = document.createElement('span');
+  name.className = 'settings-row-label';
+  name.textContent = labelText;
+  label.appendChild(name);
+  return label;
+}
+
+function pickerRow(labelText, select) {
+  const label = fieldRow(labelText);
+  label.appendChild(select);
+  label.insertAdjacentHTML('beforeend', icon('chevron-down', 'settings-row-chevron'));
+  return label;
+}
+
 function placementPolicy(ed) {
   const draft = ed.draft;
-  const policy = document.createElement('div');
-  policy.className = 'pe-policy';
 
-  const startupLabel = document.createElement('label');
-  startupLabel.className = 'pe-field';
-  startupLabel.appendChild(document.createTextNode('Startup'));
   const startupSel = document.createElement('select');
-  startupSel.className = 'select-native pe-startup';
+  startupSel.className = 'settings-row-select pe-startup';
   startupSel.dataset.track = 'placement-startup';
   [
-    { v: 'eager', t: 'always on — load at startup' },
-    { v: 'on_demand', t: 'on demand — load on first request' },
+    { v: 'eager', t: 'Always on' },
+    { v: 'on_demand', t: 'On demand' },
   ].forEach(function (o) {
     const opt = document.createElement('option');
     opt.value = o.v;
@@ -818,30 +849,44 @@ function placementPolicy(ed) {
     draft.startup = startupSel.value;
     renderPlacementEditor(ed);
   });
-  startupLabel.appendChild(startupSel);
-  policy.appendChild(startupLabel);
 
-  const idleLabel = document.createElement('label');
-  idleLabel.className = 'pe-field';
-  idleLabel.appendChild(document.createTextNode('Idle unload (min)'));
-  const idle = document.createElement('input');
-  idle.type = 'number';
-  idle.min = '1';
-  idle.step = '1';
-  idle.className = 'pe-idle';
-  idle.placeholder = 'never';
-  idle.value = draft.idle == null ? '' : String(draft.idle);
-  idle.disabled = draft.startup !== 'on_demand';
-  idle.title = draft.startup === 'on_demand'
+  const onDemand = draft.startup === 'on_demand';
+  const idleRow = fieldRow('Idle unload');
+  idleRow.classList.toggle('pe-field-off', !onDemand);
+  idleRow.title = onDemand
     ? 'Minutes without a request before the idle watchdog unloads the backend (empty = stays up)'
     : 'Only applies to on-demand rows';
-  idle.addEventListener('input', function () {
-    const v = parseInt(idle.value, 10);
-    draft.idle = Number.isFinite(v) && v > 0 ? v : null;
+  const number = document.createElement('span');
+  number.className = 'settings-row-number';
+  const idle = document.createElement('input');
+  idle.type = 'text';
+  idle.inputMode = 'numeric';
+  idle.className = 'settings-row-input pe-idle';
+  idle.placeholder = 'never';
+  idle.value = draft.idle == null ? '' : String(draft.idle);
+  idle.disabled = !onDemand;
+  idle.dataset.min = IDLE_MINUTES.min;
+  idle.dataset.max = IDLE_MINUTES.max;
+  idle.dataset.track = 'placement-idle';
+  const unit = document.createElement('span');
+  unit.className = 'settings-row-unit';
+  unit.textContent = 'min';
+  number.append(idle, unit);
+  const error = document.createElement('span');
+  error.className = 'row-control-error';
+  error.id = 'peIdleError';
+  error.setAttribute('role', 'alert');
+  error.hidden = true;
+  idle.setAttribute('aria-describedby', error.id);
+  idle.addEventListener('input', function () { draft.idle = idle.value.trim() || null; });
+  // Empty is a valid answer here, so only a typed value is checked.
+  idle.addEventListener('blur', function () {
+    if (idle.value.trim()) readNumberRow(idle);
+    else showNumberRow(idle, '');
   });
-  idleLabel.appendChild(idle);
-  policy.appendChild(idleLabel);
-  return policy;
+  idleRow.append(number, error);
+
+  return rowGroup(pickerRow('Startup', startupSel), idleRow);
 }
 
 // --------------------------------------------------------------- the log tail

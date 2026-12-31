@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="/admin/static/_vendored/controls/switch/switch.css">
   <link rel="stylesheet" href="/admin/static/_vendored/shell/auto-update/auto-update.css">
   <link rel="stylesheet" href="/admin/static/_vendored/surfaces/settings-group/settings-group.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/row-control/row-control.css">
   <link rel="stylesheet" href="/admin/static/_vendored/surfaces/empty-state/empty-state.css">
   <link rel="stylesheet" href="/admin/static/_vendored/shell/nav/nav-tabs.css">
   <link rel="stylesheet" href="/admin/static/_vendored/shell/page-foot/page-foot.css">
@@ -230,9 +231,12 @@
         <div class="play-col">
           <section class="card play-composer" id="chatCard" data-surface="playground.chat" data-mode="chat" aria-label="Chat">
             <div class="card-header"><h2><svg class="icon" aria-hidden="true"><use href="#i-flask-conical"></use></svg>Chat</h2></div>
-            <div class="opt-stack">
-              <label for="playgroundModel">Model</label>
-              <select class="select-native" data-track="playground-model" id="playgroundModel" aria-label="Model"></select>
+            <div class="row-control-group" data-row-surface="edit">
+              <label class="settings-row row-control">
+                <span class="settings-row-label">Model</span>
+                <select class="settings-row-select" data-track="playground-model" id="playgroundModel" aria-label="Model"></select>
+                <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </label>
             </div>
 
             <div class="opt-stack">
@@ -257,16 +261,21 @@
                 </div>
               </div>
 
-              <div class="opt-stack">
-                <label>Max tokens</label>
-                <div class="maxtokens-row">
-                  <div id="playgroundMaxTokensSeg" class="segmented" role="group" aria-label="Max tokens preset">
-                    <button type="button" class="segmented-item" aria-pressed="false" data-value="256" data-track="play-maxtokens-256">256</button>
-                    <button type="button" class="segmented-item" aria-pressed="true" data-value="512" data-track="play-maxtokens-512">512</button>
-                    <button type="button" class="segmented-item" aria-pressed="false" data-value="2048" data-track="play-maxtokens-2048">2048</button>
-                    <button type="button" class="segmented-item" aria-pressed="false" data-value="8192" data-track="play-maxtokens-8192">8192</button>
-                  </div>
-                  <input id="playgroundMaxTokens" type="number" min="1" max="32000" value="512" aria-label="Max tokens override">
+              <div class="opt-stack maxtokens-stack">
+                <div class="row-control-group" data-row-surface="edit">
+                  <label class="settings-row row-control">
+                    <span class="settings-row-label">Max tokens</span>
+                    <span class="settings-row-number">
+                      <input id="playgroundMaxTokens" class="settings-row-input" type="text" inputmode="numeric" pattern="[0-9]*" data-min="1" data-max="32000" value="512" aria-label="Max tokens override" aria-describedby="playgroundMaxTokensError">
+                    </span>
+                    <span class="row-control-error" id="playgroundMaxTokensError" role="alert" hidden></span>
+                  </label>
+                </div>
+                <div id="playgroundMaxTokensSeg" class="segmented" role="group" aria-label="Max tokens preset">
+                  <button type="button" class="segmented-item" aria-pressed="false" data-value="256" data-track="play-maxtokens-256">256</button>
+                  <button type="button" class="segmented-item" aria-pressed="true" data-value="512" data-track="play-maxtokens-512">512</button>
+                  <button type="button" class="segmented-item" aria-pressed="false" data-value="2048" data-track="play-maxtokens-2048">2048</button>
+                  <button type="button" class="segmented-item" aria-pressed="false" data-value="8192" data-track="play-maxtokens-8192">8192</button>
                 </div>
               </div>
             </details>
@@ -280,8 +289,13 @@
             <div class="card-header"><h2><svg class="icon" aria-hidden="true"><use href="#i-image"></use></svg>Image</h2></div>
             <div id="imageNone" class="empty-state" data-surface="playground.image-none" hidden><svg class="icon empty-state-icon" aria-hidden="true"><use href="#i-image"></use></svg><p class="empty-state-message">No image model is configured on this hub.</p></div>
             <div class="opt-stack">
-              <label for="imageModel">Model</label>
-              <select class="select-native" data-track="image-model" id="imageModel" aria-label="Image model"></select>
+              <div class="row-control-group" data-row-surface="edit">
+                <label class="settings-row row-control">
+                  <span class="settings-row-label">Model</span>
+                  <select class="settings-row-select" data-track="image-model" id="imageModel" aria-label="Image model"></select>
+                  <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                </label>
+              </div>
               <p id="imageModelNote" class="muted small" style="margin: 4px 0 0;"></p>
             </div>
 
@@ -291,8 +305,13 @@
             </div>
 
             <div class="opt-stack">
-              <label for="imageSize">Size</label>
-              <select class="select-native" data-track="image-size" id="imageSize" aria-label="Image size"></select>
+              <div class="row-control-group" data-row-surface="edit">
+                <label class="settings-row row-control">
+                  <span class="settings-row-label">Size</span>
+                  <select class="settings-row-select" data-track="image-size" id="imageSize" aria-label="Image size"></select>
+                  <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                </label>
+              </div>
               <p id="imageSizeNote" class="muted small" style="margin: 4px 0 0;"></p>
             </div>
 
@@ -327,8 +346,13 @@
             <div class="card-header"><h2><svg class="icon" aria-hidden="true"><use href="#i-volume-2"></use></svg>Speech</h2></div>
             <div id="ttsNone" class="empty-state" data-surface="playground.speech-none" hidden><svg class="icon empty-state-icon" aria-hidden="true"><use href="#i-volume-2"></use></svg><p class="empty-state-message">No voice model is configured on this hub.</p></div>
             <div class="opt-stack">
-              <label for="ttsModel">Voice model</label>
-              <select class="select-native" data-track="tts-model" id="ttsModel" aria-label="TTS model"></select>
+              <div class="row-control-group" data-row-surface="edit">
+                <label class="settings-row row-control">
+                  <span class="settings-row-label">Voice model</span>
+                  <select class="settings-row-select" data-track="tts-model" id="ttsModel" aria-label="TTS model"></select>
+                  <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                </label>
+              </div>
               <p id="ttsAvailability" class="muted small" role="status" aria-live="polite"></p>
             </div>
 
@@ -337,14 +361,17 @@
               <textarea id="ttsInput" rows="4" placeholder="Hey, listen to this."></textarea>
             </div>
 
-            <div class="opt-stack">
-              <label for="ttsLanguage">Language</label>
-              <select class="select-native" data-track="tts-language" id="ttsLanguage" aria-label="Language"></select>
-            </div>
-
-            <div class="opt-stack">
-              <label for="ttsVoice">Voice</label>
-              <select class="select-native" data-track="tts-voice" id="ttsVoice" aria-label="Voice"></select>
+            <div class="row-control-group" data-row-surface="edit">
+              <label class="settings-row row-control">
+                <span class="settings-row-label">Language</span>
+                <select class="settings-row-select" data-track="tts-language" id="ttsLanguage" aria-label="Language"></select>
+                <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </label>
+              <label class="settings-row row-control">
+                <span class="settings-row-label">Voice</span>
+                <select class="settings-row-select" data-track="tts-voice" id="ttsVoice" aria-label="Voice"></select>
+                <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </label>
             </div>
 
             <div class="opt-stack" id="ttsStreamGroup">
@@ -358,14 +385,19 @@
               <summary data-track="tts-more-options" class="opt-group-title" style="cursor: pointer; list-style: revert;">More options</summary>
 
               <div class="opt-stack">
-                <label for="ttsFormat">Format</label>
-                <select class="select-native" data-track="tts-format" id="ttsFormat" aria-label="Response format">
+                <div class="row-control-group" data-row-surface="edit">
+                  <label class="settings-row row-control">
+                    <span class="settings-row-label">Format</span>
+                    <select class="settings-row-select" data-track="tts-format" id="ttsFormat" aria-label="Response format">
                   <option value="wav" selected>wav</option>
                   <option value="mp3">mp3</option>
                   <option value="flac">flac</option>
                   <option value="opus">opus</option>
                   <option value="pcm">pcm</option>
-                </select>
+                  </select>
+                    <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                  </label>
+                </div>
                 <p class="muted small">Streaming always plays raw PCM audio; the other formats apply to full responses.</p>
               </div>
 
@@ -394,9 +426,12 @@
             <p class="jev-privacy muted small"><svg class="icon" aria-hidden="true"><use href="#i-triangle-alert"></use></svg><span>Sent to <code>api.typesafe.ai</code>, a third-party API hosted in the US — don't paste private content.</span></p>
             <p id="jevKeyNote" class="muted small" role="status" aria-live="polite" hidden></p>
 
-            <div class="opt-stack">
-              <label for="jevModel">Model</label>
-              <select class="select-native" data-track="jev-model" id="jevModel" aria-label="Decision model"></select>
+            <div class="row-control-group" data-row-surface="edit">
+              <label class="settings-row row-control">
+                <span class="settings-row-label">Model</span>
+                <select class="settings-row-select" data-track="jev-model" id="jevModel" aria-label="Decision model"></select>
+                <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </label>
             </div>
 
             <div class="opt-stack">
@@ -600,9 +635,17 @@
               <button type="button" class="segmented-item" data-metric="length" aria-pressed="false" data-track="code-sessions-length">Length</button>
               <button type="button" class="segmented-item" data-metric="cost" aria-pressed="false" data-track="code-sessions-cost">Cost</button>
             </div>
-            <div class="sess-filters">
-              <select class="select-native" id="sessModel" data-track="code-sessions-model" aria-label="Model"><option value="all">All models</option></select>
-              <select class="select-native" id="sessProject" data-track="code-sessions-project" aria-label="Project"><option value="all">All projects</option></select>
+            <div class="row-control-group sess-filters" data-row-surface="read">
+              <label class="settings-row row-control">
+                <span class="settings-row-label">Model</span>
+                <select class="settings-row-select" id="sessModel" data-track="code-sessions-model" aria-label="Model"><option value="all">All models</option></select>
+                <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </label>
+              <label class="settings-row row-control">
+                <span class="settings-row-label">Project</span>
+                <select class="settings-row-select" id="sessProject" data-track="code-sessions-project" aria-label="Project"><option value="all">All projects</option></select>
+                <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </label>
             </div>
             <div id="sessBody" hidden>
               <p class="sess-summary" id="sessSummary"></p>
@@ -830,7 +873,7 @@
         <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
       </button>
     </header>
-    <div class="settings-page-body">
+    <div class="settings-page-body" data-row-surface="settings">
       <h3 class="settings-group-label" id="settingsGroupDisplay">Display</h3>
       <section class="card settings-group" data-surface="settings.display" aria-labelledby="settingsGroupDisplay">
         <div class="settings-row">
@@ -898,11 +941,14 @@
       </section>
       <h3 class="settings-group-label" id="settingsGroupAbout">About</h3>
       <section class="card settings-group" data-surface="settings.about" aria-labelledby="settingsGroupAbout">
+        <button data-track="about-langfuse" type="button" class="settings-row" id="aboutLangfuse"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-external-link"></use></svg><span class="settings-row-text"><span class="settings-row-label">Open Langfuse UI</span><span class="settings-row-hint">Traces and long-window analytics</span></span></button>
+        <button data-track="about-frontier" type="button" class="settings-row" id="aboutFrontier" data-href="/admin/frontier"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-chart-line"></use></svg><span class="settings-row-text"><span class="settings-row-label">Frontier report</span><span class="settings-row-hint" aria-live="polite">The latest model comparison run</span></span></button>
+      </section>
+      <h3 class="settings-group-label" id="settingsGroupInfo">Info</h3>
+      <section class="card settings-group" data-surface="settings.info" aria-labelledby="settingsGroupInfo">
         <div class="settings-row"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-tag"></use></svg><span class="settings-row-label">Build</span><span class="settings-row-value settings-row-value-whole" id="aboutBuild">—</span></div>
         <div class="settings-row"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-layers"></use></svg><span class="settings-row-label">Config version</span><span class="settings-row-value" id="modelsConfigSha">—</span></div>
         <div class="settings-row"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-cpu"></use></svg><span class="settings-row-label">Process</span><span class="settings-row-value" id="aboutPid">—</span></div>
-        <button data-track="about-langfuse" type="button" class="settings-row" id="aboutLangfuse"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-external-link"></use></svg><span class="settings-row-text"><span class="settings-row-label">Open Langfuse UI</span><span class="settings-row-hint">Traces and long-window analytics</span></span></button>
-        <button data-track="about-frontier" type="button" class="settings-row" id="aboutFrontier" data-href="/admin/frontier"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-chart-line"></use></svg><span class="settings-row-text"><span class="settings-row-label">Frontier report</span><span class="settings-row-hint" aria-live="polite">The latest model comparison run</span></span></button>
       </section>
     </div>
   </dialog>

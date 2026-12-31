@@ -267,7 +267,7 @@
       <div class="settings-sheet-body">
         <p class="settings-note muted">How many threads each kind of blocking work may use at once. A size is a ceiling, not a reservation. Sizes are saved to <code>config/worker_pools.json</code> and apply at the next hub restart.</p>
         <p class="settings-note pool-pending" id="poolsPending" hidden>A saved size differs from the one running now; restart the hub to apply it.</p>
-        <ul id="poolsList" class="startup-list"></ul>
+        <div id="poolsList" class="row-control-group" data-row-surface="edit"></div>
       </div>
       <div class="detail-actions">
         <button data-track="settings-pools-save" id="poolsSaveBtn" type="button" class="button-primary detail-save-btn">Save</button>

@@ -240,8 +240,6 @@ def _worker_pool_sizes_save_and_are_refused_out_of_range(page, admin_url, mark):
             return fulfil_json(route, _pools_body(defaults))
         sizes = json.loads(req.post_data)["sizes"]
         puts.append(sizes)
-        if sizes["action"] > 64:
-            return fulfil_json(route, {"detail": "action: size must be from 1 to 64, got 65"}, status=400)
         return fulfil_json(route, {"ok": True, **_pools_body({**defaults, **sizes}, running=defaults)})
 
     page.route("**/admin/api/worker-pools", _pools)
@@ -257,10 +255,9 @@ def _worker_pool_sizes_save_and_are_refused_out_of_range(page, admin_url, mark):
 
     page.fill("#poolSize-action", "65")
     page.click("#poolsSaveBtn")
-    page.wait_for_function("() => !document.getElementById('toast').hidden")
-    assert "error" in (page.locator("#toast").get_attribute("class") or "")
-    assert "action: size must be from 1 to 64" in page.locator("#toast").inner_text()
-    assert page.inner_text("#poolsSummary") == "Defaults"
+    # The row refuses it under the number, and nothing is sent.
+    assert page.inner_text("#poolSize-action-error") == "Enter a whole number from 1 to 64"
+    assert puts == [] and page.inner_text("#poolsSummary") == "Defaults"
 
     page.fill("#poolSize-action", "20")
     page.click("#poolsSaveBtn")
@@ -318,6 +315,7 @@ def _about_carries_the_models_config_version(page, admin_url, mark):
     page.wait_for_selector("#modelsList .model-row", state="visible", timeout=10000)
     page.click("#paneModels .home-settings")
     assert page.locator("#settingsDialog #modelsConfigSha").inner_text() == "abc1234"
+    mark("settings.info")
     mark("settings.about")
 
     # The two rows that leave the app are settings-row buttons, each opening its
