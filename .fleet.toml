@@ -1031,3 +1031,11 @@ enabled    = true
 baseline   = ".ratchets/clean-tree.json"
 smoke      = ["{python}", "-m", "tests.e2e._isolated_hub", "--port", "{port}", "--state-dir", "{data_dir}"]
 ready_path = "/health"
+
+# The vendored row CSS re-declares dark --muted for a filled row, and the lint reads the first
+# dark declaration (_vendored/ sorts first) as the app token. The app token is on spec.
+[[design.accepted]]
+check  = "token-values"
+detail = "1 design token(s) off the spec (design.md Colors): --muted (dark) is var(--row-muted-hover), colors.fg-muted is #7d8590"
+reason = "a shared component state override, not the app's --muted"
+record = "https://github.com/ferraroroberto/local-llm-hub/issues/1522#issuecomment-8262324837"

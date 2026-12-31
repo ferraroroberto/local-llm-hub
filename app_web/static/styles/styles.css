@@ -94,6 +94,7 @@
   /* rows 3-step scale (design.md `rows.*`) — consumed by _vendored/shell/nav's
      stacked/rail tab min-heights; single scale, not themed. */
   --row-sm: 44px;
+  --icon-btn-gap: 16px;     /* between two icon-buttons in a row: their 44px targets only touch */
   --row-md: 52px;   /* rows.md — the vendored home-head and disclosure row height */
   --row-lg: 60px;
   /* typography roles — system stack, weight (not case) for hierarchy.
