@@ -1,5 +1,7 @@
 # CI and the e2e browser engines
 
+> Fleet-wide decisions this repo follows are in the [architecture decision register](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/architecture-decisions.md); this document records only the decisions local to this repo.
+
 The local gate runs the e2e suite on **Chromium only**. Full WebKit coverage comes from the Mac Mini nightly, which is this repo's one CI. No hosted workflow runs on a push or a pull request.
 
 | Where | Engine | What runs |
@@ -14,7 +16,7 @@ The local gate runs the e2e suite on **Chromium only**. Full WebKit coverage com
 
 **WebKit on the Mac.** macOS WebKit is far closer to Safari than the Windows build, and a nightly run holds up no merge.
 
-**No hosted Windows workflow.** The fleet's decision is that the self-hosted Mac nightly is the one CI (`project-scaffolding`'s architecture decision register). The local gate tests a change on Windows before it reaches `main`, and the nightly adds the clean-checkout run.
+**No hosted Windows workflow.** This follows the [architecture decision register](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/architecture-decisions.md)'s record [The self-hosted Mac nightly is the fleet's one CI](https://github.com/ferraroroberto/project-scaffolding/issues/661). The local gate tests a change on Windows before it reaches `main`, and the nightly adds the clean-checkout run.
 
 ## What this does not cover
 
