@@ -59,7 +59,7 @@ class FakeMac:
         if verb == "list":
             lines = ["NOW 1000000"]
             for run, n in self.nights.items():
-                lines.append(f"RUN {n.get('repo', REPO)} {run} ready {1_000_000 - n.get('age', 60)} pass pass {n.get('audit', 'clean')}")
+                lines.append(f"RUN {n.get('repo', REPO)} {run} ready {1_000_000 - n.get('age', 60)} {n.get('e2e', 'pass')} pass {n.get('audit', 'clean')}")
             return _ok("\n".join(lines) + "\n")
         night = self.nights[args[1]]
         if verb == "ready":
@@ -315,6 +315,20 @@ def test_a_green_night_with_no_audit_stays_unknown_and_red(conn, tmp_path):
     report = _pass(FakeMac({"100": _unmeasured({"age": 60, "ready": ready("100")})}), FakeGh(), FakeSender(), conn, tmp_path)
     assert [o.state for o in report.outcomes if o.state != mr.EMPTY] == [mr.AUDIT_NOT_MEASURED]
     assert report.exit_code == 1
+
+
+@pytest.mark.parametrize("e2e, audit, state", [
+    ("not-run", "not-run", mr.AUDIT_NOT_APPLICABLE),  # no e2e leg declared
+    ("pass", "not-run", mr.AUDIT_NOT_MEASURED),  # an e2e leg ran and was not audited
+    ("not-run", "unknown", mr.AUDIT_NOT_MEASURED),  # the audit ran and could not tell
+])
+def test_only_a_green_night_with_no_e2e_leg_has_no_audit_to_measure(conn, tmp_path, e2e, audit, state):
+    night = {"age": 60, "e2e": e2e, "audit": audit, "ready": ready("100", e2e=e2e)}
+    mac, gh = FakeMac({"100": night}), FakeGh()
+    for _ in range(2):  # the second pass relabels from the recorded result
+        report = _pass(mac, gh, FakeSender(), conn, tmp_path)
+        assert [o.state for o in report.outcomes if o.state != mr.EMPTY] == [state]
+        assert report.exit_code == (0 if state == mr.AUDIT_NOT_APPLICABLE else 1)
 
 
 def test_a_red_night_whose_ci_report_is_not_confirmed_keeps_both_signals(conn, tmp_path):

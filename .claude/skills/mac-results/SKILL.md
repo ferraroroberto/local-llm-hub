@@ -30,7 +30,7 @@ background it.
    When this session was started by hand with a `--dry-run` request, add that
    flag and nothing else.
 2. Relay the CLI's output lines verbatim: one line per run (`delivered`,
-   `empty`, `pending`, `refused`, `not_confirmed`, `audit_filed`, `audit_unknown`, `legacy`, `ci_reported`, `ci_unknown`, `ci_refused`, `digest_sent`, `digest_not_confirmed`) or
+   `empty`, `pending`, `refused`, `not_confirmed`, `audit_filed`, `audit_unknown`, `audit_failed_night`, `audit_not_applicable`, `legacy`, `ci_reported`, `ci_unknown`, `ci_refused`, `digest_sent`, `digest_not_confirmed`) or
    `nothing new to deliver`,
    the `already delivered` summary and the `verdict:` line. Do not paraphrase a state into a
    softer one, and do not add a host, user, address or key path to anything
