@@ -232,7 +232,9 @@ html, body {
 }
 
 a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) {
+  a:hover { text-decoration: underline; }
+}
 /* One app font everywhere: monospace only where console output
  * genuinely lives — <pre> panes (log tail, model reply, trace bodies) and the
  * Recent-sessions id/token line (code_usage.css). Inline <code> chips render
