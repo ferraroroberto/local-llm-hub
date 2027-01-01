@@ -67,6 +67,14 @@ def the_sessions_card_charts_context_length_and_cost(page, admin_url, mark):
     assert [s[0] for s in sets] == ["Median", "Peak", "20% mark", "30% mark"], sets
     summary = page.locator("#sessSummary").inner_text()
     assert "Median 12.5%" in summary and "1 unknown" in summary, summary
+    # The closing row ends the card on three sides, and the card clips its fill to the corners.
+    edges = page.evaluate("""() => {
+        const card = document.getElementById('sessCard'), c = card.getBoundingClientRect();
+        const r = card.querySelector('.cld-links > .action-row').getBoundingClientRect();
+        return {gaps: [r.left - c.left, c.right - r.right, c.bottom - r.bottom].map(Math.round),
+                overflow: getComputedStyle(card).overflow};
+    }""")
+    assert edges == {"gaps": [1, 1, 1], "overflow": "hidden"}, edges  # 1px is the card's border
     mark("code-usage.sessions-trend")
 
     for metric, label in (("length", "Median minutes"), ("cost", "Cost")):
