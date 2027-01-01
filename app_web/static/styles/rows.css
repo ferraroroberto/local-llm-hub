@@ -1,15 +1,9 @@
 /* Shared parts — the app-side half of rows.js. The row itself is the
  * vendored action-row (_vendored/controls/action-row/action-row.css); the chip and the
  * tone map live in styles.css. This file adds only what the vendored row
- * leaves to the app: the selected row of a list-plus-detail split, the header
- * line's tones, the ⓘ button, the info sheet, the sheet's own rows and the
- * two wide-window primitives.
+ * leaves to the app: the header line's tones, the ⓘ button, the info sheet,
+ * the sheet's own rows and the two wide-window primitives.
  */
-
-/* The selected row of a list-plus-detail split keeps the accent-soft tint, and
- * its secondary text moves to accent-text (muted measured under AA on it). */
-.action-row.is-selected { background: var(--accent-soft); border-radius: var(--radius-md); }
-.action-row.is-selected .action-row-meta { color: var(--accent-text); }
 
 /* A dimmed list while its data is stale (design.md "stale"): last-known rows
  * stay, read as inert. */
