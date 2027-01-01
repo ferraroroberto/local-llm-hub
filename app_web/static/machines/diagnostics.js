@@ -187,7 +187,7 @@ function renderRuns(runs, selectedId) {
     if (r.status && r.status !== 'complete') {
       badges.push('<span class="diag-badge">' + escapeHtml(r.status) + '</span>');
     }
-    return '<button type="button" class="diag-run-row' + (selected ? ' is-selected' : '') + '"'
+    return '<button type="button" class="diag-run-row row-hover' + (selected ? ' is-selected' : '') + '"'
       + ' data-diag-run="' + escapeHtml(r.run_id) + '">'
       + '<span class="diag-run-main">'
       + '<span class="hub-live-status ' + v.cls + '"><span class="dot"></span>'
