@@ -165,6 +165,11 @@ button.cld-counter[aria-pressed="true"] { border-color: var(--accent-border-stro
 #cldProjectCard .empty-state { margin: 0; }
 .cld-links { border-top: 1px solid var(--line-muted); }
 
+/* The Sessions card is padded, but it ends on a row: the row runs to the card's
+ * sides and bottom, and the clip makes its fill follow the corners. */
+#sessCard { padding-bottom: 0; overflow: hidden; }
+#sessCard > .cld-links { margin-inline: calc(-1 * var(--space-md)); }
+
 /* The full per-agent table is the wide window's; a phone reads each
  * agent's figures in the agent sheet. */
 #cldVendorCard { display: none; }
