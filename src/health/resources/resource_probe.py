@@ -49,6 +49,10 @@ def fixed_mounts() -> List[str]:
                 continue
         elif part.device.startswith("/dev/loop") or part.mountpoint.startswith(_NON_DATA_MOUNT_PREFIXES):
             continue
+        # A read-only image (a simulator runtime) is sealed full and nothing on it can be
+        # deleted; macOS mounts "/" read-only too, but its free space is the data volume's.
+        elif part.mountpoint != "/" and "ro" in part.opts.split(","):
+            continue
         out.append(part.mountpoint)
     return out
 
