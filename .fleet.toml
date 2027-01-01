@@ -320,7 +320,7 @@ security_ratchet_doc = { src = "docs/ratchets/safety/security-ratchet.md", sha =
 join_background = { src = "tests/background/_join_background.py", sha = "adbee1bb5cb91ec62955d6aa37a9fce6c3636b32", dest = "tests/background/_join_background.py" }
 design_lint_ratchet_doc = { src = "docs/ratchets/web/design-lint-ratchet.md", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "docs/ratchets/web/design-lint-ratchet.md" }
 classify_e2e  = { src = "scripts/classify_e2e.py", sha = "0dc5decb43d52217b60e229af04dba65bb521e6b", dest = "scripts/classify_e2e.py" }
-button        = { src = "app/webapp/static/_vendored/controls/button", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/controls/button" }
+button        = { src = "app/webapp/static/_vendored/controls/button", sha = "c30f4fc902bce4f2f882abdd1a0412338d2f2a14", dest = "app_web/static/_vendored/controls/button" }
 card          = { src = "app/webapp/static/_vendored/surfaces/card", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/surfaces/card" }
 disclosure    = { src = "app/webapp/static/_vendored/surfaces/disclosure", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/surfaces/disclosure" }
 empty-state   = { src = "app/webapp/static/_vendored/surfaces/empty-state", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/surfaces/empty-state" }
