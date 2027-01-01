@@ -5,9 +5,10 @@ that does blocking work for seconds shows up as a p95 spike on endpoints that
 normally answer in a few milliseconds. From outside that looks like a slow
 route; only the loop's own thread knows which call it is stuck in.
 
-A daemon thread posts a heartbeat onto the loop every ``interval_s``. When the
-last heartbeat is older than ``threshold_s`` the loop is blocked, and the
-thread logs that thread's current stack once (the line it is stuck on *now*),
+A daemon thread posts a heartbeat onto the loop every ``interval_s``, one at a
+time. When a posted heartbeat is still unanswered and the stall is older than
+``threshold_s`` the loop is blocked, and the thread logs that thread's current
+stack once (the line it is stuck on *now*),
 then logs how long the stall lasted when the heartbeat resumes. It runs off
 the loop, so it keeps counting while the loop does not.
 """
@@ -56,6 +57,7 @@ class LoopWatch:
         self._loop: Optional[asyncio.AbstractEventLoop] = None
         self._loop_thread_id = 0
         self._last_beat = clock()
+        self._posted_at: Optional[float] = None
         self._stalled_since: Optional[float] = None
         self._thread: Optional[threading.Thread] = None
         self._stop = threading.Event()
@@ -67,15 +69,28 @@ class LoopWatch:
             logger.warning("⚠️ event loop unblocked after %.1f s", now - self._stalled_since)
             self._stalled_since = None
         self._last_beat = now
+        self._posted_at = None
+
+    def ping(self, post: Callable[[Callable[[], None]], object]) -> None:
+        """Runs on the watch thread: hands ``post`` a heartbeat unless one is unanswered."""
+        if self._posted_at is None:
+            self._posted_at = self._clock()
+            post(self.beat)
 
     def check(self) -> None:
-        """Runs on the watch thread: opens a stall once the heartbeat is overdue."""
+        """Runs on the watch thread: opens a stall once a posted heartbeat is overdue."""
         now = self._clock()
-        overdue = now - self._last_beat
-        if overdue < self._threshold_s or self._stalled_since is not None:
+        posted_at = self._posted_at
+        if posted_at is None or self._stalled_since is not None:
             return
-        # Backdate to the last proof of life so the closing line reports the whole stall.
-        self._stalled_since = self._last_beat
+        # Only an unanswered heartbeat shows the loop had its chance: the age of the
+        # last one also counts the watch thread's own late wake-ups. The loop may have
+        # blocked up to one interval before the post, so credit no more than that.
+        since = max(self._last_beat, posted_at - self._interval_s)
+        overdue = now - since
+        if overdue < self._threshold_s:
+            return
+        self._stalled_since = since
         logger.warning(
             "⚠️ event loop blocked for >%.1f s; it is stuck here:\n%s",
             overdue, self._stack_of(self._loop_thread_id),
@@ -88,6 +103,7 @@ class LoopWatch:
         self._loop = asyncio.get_running_loop()
         self._loop_thread_id = threading.get_ident()
         self._last_beat = self._clock()
+        self._posted_at = None
         self._stop.clear()
         self._thread = threading.Thread(target=self._run, name="loop-watch", daemon=True)
         self._thread.start()
@@ -101,11 +117,12 @@ class LoopWatch:
     def _run(self) -> None:
         loop = self._loop
         while not self._stop.wait(self._interval_s):
+            # Check before posting: a heartbeat posted just now has had no time to run.
+            self.check()
             try:
-                loop.call_soon_threadsafe(self.beat)
+                self.ping(loop.call_soon_threadsafe)
             except RuntimeError:
                 return  # the loop is closed: the hub is shutting down
-            self.check()
 
 
 WATCH = LoopWatch()
