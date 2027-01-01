@@ -561,3 +561,8 @@ def test_read_only_images_are_not_watched_for_free_space(monkeypatch):
     monkeypatch.setattr(resource_probe, "sys", SimpleNamespace(platform="darwin"))
     monkeypatch.setattr(resource_probe.psutil, "disk_partitions", lambda all=False: parts)
     assert resource_probe.fixed_mounts() == ["/", "/Volumes/Backup"]
+
+    # Windows is judged on the drive type alone, so a read-only fixed drive stays watched.
+    parts[:] = [SimpleNamespace(device=d, mountpoint=d, fstype="NTFS", opts=o) for d, o in (("C:\\", "rw,fixed"), ("D:\\", "ro,fixed"), ("E:\\", "ro,cdrom"))]
+    monkeypatch.setattr(resource_probe, "sys", SimpleNamespace(platform="win32"))
+    assert resource_probe.fixed_mounts() == ["C:\\", "D:\\"]
