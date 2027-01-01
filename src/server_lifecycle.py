@@ -124,6 +124,8 @@ async def wire_observatory_loop() -> None:
     # Names the call that blocks the loop, so a latency spike on any endpoint
     # leaves the culprit's stack in the log instead of just a slow request.
     loop_watch.WATCH.start()
+    # Keeps the log launchd writes for the Mac hub within its size bound.
+    _BACKGROUND_TASKS.append(loop.create_task(_launchagent_log_loop()))
     # Start the resource sampler (cadence: src/health/probes/live_stats.py).
     _BACKGROUND_TASKS.append(loop.create_task(_resource_sampler()))
 
@@ -310,6 +312,18 @@ async def _resource_watch_loop() -> None:
         raise
     except Exception as exc:  # noqa: BLE001
         logger.warning("resource watch stopped: %s", exc)
+
+
+async def _launchagent_log_loop() -> None:
+    """Run the LaunchAgent log trim; a failure to start it must never keep the hub down."""
+    try:
+        from src.health import launchagent_log
+
+        await launchagent_log.run_loop()
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("launchagent log trim stopped: %s", exc)
 
 
 async def _docker_disk_loop() -> None:

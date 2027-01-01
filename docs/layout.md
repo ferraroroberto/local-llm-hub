@@ -240,6 +240,7 @@ local-llm-hub/
 │   │   │   ├── process_flags.py      #   stuck / runaway / orphaned rules, each flag with its reason and readings
 │   │   │   └── machine_report.py     #   RAM, CPU, commit, pools, drives and offenders from what the watches hold
 │   │   ├── hygiene.py            #   what a log and temp cleanup would remove; deletes nothing
+│   │   ├── launchagent_log.py    #   keeps the Mac LaunchAgent's log within its size bound, trimming it in place
 │   │   ├── resources/
 │   │   │   ├── resource_alert.py     #   Telegram delivery via the fleet notify_send.py, else the vendored src/notify sender, + one-per-6h debounce
 │   │   │   ├── resource_probe.py     #   one cheap sample: RAM, free GB per fixed drive, per-disk latency per window + credibility check
