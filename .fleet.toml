@@ -968,7 +968,7 @@ exclude  = ["LICENSE", "config/diagnostics_apps.json"]
 
 [design_lint_ratchet]
 enabled = true
-switch_on = ["palette-role", "shadow-layer", "decorative-gradient", "tint-mix", "radius-role", "accent-stripe", "padded-counter", "overline-caps", "js-color-literal"]
+switch_on = ["palette-role", "shadow-layer", "decorative-gradient", "tint-mix", "radius-role", "accent-stripe", "padded-counter", "overline-caps", "js-color-literal", "button-padding"]
 
 # [test_value_ratchet] / [test_value_burst] -- fleet_ratchets.test_value_ratchet reads the
 # gate's recorded unit run: a new test module shows its value (red before the fix, a covered
