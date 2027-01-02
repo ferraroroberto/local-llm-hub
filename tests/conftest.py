@@ -27,6 +27,8 @@ os.environ.setdefault("AGENTSVIEW_BASE_URL", "")
 os.environ["LLM_HUB_JS_BUNDLE"] = "0"
 # The hub checks its own remote once per start; no test should fetch it (the e2e hub inherits this).
 os.environ["LLM_HUB_STARTUP_UPDATE_CHECK"] = "0"
+# Every transcription is saved in voice-transcriber's history; a test must never write to a live one.
+os.environ["LLM_HUB_DICTATION_HISTORY"] = "0"
 
 # Every file a test or a server it spawns puts in the temp folder lands in one per-run root, so a
 # folder left behind is attributable to this run and the root is removed with it. Redirecting

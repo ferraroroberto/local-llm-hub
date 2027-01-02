@@ -75,6 +75,7 @@ local-llm-hub/
 │   ├── claude_pricing.json / gemini_pricing.json / openai_pricing.json  # per-model $/token
 │   │                                  #   tables for the Code-tab usage/cost parsers
 │   ├── dictionary_miner.json         # glossary-miner state
+│   ├── dictation_history.json        # dictation history: switch, voice-transcriber address, apps never saved
 │   ├── aliases.local.sample.json     # template for the gitignored shared alias file
 │   │                                  #   (canonical + variants; feeds boost terms and rules)
 │   ├── transcription_glossary.sample.json # starting whisper dictionary (replacement rules +
@@ -108,7 +109,8 @@ local-llm-hub/
 │   │   ├── audio_normalize.py        #   decode browser WebM/Ogg uploads to 16 kHz mono wav (ffmpeg) before an ASR backend sees them
 │   │   ├── audio_proxy.py            #   shared multipart bridging + default-language lookup for the whisper transcribe/translate paths
 │   │   ├── transcription_glossary.py #   post-process whisper transcripts through the transcription glossary
-│   │   └── dictionary_miner.py       #   mine recent dictation transcripts for glossary suggestions
+│   │   ├── dictionary_miner.py       #   mine recent dictation transcripts for glossary suggestions
+│   │   └── dictation_history.py      #   saves each finished transcript in voice-transcriber's history, in the background
 │   ├── images/               # /v1/images/* + the ComfyUI client
 │   │   ├── server_images.py          #   /v1/images/* handlers (generations, edits)
 │   │   ├── comfyui_client.py         #   ComfyUI prompt API client — one graph per local FLUX model

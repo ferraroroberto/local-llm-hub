@@ -35,6 +35,7 @@ from ..http_client import get_async_client
 from ..hub_observability import OBS, RequestRecord, error_class_for_status
 from ..model_registry import Model
 from ..server_common import ensure_backend_ready_or_503
+from . import dictation_history
 from .language_routing import route_by_language
 from .server_audio_asr import (
     _addresses_role,
@@ -314,6 +315,11 @@ async def audio_transcriptions_stream(websocket: WebSocket) -> None:
         language = _language_code(params.get("language") or "")
         session = StreamSession(websocket, streaming_chain(requested, language), language)
         final = await session.run()
+        # Before the send: a caller that hangs up now still keeps the dictation.
+        target = dictation_history.save_target(client_id)
+        if target is not None:
+            dictation_history.forward(target, final["text"], language=language,
+                                      duration=final["audio_s"])
         await websocket.send_json(final)
         await websocket.close(code=1000)
         logger.info("ℹ️ stream: %s served %d passes over %.1fs audio, final in %.0f ms (client=%s)",

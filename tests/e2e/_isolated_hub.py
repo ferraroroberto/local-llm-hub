@@ -264,6 +264,7 @@ def isolate_from_live_services(state_dir: Path) -> None:
     os.environ["AGENTSVIEW_BASE_URL"] = ""
     os.environ["LANGFUSE_HOST"] = ""
     os.environ["OTEL_SDK_DISABLED"] = "true"
+    os.environ["LLM_HUB_DICTATION_HISTORY"] = "0"
     # The usage log (#777) writes to the e2e state dir, never the real store.
     os.environ["LLM_HUB_USAGE_DB_PATH"] = str(state_dir / "usage.sqlite3")
     # Every other runtime database (the diagnostics store the Machines tab

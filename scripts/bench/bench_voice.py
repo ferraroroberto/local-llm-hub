@@ -140,9 +140,9 @@ def _transcribe(base: str, model: str, wav_path: Path, timeout: float) -> str:
     with wav_path.open("rb") as fh:
         files = {"file": (wav_path.name, fh, "audio/wav")}
         data = {"model": model, "response_format": "text"}
-        # hub-client-id-exempt: a benchmark that measures the hub, not a feature of any app
+        headers = {"X-Client-Id": "local-llm-hub/bench-voice"}  # keeps bench clips out of the dictation history
         # security-exempt: url is built from the operator's own --base-url (the hub under test), typed on the command line; no request or stored setting reaches it
-        r = httpx.post(url, files=files, data=data, timeout=timeout)
+        r = httpx.post(url, files=files, data=data, headers=headers, timeout=timeout)
     r.raise_for_status()
     body = r.text.strip()
     # response_format=text should be raw text, but some servers answer JSON.

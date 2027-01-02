@@ -210,3 +210,15 @@ def test_file_endpoint_is_unchanged(hub):
     paths = {(r.path, tuple(sorted(getattr(r, "methods", None) or ()))) for r in router.routes}
     assert ("/v1/audio/transcriptions", ("POST",)) in paths
     assert any(p == stream_mod.STREAM_PATH for p, _ in paths)
+
+
+def test_final_text_is_saved_to_the_dictation_history(hub, monkeypatch):
+    client, _fake = hub
+    saves = []
+    monkeypatch.setattr(stream_mod.dictation_history, "save_target",
+                        lambda client_id: {"base_url": "x", "source": client_id.split("/")[0]})
+    monkeypatch.setattr(stream_mod.dictation_history, "forward",
+                        lambda target, text, **extra: saves.append((target["source"], text, extra)))
+    _stream(client, headers={"x-client-id": "notes-app/voice"})
+    assert saves == [("notes-app", "Hola, buenos días Quiero saber qué tiempo",
+                      {"language": "es", "duration": DURATION_S})]
