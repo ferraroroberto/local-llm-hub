@@ -1,6 +1,10 @@
 {
   "version": 1,
   "entries": [
+    {"key": "contract: button-padding @ app_web/static/styles/machines.css", "items": {"44px": 2, "a": 2, "at": 2, "button": 4, "diag-capture-actions": 1, "diag-run-actions": 1, "machines.css": 2, "min-height": 2, "on": 4, "px": 2, "raw": 2, "status FAIL": 1}},
+    {"key": "contract: button-padding @ app_web/static/styles/panels.css", "items": {"10px": 1, "4px": 1, "at": 1, "button": 1, "button-surface": 1, "on": 1, "overridden": 1, "padding": 2, "panels.css": 1, "s": 1, "services-row": 1, "shared": 1, "status FAIL": 1}},
+    {"key": "contract: button-padding @ app_web/static/styles/rows.css", "items": {"0": 2, "12px": 2, "at": 2, "button": 2, "button-surface": 1, "button-tint": 2, "on": 2, "overridden": 2, "padding": 4, "rows.css": 2, "s": 2, "shared": 2, "sheet-row": 1, "status FAIL": 1, "wide-detail-head": 2}},
+    {"key": "contract: button-padding @ app_web/static/styles/styles.css", "items": {"0": 1, "12px": 2, "18px": 1, "at": 2, "button": 2, "button-tint": 1, "launch-btn": 1, "on": 2, "overridden": 2, "padding": 4, "s": 2, "shared": 2, "status FAIL": 1, "styles.css": 2, "trace-actions": 1}},
     {"key": "contract: glyph-icons", "items": {"total 1": 2}},
     {"key": "contract: icon-set", "items": {"total 1": 5}}
   ]
