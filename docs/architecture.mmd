@@ -71,6 +71,8 @@ unchanged, no retries, opt-in only"]
   SRV --> AUDIOR
   SRV --> AUDIOSTREAM
   AUDIOSTREAM -->|one pass per 0.5 s of audio, same transcribe chain| AUDIOR
+  AUDIOR -->|"audio/dictation_history.py: finished text, in the background"| VOICETR["voice-transcriber :8443\nPOST /api/save-text"]
+  AUDIOSTREAM -->|final text| VOICETR
   SRV --> IMAGESR
   SRV --> OTELRECV
   SRV --> SYSONER

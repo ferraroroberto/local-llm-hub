@@ -213,6 +213,24 @@ and decodes it to 16 kHz mono wav with `ffmpeg` before forwarding, so every
 backend gets a format it reads. An upload that still cannot be decoded gets a
 415 naming its container, and a host without `ffmpeg` answers 503 saying so.
 
+**Dictation history.** Every successful transcription, translation and stream
+final is also saved in voice-transcriber's history, labelled with the app part
+of `X-Client-Id` (`notes-app/memo` is saved as `notes-app`; no header is saved
+as `unknown`). The save runs in the background: the response never waits for
+it, and a failed save is one info line in the hub log. Subtitle formats (`srt`,
+`vtt`) and empty results are not saved, nor are voice-transcriber's own calls,
+the hub's own (`local-llm-hub/*`) or a request relayed by a peer hub (the
+first hub saves it). `config/dictation_history.json` holds:
+
+- `enabled`: the global switch.
+- `base_url`: voice-transcriber's address. The committed loopback address
+  works on the machine that runs voice-transcriber; a hub elsewhere logs the
+  failed save.
+- `skip_client_ids`: apps that are never saved, as a full client id or its app
+  part. Empty by default.
+
+An edit applies to the next dictation, without a restart.
+
 ```bash
 # through the hub proxy (portable — works whether or not this box owns whisper)
 curl -s -F file=@clip.wav -F response_format=json \

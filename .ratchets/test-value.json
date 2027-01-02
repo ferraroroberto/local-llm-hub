@@ -13,6 +13,7 @@
     "tests/audio/test_audio_stream_ws.py": 0,
     "tests/audio/test_audio_translate_bridge.py": 0,
     "tests/audio/test_canary_preflight.py": 0,
+    "tests/audio/test_dictation_history.py": 0,
     "tests/audio/test_dictionary_miner.py": 0,
     "tests/audio/test_glossary_live_file.py": 10,
     "tests/audio/test_parakeet_server.py": 0,

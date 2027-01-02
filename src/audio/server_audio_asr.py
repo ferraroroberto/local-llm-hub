@@ -34,11 +34,13 @@ from ..http_client import get_async_client
 from ..hub_observability import ERROR_UPSTREAM, tag_error
 from ..model_registry import Model
 from ..server_common import (
+    client_id_from,
     current_otel_span,
     ensure_backend_ready_or_503,
     set_span_attrs,
     stash_trace_id_on_ctx,
 )
+from . import dictation_history
 from .audio_normalize import body_needs_decode, normalize_files
 from .audio_proxy import build_whisper_upstream_request, default_language_from_args
 from .language_routing import language_hint, route_by_language
@@ -487,8 +489,41 @@ async def _dispatch_audio(
                 "the role)",
                 requested, served, response.headers.get(HEADER_SERVED_HOST) or "?",
             )
+        _save_dictation(request, response, body, send, default_role=default_role)
         return response
     raise last_http_exc or HTTPException(status_code=503, detail="no audio backend answered")
+
+
+def _save_dictation(
+    request: Request, response: Response, body: bytes, send: dict, *, default_role: str,
+) -> None:
+    """Hand a successful transcript to :mod:`.dictation_history`; never fails
+    the response it was read from."""
+    if response.status_code != 200:
+        return
+    try:
+        target = dictation_history.save_target(
+            client_id_from(request),
+            relayed=dictation_history.RELAYED_HEADER in request.headers,
+        )
+        if target is None:
+            return
+        result = dictation_history.transcript_of(
+            response.body, response.headers.get("content-type", ""),
+        )
+        # A translation's text is English whatever was spoken.
+        language = (
+            "en" if default_role == "audio_translate"
+            else language_hint(body) or result.get("language")
+        )
+        # The decoded wav when the form was parsed, else the upload as it came.
+        clip = send["files"]["file"][1] if send.get("files") else body
+        dictation_history.forward(
+            target, result.get("text"), language=language,
+            duration=result.get("duration") or dictation_history.wav_seconds(clip),
+        )
+    except Exception as exc:  # noqa: BLE001 — history never costs a served transcript
+        logger.info("ℹ️ dictation not saved to history: %s: %s", type(exc).__name__, exc)
 
 
 def _candidate_request(
@@ -503,6 +538,7 @@ def _candidate_request(
     headers = dict(send.get("headers") or {})
     if remote:
         headers.update(remote_auth_headers(target))
+        headers[dictation_history.RELAYED_HEADER] = "1"
     # A dead primary should fail over fast (short connect); the last resort keeps
     # a patient connect. Read stays long — a transcription can take a while.
     timeout = _httpx.Timeout(4.0 if connect_fast else 30.0, read=300.0, write=60.0, pool=10.0)

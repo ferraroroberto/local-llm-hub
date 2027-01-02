@@ -6,7 +6,9 @@ plus a local whisper.cpp ASR pair and a text-to-speech pair, both reachable
 through the hub's `/v1/audio/*` proxy (observable) or directly on their own
 ports. Audio runs both directions: speech→text via `/v1/audio/transcriptions`
 (or with partial results over the `/v1/audio/transcriptions/stream`
-WebSocket) and text→speech via `/v1/audio/speech`. Image **generation** is available
+WebSocket) and text→speech via `/v1/audio/speech`. Every dictation is also saved in
+voice-transcriber's history under the calling app's name
+([details](docs/clients/api-usage.md)). Image **generation** is available
 OpenAI-shape at `POST /v1/images/generations`, from either Google Imagen (via
 the Antigravity CLI) or a FLUX model running locally on the GPU.
 

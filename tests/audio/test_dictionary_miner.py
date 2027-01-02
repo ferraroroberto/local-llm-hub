@@ -256,11 +256,11 @@ def test_llm_cluster_replacements_returns_none_on_hub_failure(monkeypatch):
     "https://127.0.0.1:8443", "https://localhost:8443", "https://[::1]:8443",
 ])
 def test_tls_verification_skipped_only_on_loopback(url):
-    assert dm._is_loopback_url(url) is True
+    assert dm.is_loopback_url(url) is True
 
 
 @pytest.mark.parametrize("url", [
     "https://192.168.1.20:8443", "https://transcriber.example:8443", "https://",
 ])
 def test_tls_verification_enforced_off_loopback(url):
-    assert dm._is_loopback_url(url) is False
+    assert dm.is_loopback_url(url) is False

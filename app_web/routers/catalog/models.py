@@ -732,6 +732,8 @@ async def model_ping(model_id: str) -> Dict[str, Any]:
             f"{base}/v1/audio/transcriptions",
             timeout=60.0,
             files={"file": ("ping.wav", _silent_wav(), "audio/wav")},
+            # Names a probe, so its silent clip is not saved as a dictation.
+            headers={"X-Client-Id": "local-llm-hub/model-ping"},
             data={"model": target.display_name},
         )
 

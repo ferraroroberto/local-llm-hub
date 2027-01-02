@@ -129,7 +129,8 @@ def _post_audio(base: str, path: str, wav: Path, data: Dict[str, str]) -> str:
     with wav.open("rb") as fh:
         # security-exempt: base is the operator's own --base-url (the hub under test), typed on the command line; no request or stored setting reaches it
         resp = httpx.post(
-            f"{base}{path}", files={"file": (wav.name, fh, "audio/wav")}, data=data, timeout=_HUB_TIMEOUT_S
+            f"{base}{path}", files={"file": (wav.name, fh, "audio/wav")}, data=data,
+            headers=_CLIENT_ID_HEADERS, timeout=_HUB_TIMEOUT_S,
         )
     resp.raise_for_status()
     body = resp.text.strip()
