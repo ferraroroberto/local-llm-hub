@@ -34,8 +34,8 @@ from ..http_client import get_async_client
 from ..hub_observability import ERROR_UPSTREAM, tag_error
 from ..model_registry import Model
 from ..server_common import (
-    current_otel_span,
     client_id_from,
+    current_otel_span,
     ensure_backend_ready_or_503,
     set_span_attrs,
     stash_trace_id_on_ctx,
