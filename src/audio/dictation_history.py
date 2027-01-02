@@ -21,13 +21,13 @@ import os
 import wave
 from pathlib import Path
 from typing import Any, Dict, Optional, Set
-from urllib.parse import urlsplit
 
 import httpx
 
 from src.concurrency.pools import BACKGROUND, run_on
 
 from ..atomic_write import read_json
+from .dictionary_miner import is_loopback_url
 
 logger = logging.getLogger(__name__)
 
@@ -111,9 +111,8 @@ def forward(
 
 def _post(url: str, payload: Dict[str, Any]) -> None:
     # voice-transcriber's certificate is self-signed on loopback only.
-    loopback = urlsplit(url).hostname in {"127.0.0.1", "localhost", "::1"}
     # security-exempt: url is base_url from the owner-edited config/dictation_history.json; no request reaches it
-    httpx.post(url, json=payload, verify=not loopback, timeout=_SAVE_TIMEOUT_S).raise_for_status()
+    httpx.post(url, json=payload, verify=not is_loopback_url(url), timeout=_SAVE_TIMEOUT_S).raise_for_status()
 
 
 async def _save(base_url: str, payload: Dict[str, Any]) -> None:

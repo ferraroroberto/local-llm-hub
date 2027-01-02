@@ -101,7 +101,7 @@ def load_miner_config(path: Optional[str] = None) -> Dict[str, Any]:
 # --------------------------------------------------------------- corpus fetch
 
 
-def _is_loopback_url(base_url: str) -> bool:
+def is_loopback_url(base_url: str) -> bool:
     """Whether ``base_url`` names this machine (``localhost`` or a loopback IP).
 
     The session API's self-signed certificate is left unverified only there,
@@ -123,13 +123,13 @@ async def fetch_transcripts(
 
     Uses the bulk export (``GET /api/sessions/transcripts``) so it's one
     round trip, not N+1. Same-host loopback bypasses auth; the self-signed
-    cert is left unverified on loopback only (:func:`_is_loopback_url`). Returns ``(transcripts, vt_git_sha)``,
+    cert is left unverified on loopback only (:func:`is_loopback_url`). Returns ``(transcripts, vt_git_sha)``,
     truncating once the cumulative word budget (~``max_tokens``) is hit.
     Raises :class:`MinerError` on any transport/HTTP failure.
     """
     base = base_url.rstrip("/")
     try:
-        async with httpx.AsyncClient(verify=not _is_loopback_url(base), timeout=_TRANSCRIPT_FETCH_TIMEOUT_S) as client:
+        async with httpx.AsyncClient(verify=not is_loopback_url(base), timeout=_TRANSCRIPT_FETCH_TIMEOUT_S) as client:
             # security-exempt: base is voice_transcriber_base_url from the owner-edited config/dictionary_miner.json (loopback sibling); no request reaches it
             resp = await client.get(
                 f"{base}/api/sessions/transcripts", params={"days": days}
