@@ -340,6 +340,7 @@ modal         = { src = "app/webapp/static/_vendored/surfaces/modal", sha = "a62
 sign-in       = { src = "app/webapp/static/_vendored/access/sign-in", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/access/sign-in" }
 nav           = { src = "app/webapp/static/_vendored/shell/nav", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/shell/nav" }
 tokens = { src = "app/webapp/static/_vendored/shell/tokens", sha = "c30f4fc902bce4f2f882abdd1a0412338d2f2a14", dest = "app_web/static/_vendored/shell/tokens" }
+scrollbar = { src = "app/webapp/static/_vendored/shell/scrollbar", sha = "c7f3b791ab3832ca1273c1387d7bf6f1b5005bba", dest = "app_web/static/_vendored/shell/scrollbar" }
 row-menu      = { src = "app/webapp/static/_vendored/controls/row-menu", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "app_web/static/_vendored/controls/row-menu" }
 row-control   = { src = "app/webapp/static/_vendored/controls/row-control", sha = "c30f4fc902bce4f2f882abdd1a0412338d2f2a14", dest = "app_web/static/_vendored/controls/row-control" }
 select-native = { src = "app/webapp/static/_vendored/controls/select-native", sha = "2f4d8ccd3ac3f3cfe2c37ee590c5e72d20a3aefb", dest = "app_web/static/_vendored/controls/select-native" }
